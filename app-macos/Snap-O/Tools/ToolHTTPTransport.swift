@@ -60,6 +60,7 @@ protocol ToolHTTPExchange: Sendable {
   func scheduleTimeout(_ delay: TimeAmount) -> @Sendable () -> Void
   func run(
     isolation: isolated (any Actor)?, input: ToolHTTPRequestInput,
+    beforeWrite: () throws -> Void,
     onResponse: (HTTPResponseHead) async throws -> Void, onData: (Data) async throws -> Void
   ) async throws
 }
@@ -89,14 +90,17 @@ struct ToolHTTPRequestOperation {
     let exchange = try await makeExchange(connection)
     defer { exchange.close() }
     let target = connection.connectionTarget
-    let invalidation = try target?.onInvalidation { exchange.close() }
+    var invalidation: UUID?
     defer { if let invalidation { target?.removeInvalidationHandler(invalidation) } }
     let cancelTimeout = requestTimeout.map { scheduleTimeout(exchange, $0) }
     defer { cancelTimeout?() }
 
+    // Once NIO owns the socket, even a cancelled request must enter executeThenClose to finish its writer.
     try await withTaskCancellationHandler {
-      try Task.checkCancellation()
-      try await exchange.run(isolation: isolation, input: input, onResponse: { response in
+      try await exchange.run(isolation: isolation, input: input, beforeWrite: {
+        try Task.checkCancellation()
+        invalidation = try target?.onInvalidation { exchange.close() }
+      }, onResponse: { response in
         guard !(300 ..< 400).contains(response.status.code) else { throw ToolHTTPTransportError.redirectNotAllowed }
         try await onResponse(response)
       }, onData: onData)
@@ -138,10 +142,11 @@ struct NIOToolHTTPExchange: ToolHTTPExchange {
 
   func run(
     isolation: isolated (any Actor)?, input: ToolHTTPRequestInput,
+    beforeWrite: () throws -> Void,
     onResponse: (HTTPResponseHead) async throws -> Void, onData: (Data) async throws -> Void
   ) async throws {
     try await stream.executeThenClose { inbound, outbound in
-      try Task.checkCancellation()
+      try beforeWrite()
       var request: [HTTPClientRequestPart] = [.head(input.head)]
       if !input.body.isEmpty { request.append(.body(.byteBuffer(ByteBuffer(bytes: input.body)))) }
       request.append(.end(nil))
