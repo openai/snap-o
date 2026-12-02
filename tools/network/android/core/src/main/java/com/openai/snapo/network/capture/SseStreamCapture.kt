@@ -40,9 +40,11 @@ class SseStreamCapture internal constructor(
         .onMalformedInput(CodingErrorAction.REPLACE)
         .onUnmappableCharacter(CodingErrorAction.REPLACE)
     private val decoderOutput = CharBuffer.allocate(DecoderBufferChars)
-    private val text = StringBuilder()
+    // Null while skipping an oversized event up to its next blank line.
+    private var text: StringBuilder? = StringBuilder()
     private var undecodedBytes = emptyBytes
     private var pendingCarriageReturn = false
+    private var pendingNewline = false
     private var totalBytes = 0L
     private var nextSequence = 0L
     private var completed = false
@@ -65,11 +67,8 @@ class SseStreamCapture internal constructor(
             completed = true
             decodeAndAppend(emptyBytes, 0, 0, endOfInput = true)
             flushPendingCarriageReturn()
-            if (text.isNotEmpty()) {
-                val tail = text.toString()
-                text.setLength(0)
-                emit(eventRecord(tail))
-            }
+            if (pendingNewline) appendContent('\n')
+            if (text?.length != 0) finishEvent()
             emit(
                 ResponseStreamClosed(
                     id = requestId,
@@ -150,22 +149,42 @@ class SseStreamCapture internal constructor(
     }
 
     private fun appendNormalized(character: Char) {
-        text.append(character)
-        if (character != '\n' || text.length < 2 || text[text.length - 2] != '\n') return
-        text.setLength(text.length - 2)
-        val event = text.toString()
-        text.setLength(0)
-        emit(eventRecord(event))
+        if (pendingNewline && character == '\n') {
+            pendingNewline = false
+            finishEvent()
+            return
+        }
+        if (pendingNewline) appendContent('\n')
+        pendingNewline = character == '\n'
+        if (!pendingNewline) appendContent(character)
     }
 
-    private fun eventRecord(raw: String): ResponseStreamEvent {
+    private fun appendContent(character: Char) {
+        val buffer = text ?: return
+        if (buffer.length == MaxEventChars) {
+            text = null
+        } else {
+            buffer.append(character)
+        }
+    }
+
+    private fun finishEvent() {
         val sequence = ++nextSequence
-        return ResponseStreamEvent(
-            id = requestId,
-            tWallMs = wallTimeMillis(),
-            tMonoNs = monotonicNanos(),
-            sequence = sequence,
-            raw = raw,
+        val buffer = text
+        if (buffer == null) {
+            text = StringBuilder()
+            return
+        }
+        val raw = buffer.toString()
+        buffer.setLength(0)
+        emit(
+            ResponseStreamEvent(
+                id = requestId,
+                tWallMs = wallTimeMillis(),
+                tMonoNs = monotonicNanos(),
+                sequence = sequence,
+                raw = raw,
+            ),
         )
     }
 
@@ -178,6 +197,7 @@ class SseStreamCapture internal constructor(
 
     private companion object {
         const val DecoderBufferChars: Int = 1024
+        const val MaxEventChars: Int = 1024 * 1024
         val emptyBytes = ByteArray(0)
     }
 }
