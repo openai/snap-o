@@ -40,6 +40,7 @@ class SseStreamCapture internal constructor(
         .onMalformedInput(CodingErrorAction.REPLACE)
         .onUnmappableCharacter(CodingErrorAction.REPLACE)
     private val decoderOutput = CharBuffer.allocate(DecoderBufferChars)
+
     // Null while skipping an oversized event up to its next blank line.
     private var text: StringBuilder? = StringBuilder()
     private var undecodedBytes = emptyBytes
