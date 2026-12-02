@@ -62,14 +62,14 @@ You’ll need an Android app and an Android library module for your tool. Manual
 <p class="prose">Apply the Tool Packager Gradle Plugin in your tool’s Android library module. It builds the frontend and generates the metadata Snap-O needs to find your tool.</p>
 <p class="prose"><span id="the-build-plugin-comopenaisnapoplugin"></span>Add dependencies to your version catalog:</p>
 <div class="code-block"><div class="code-head"><span>gradle/libs.versions.toml</span><button class="copy-button" type="button">Copy</button></div><pre><code class="syntax-code" data-language="toml">[versions]
-snapo = "15.0.0"
+snapo = "15.3.0"
 
 [plugins]
 snapo-tool-packager = { id = "com.openai.snapo.tool-packager", version.ref = "snapo" }
 
 [libraries]
 snapo-tool-core = { module = "com.openai.snapo:tool-core", version.ref = "snapo" }</code></pre></div>
-<p class="prose">Make sure <code>pluginManagement.repositories</code> in <code>settings.gradle.kts</code> includes <code>mavenCentral()</code>.</p>
+<p class="prose">In <code>settings.gradle.kts</code>, include <code>mavenCentral()</code> and <code>gradlePluginPortal()</code> in <code>pluginManagement.repositories</code>. Maven Central provides the Snap-O plugin, and the Gradle Plugin Portal provides its Node plugin dependency.</p>
 <h3 id="manifest">Configure your tool</h3>
 <p class="prose">Apply the Tool Packager Gradle Plugin to your tool’s Android library module and set its identity:</p>
 <div class="code-block"><div class="code-head"><span>Your tool module's build.gradle.kts</span><button class="copy-button" type="button">Copy</button></div><pre><code class="syntax-code" data-language="kotlin">plugins {
@@ -128,7 +128,7 @@ snapoTool {
 </div>
 <div aria-labelledby="tool-sdk-direct-tab" class="dependency-format-panel" hidden="" id="tool-sdk-direct-panel" role="tabpanel">
 <div class="code-block"><div class="code-head"><span>Your Android module's build.gradle.kts</span><button class="copy-button" type="button">Copy</button></div><pre><code class="syntax-code" data-language="kotlin">dependencies {
-    implementation("com.openai.snapo:tool-core:15.0.0")
+    implementation("com.openai.snapo:tool-core:15.3.0")
 }</code></pre></div>
 </div>
 
