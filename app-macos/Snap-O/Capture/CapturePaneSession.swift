@@ -66,9 +66,8 @@ final class CapturePaneSession {
   }
 
   private var wantedDevices: [Device] {
-    guard case .live = content else { return [] }
+    guard isLivePreviewActive else { return [] }
     if let recording {
-      guard !recording.options.recordsBugReport else { return [] }
       switch recording.state {
       case .pending, .recording: return recording.device.connection?.isValid == true ? [recording.device] : []
       default: return []
@@ -91,8 +90,12 @@ final class CapturePaneSession {
     return previews.first { $0.device.id == selectedPreviewDeviceID }
   }
 
+  private var operationDevice: Device? {
+    review?.operation.device ?? recording?.device
+  }
+
   var selectedDeviceID: String? {
-    review?.operation.device.id ?? selectedPreviewDeviceID
+    operationDevice?.id ?? selectedPreviewDeviceID
   }
 
   var isRecording: Bool {
@@ -104,7 +107,7 @@ final class CapturePaneSession {
   }
 
   var isLivePreviewActive: Bool {
-    review == nil
+    review == nil && bugReportRecording == nil
   }
 
   var isProcessing: Bool {
@@ -123,8 +126,9 @@ final class CapturePaneSession {
     devices.adbServerState
   }
 
-  var shouldFloatRecordingWindow: Bool {
-    recording?.options.recordsBugReport == true
+  var bugReportRecording: RecordingCapture? {
+    guard let recording, recording.options.recordsBugReport else { return nil }
+    return recording
   }
 
   private var canChangeContent: Bool {
@@ -134,8 +138,7 @@ final class CapturePaneSession {
   private var captureDevice: Device? {
     guard deviceOpenRequest == nil else { return nil }
     let connected = devices.inventory.connected ?? []
-    let preferredID = review?.operation.device.id ?? selectedPreviewDeviceID
-    let candidate: Device? = if let preferredID {
+    let candidate: Device? = if let preferredID = selectedDeviceID {
       connected.first { $0.id == preferredID }
     } else {
       connected.first
@@ -167,7 +170,7 @@ final class CapturePaneSession {
   }
 
   var currentCaptureDeviceTitle: String? {
-    review?.operation.device.displayTitle ?? currentPreview?.device.displayTitle
+    operationDevice?.displayTitle ?? currentPreview?.device.displayTitle
   }
 
   var navigationTitle: String {

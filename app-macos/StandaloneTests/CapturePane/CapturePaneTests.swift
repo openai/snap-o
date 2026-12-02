@@ -244,15 +244,23 @@ struct CapturePaneTests {
     await fixture.close()
   }
 
-  @Test
-  func returningToLiveKeepsFinalizationOwnedUntilItCompletes() async throws {
+  @Test(arguments: [false, true])
+  func returningToLiveKeepsFinalizationOwnedUntilItCompletes(bugReport: Bool) async throws {
     let fixture = Fixture()
     let pane = fixture.pane()
     await fixture.start(pane)
+    #expect(pane.isLivePreviewActive)
+    AppSettings.shared.recordAsBugReport = bugReport
+    defer { AppSettings.shared.recordAsBugReport = false }
     pane.startRecording()
     let batch = try #require(pane.recording)
+    #expect(pane.isLivePreviewActive == !bugReport)
+    #expect(pane.currentCaptureDeviceTitle == batch.device.displayTitle)
+    #expect(pane.selectedDeviceID == batch.device.id)
     pane.stopRecording()
     let review = try #require(pane.review)
+    #expect(!pane.isLivePreviewActive)
+    #expect(pane.currentCaptureDeviceTitle == batch.device.displayTitle)
     pane.returnToLive(from: review)
     #expect(pane.isLivePreviewActive)
     #expect(pane.selectedPreviewDeviceID == "A")
