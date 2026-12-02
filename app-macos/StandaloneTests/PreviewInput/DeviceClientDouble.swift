@@ -105,7 +105,7 @@ public struct ADBClient: Sendable {
     try await files.transfer(target: target, progress: progress)
   }
 
-  public func runShellString(deviceID: String, command: String) async throws -> String {
+  func runShellString(deviceID: String, command: ADBShellCommand) async throws -> String {
     throw ADBError.protocolFailure("Unexpected shell command in input tests")
   }
 }
