@@ -9,9 +9,11 @@ import type {
 } from "./cdp";
 
 export function makeCurlCommand(request: RequestRecord): string {
+  // cURL expands URL ranges and lists even inside shell quotes.
+  const url = request.url.replace(/[[{}\]]/gu, "\\$&");
   const parts = [
     `--request ${singleQuoted(request.method)}`,
-    `--url ${singleQuoted(request.url)}`,
+    `--url ${singleQuoted(url)}`,
     ...request.requestHeaders.map((header) => `--header ${singleQuoted(`${header.name}: ${header.value}`)}`)
   ];
 
@@ -302,7 +304,7 @@ function decodeBase64Bytes(value: string): Uint8Array | null {
 function joinCurlParts(parts: string[]): string {
   if (parts.length === 0) return "curl";
   const [first, second, ...remaining] = parts;
-  let firstLine = `curl --globoff ${first}`;
+  let firstLine = `curl ${first}`;
   if (second != null) firstLine += ` ${second}`;
   if (remaining.length === 0) return firstLine;
   return [
