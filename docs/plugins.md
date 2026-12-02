@@ -40,7 +40,7 @@ Apply the Tool Packager Gradle Plugin in your tool’s Android library module. I
 
 ``` { .toml title="gradle/libs.versions.toml" }
 [versions]
-snapo = "15.0.0"
+snapo = "15.3.0"
 
 [plugins]
 snapo-tool-packager = { id = "com.openai.snapo.tool-packager", version.ref = "snapo" }
@@ -49,7 +49,7 @@ snapo-tool-packager = { id = "com.openai.snapo.tool-packager", version.ref = "sn
 snapo-tool-core = { module = "com.openai.snapo:tool-core", version.ref = "snapo" }
 ```
 
-Make sure `pluginManagement.repositories` in `settings.gradle.kts` includes `mavenCentral()`.
+In `settings.gradle.kts`, include `mavenCentral()` and `gradlePluginPortal()` in `pluginManagement.repositories`. Maven Central provides the Snap-O plugin, and the Gradle Plugin Portal provides its Node plugin dependency.
 
 ### Configure your tool {#manifest}
 
@@ -136,7 +136,7 @@ dependencies {
 
 ``` { .kotlin title="Your Android module's build.gradle.kts" }
 dependencies {
-    implementation("com.openai.snapo:tool-core:15.0.0")
+    implementation("com.openai.snapo:tool-core:15.3.0")
 }
 ```
 
