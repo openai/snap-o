@@ -302,7 +302,7 @@ function decodeBase64Bytes(value: string): Uint8Array | null {
 function joinCurlParts(parts: string[]): string {
   if (parts.length === 0) return "curl";
   const [first, second, ...remaining] = parts;
-  let firstLine = `curl ${first}`;
+  let firstLine = `curl --globoff ${first}`;
   if (second != null) firstLine += ` ${second}`;
   if (remaining.length === 0) return firstLine;
   return [

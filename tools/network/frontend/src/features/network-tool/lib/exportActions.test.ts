@@ -136,6 +136,7 @@ describe("export body readiness", () => {
     const client = { loadBodies: vi.fn() } as unknown as NetworkClient;
     const record = request("replay", {
       method: "POST",
+      url: "https://example.com/replay?ids=[1-3]",
       requestHeaders: [{ name: "X-Fixture", value: "it's quoted" }],
       requestBody,
       requestBodyEncoding
@@ -145,7 +146,7 @@ describe("export body readiness", () => {
     const copied = await write.mock.calls[0][0][0].getType("text/plain");
     expect(await copied.text()).toBe(
       [
-        `${prefix}curl --request 'POST' --url 'https://example.com/replay' \\`,
+        `${prefix}curl --globoff --request 'POST' --url 'https://example.com/replay?ids=[1-3]' \\`,
         `  --header 'X-Fixture: it'"'"'s quoted' \\`,
         `  ${data}`
       ].join("\n")
@@ -158,7 +159,7 @@ describe("export body readiness", () => {
     await copyCurl(client, request("expired", { method: "POST", hasReceivedResponse: true }));
 
     const copied = await write.mock.calls[0][0][0].getType("text/plain");
-    expect(await copied.text()).toBe("curl --request 'POST' --url 'https://example.com/expired'");
+    expect(await copied.text()).toBe("curl --globoff --request 'POST' --url 'https://example.com/expired'");
   });
 });
 
