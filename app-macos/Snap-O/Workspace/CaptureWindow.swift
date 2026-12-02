@@ -112,7 +112,7 @@ struct CaptureWindow: View {
       )
       .background(
         WindowLevelController(
-          shouldFloat: controller.shouldFloatRecordingWindow
+          shouldFloat: controller.bugReportRecording != nil
         )
         .frame(width: 0, height: 0)
       )
@@ -509,7 +509,14 @@ struct CaptureWindow: View {
     ZStack {
       Color.clear
 
-      if controller.currentPreview != nil {
+      if let recording = controller.bugReportRecording {
+        let status = switch recording.phase {
+        case .starting: "Starting bug report recording"
+        case .recording: "Recording bug report"
+        case .finishing, .cancelling: "Finishing bug report recording"
+        }
+        WaitingForDeviceView(deviceMessage: status)
+      } else if controller.currentPreview != nil {
         LivePreviewPresentationView(controller: controller)
       } else if controller.adbServerState != .online {
         WaitingForDeviceView(
