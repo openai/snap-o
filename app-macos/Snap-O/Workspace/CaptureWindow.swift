@@ -60,7 +60,7 @@ struct CaptureWindow: View {
       .onChange(of: workspace.layout, initial: true) {
         session.updatePaneVisibility()
       }
-      .focusedSceneValue(\.captureController, controller)
+      .focusedSceneValue(\.captureController, controller.deviceOpenRequest == nil ? controller : nil)
       .background {
         CaptureReviewCloseGuard(
           captureID: controller.review?.operation.id,
@@ -375,19 +375,15 @@ struct CaptureWindow: View {
 
   private func capturePane(controller: CapturePaneSession) -> some View {
     Group {
-      if let review = controller.review {
+      if controller.deviceOpenRequest != nil {
+        deviceOpenView.frame(maxWidth: .infinity, maxHeight: .infinity)
+      } else if let review = controller.review {
         CaptureReviewView(review: review) { controller.returnToLive(from: review) }
       } else {
         CaptureSurfaceView(aspectRatio: controller.displayInfoForSizing?.aspectRatio) {
           captureContent(controller: controller)
         }
       }
-    }
-    .opacity(showsDeviceOpenOverlay ? 0 : 1)
-    .allowsHitTesting(!showsDeviceOpenOverlay)
-    .accessibilityHidden(showsDeviceOpenOverlay)
-    .overlay {
-      deviceOpenOverlay
     }
     .environment(\.livePreviewLoadingMessage, livePreviewLoadingMessage)
     .environment(\.captureImageCopied, controller.imageCopied)
@@ -417,7 +413,7 @@ struct CaptureWindow: View {
 
   private var devicePicker: LiveDevicePicker {
     LiveDevicePicker(
-      previews: controller.previews, selectedDeviceID: controller.selectedPreviewDeviceID,
+      previews: controller.previews, selectedDeviceID: controller.currentPreview?.device.id,
       attachment: controller.currentPreview.flatMap { controller.livePreviewAttachment(for: $0.device.id) },
       loadSnapshot: controller.livePreviewScreenshot,
       serverName: { deviceManager.remoteServerLabel(for: $0.identity) },
@@ -425,11 +421,7 @@ struct CaptureWindow: View {
     )
   }
 
-  private var showsDeviceOpenOverlay: Bool {
-    controller.deviceOpenError != nil || pendingDeviceOpenStatus != nil
-  }
-
-  @ViewBuilder private var deviceOpenOverlay: some View {
+  @ViewBuilder private var deviceOpenView: some View {
     if let error = controller.deviceOpenError {
       VStack(spacing: 12) {
         Text("Could not open \(captureDeviceTitle ?? "device")")
@@ -448,7 +440,7 @@ struct CaptureWindow: View {
       .multilineTextAlignment(.center)
       .frame(maxWidth: 420)
       .padding(24)
-    } else if let status = pendingDeviceOpenStatus {
+    } else if let status = controller.deviceOpenStatus {
       WaitingForDeviceView(
         deviceMessage: status,
         serverState: controller.adbServerState,
@@ -457,13 +449,6 @@ struct CaptureWindow: View {
         session.openDevice(nil)
       }
     }
-  }
-
-  private var pendingDeviceOpenStatus: String? {
-    if let serial = controller.deviceOpenSerial, controller.isLivePreviewActive,
-       controller.currentPreview?.device.id == serial { return nil }
-    guard let status = controller.deviceOpenStatus else { return nil }
-    return controller.deviceOpenSerial.map(livePreviewLoadingMessage) ?? status
   }
 
   private func livePreviewLoadingMessage(for serial: String) -> String {
