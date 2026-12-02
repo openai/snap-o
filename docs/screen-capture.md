@@ -84,6 +84,8 @@ Use **Stop** to shut down an emulator, or **Cold Boot** in its actions menu to s
 
 Device Manager uses your installed Android SDK and existing AVDs. The default SDK location is `~/Library/Android/sdk`. It also checks `ANDROID_HOME` and `ANDROID_SDK_ROOT` when available to the app; apps opened from Finder do not inherit shell startup variables. This version does not install SDK packages, create or edit AVDs, or offer a custom SDK location picker.
 
+If two devices on the same ADB server share a serial, Snap-O lists the serial in **ADB Servers** and skips both devices. Disconnect one to use the other. Devices with unique serials stay available.
+
 When the local ADB server is missing, Snap-O starts it using your Android SDK. Existing ADB connections, including remote tunnels, are left in place. If startup fails, the Capture pane shows the error and a **Start ADB server** button.
 
 Quitting Snap-O leaves running emulators available to other tools.
@@ -103,6 +105,8 @@ open 'snapo://open?avd=Pixel_8&start=true'
 ```
 
 Use either `serial` or `avd`, and percent-encode spaces or other special characters in its value.
+
+While a link opens, Snap-O pauses the previous preview and disables screenshots and recordings. If the device is unavailable, choose **Retry** to try again, **Cancel** to return to the previous device, or select another device from the picker.
 
 <details markdown="1" id="remote-adb">
 <summary>ADB servers</summary>
@@ -125,7 +129,7 @@ For a saved but disabled SSH server, Snap-O asks you to enable it and open the r
 
 For an unknown SSH server, Snap-O first warns that an external link requested a new server. **Review Server** opens a prefilled **Add ADB Server** dialog without connecting. Review or edit the connection, then choose **Add and Open** to save it, connect, and open the requested device. Cancel at either step discards the request.
 
-Incoming confirmations do not accept Enter as approval. Additional device links are ignored while a request is being reviewed or saved. Once approved, the request stays bound to that server and reports connection or device discovery errors without selecting another device. Choose **Retry** to try the request again, or **Cancel** to return to the available preview. You can also select an available device from the picker.
+Incoming confirmations do not accept Enter as approval. Additional device links are ignored while a request is being reviewed or saved. Once approved, the request stays bound to that server and reports connection or device discovery errors.
 
 </details>
 
@@ -135,7 +139,9 @@ Press `⇧⌘S` to capture a screenshot of the device shown in the window. The s
 
 ## Record the screen
 
-Press `⇧⌘V` to start recording the device shown in the window. Press it again to stop. Live Preview stays interactive during regular recordings, so you can continue using the device. Enabling **Record Screen as Bug Report** stops Live Preview during recording. The finished recording opens for review. Press Space to pause or resume playback, use the timeline to scrub, or change the playback speed. Left and Right Arrow step through frames to inspect an animation or transition.
+Press `⇧⌘V` to start recording the device shown in the window. Press it again to stop. Live Preview stays interactive during regular recordings, so you can continue using the device. When **Record Screen as Bug Report** is enabled, the window shows the device name and recording status while Live Preview is paused.
+
+The finished recording opens for review. Press Space to pause or resume playback, use the timeline to scrub, or change the playback speed. Left and Right Arrow step through frames to inspect an animation or transition.
 
 The window stays on the recording device until you stop. To capture another device at the same time, open another window and select that device.
 
@@ -151,11 +157,13 @@ On an emulator, **Device** records the virtual microphone. To feed the computer 
 
 ## Review, crop, and trim {#review-and-crop}
 
-New screenshots and recordings stay in review until you save or discard them. Drag an edge or corner of the crop boundary to resize it. Once cropped, drag inside the boundary to move the crop.
+New screenshots and recordings stay in review until you save or discard them. The title bar shows the captured device during review. The device picker returns when you go back to Live Preview.
+
+Drag an edge or corner of the crop boundary to resize it. Once cropped, drag inside the boundary to move the crop.
 
 For recordings with audio, hover over the speaker in the playback controls to adjust the volume. Click the speaker to mute or unmute playback.
 
-For a recording, click the scissors to trim it. Drag the timeline handles or edit **Start** and **End**, then click **Apply Trim**. Press `Esc` to cancel the trim edit. Saved and shared copies use the selected crop and trim.
+For a recording, click the scissors to trim it. Drag the timeline handles or edit **Start** and **End**, then click **Apply Trim**. Press `Esc` to cancel the trim edit. Saved and shared copies use the selected crop. Snap-O removes video frames and audio outside the selected time range when you save, drag, or add the trimmed MP4 to Capture History.
 
 Click the checkmark (**Save to History**) to keep the capture with its crop and trim. Enter an optional name, then click **Save**. Click the cross (**Discard**) to remove the unsaved capture and return to Live Preview.
 
