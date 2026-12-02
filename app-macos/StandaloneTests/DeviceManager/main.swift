@@ -43,20 +43,12 @@ func ignoresDeadProcessLock(_ fixture: HostFixture) throws {
   try expect(try fixture.host().snapshot(serials: []).devices.first?.canStart == true, "A stale lock must not prevent restarting")
 }
 
-func launchesResizableWithHiddenUI(_: HostFixture) throws {
-  for (configuration, expected): ([String: String], String) in [
-    (["hw.device.name": "resizable"], "-qt-hide-window"),
-    (["hw.resizable.configs": "phone,tablet"], "-qt-hide-window"),
-    ([:], "-no-window")
-  ] {
-    for coldBoot in [false, true] {
-      let arguments = EmulatorHost.launchArguments(avdName: "Test", configuration: configuration, coldBoot: coldBoot)
-      try expect(
-        arguments == ["-avd", "Test", expected, "-grpc-use-token"] + (coldBoot ? ["-no-snapshot-load"] : []),
-        "Resizable devices need the hidden UI backend; other devices remain headless"
-      )
-    }
-  }
+func launchesWithHiddenWindow() throws {
+  let expected = ["-avd", "Test", "-qt-hide-window", "-grpc-use-token"]
+  let start = EmulatorHost.launchArguments(avdName: "Test", coldBoot: false)
+  let coldBoot = EmulatorHost.launchArguments(avdName: "Test", coldBoot: true)
+  try expect(start == expected, "Unexpected Start arguments \(start)")
+  try expect(coldBoot == expected + ["-no-snapshot-load"], "Unexpected Cold Boot arguments \(coldBoot)")
 }
 
 struct HostFixture {
@@ -101,13 +93,14 @@ struct HostFixture {
 
 for test in [
   rejectsDeletingRunningEmulator, restoresAVDAfterTrashFailure,
-  preservesDeletedDataInTrash, ignoresDeadProcessLock, launchesResizableWithHiddenUI
+  preservesDeletedDataInTrash, ignoresDeadProcessLock
 ] {
   let fixture = try HostFixture()
   defer { try? FileManager.default.removeItem(at: fixture.root) }
   try test(fixture)
 }
 
+try launchesWithHiddenWindow()
 try runSocketOwnerTests()
 try runConsoleTests()
 print("Emulator helper tests passed (console and device lifecycle)")
