@@ -18,7 +18,7 @@ final class ADBScreenRecording: ScreenRecording, @unchecked Sendable {
     try await session.waitUntilStopped()
   }
 
-  func save(to destination: URL) async throws {
+  func prepareForReview(at destination: URL) async throws {
     try await adb.exec().downloadScreenrecord(session: session, savingTo: destination)
     if let duration = try? await session.recordedDuration() {
       try await ADBRecordingFile.restoreStaticDuration(at: destination, recordedDuration: duration)

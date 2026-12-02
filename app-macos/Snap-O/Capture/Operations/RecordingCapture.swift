@@ -238,12 +238,13 @@ final class RecordingCapture: CaptureOperation {
 
   private func collect(_ entry: Entry) async {
     let capturedAt = await timestampSource.next()
-    let destination = fileStore.makePreviewDestination(deviceID: device.id, capturedAt: capturedAt, kind: .video)
+    let draft = entry.session.localDraft
+    let destination = draft ?? fileStore.makePreviewDestination(deviceID: device.id, capturedAt: capturedAt, kind: .video)
     do {
-      try await entry.session.save(to: destination)
+      try await entry.session.prepareForReview(at: destination)
       let capture = try await loadRecording(at: destination, device: device, capturedAt: capturedAt)
       // Preserve the remote copy unless stop was confirmed and the local copy is usable.
-      if entry.stopStatus == .confirmed { await entry.session.remove() }
+      if draft == nil, entry.stopStatus == .confirmed { await entry.session.remove() }
       await entry.session.close()
       let warnings = [entry.failure, entry.session.captureWarning].compactMap(\.self)
       state = .ready(capture, warning: warnings.isEmpty ? nil : warnings.joined(separator: "\n"))

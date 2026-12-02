@@ -119,7 +119,8 @@ struct DeviceAudioConnection {
 
 struct NativeScreenRecording: ScreenRecording {
   static func start(
-    source: any LivePreviewFrameSource, audioConnection: DeviceAudioConnection?, computerMicrophoneTarget: DeviceTarget?
+    source: any LivePreviewFrameSource, destination: URL,
+    audioConnection: DeviceAudioConnection?, computerMicrophoneTarget: DeviceTarget?
   ) async throws -> NativeScreenRecording {
     Self()
   }
@@ -194,11 +195,17 @@ final class CaptureCoordinator {
 }
 
 struct CaptureMedia {}
+enum MediaSaveKind { case video }
 
 @MainActor
 final class FileStore {
   private let probe = RuntimeTestEnvironment.probe
   init(frameExportHandler: @escaping @MainActor @Sendable (CaptureMedia) -> Void) {}
+
+  func makePreviewDestination(deviceID: String, capturedAt: Date, kind: MediaSaveKind) -> URL {
+    FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID()).mp4")
+  }
+
   func beginShutdown() {
     probe.exportsClosed = true
   }

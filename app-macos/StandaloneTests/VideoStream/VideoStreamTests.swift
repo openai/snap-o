@@ -478,7 +478,8 @@ struct VideoStreamTests {
 
   static func recordingWaitersJoinSourceCleanup() async {
     let source = HeldFrameSource()
-    let recording = NativeScreenRecording(source: source)
+    let destination = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID()).mp4")
+    let recording = NativeScreenRecording(source: source, destination: destination)
     let completed = TestValue(0)
     let first = await startTestTask { try? await recording.stop()
       completed.value += 1

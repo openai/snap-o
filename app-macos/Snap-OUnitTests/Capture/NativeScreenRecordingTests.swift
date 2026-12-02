@@ -8,12 +8,14 @@ import Testing
 @MainActor
 @Suite(.dependency(\.continuousClock, TestClock()))
 struct NativeScreenRecordingTests {
+  private let destination = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID()).mp4")
+
   @Test(arguments: [0.0, 0.25, 3.0])
   func passesTimestampsAndStoppedTimeToWriter(tail: Double) async throws {
     @Dependency(\.continuousClock, as: TestClock<Duration>.self)
     var clock
     let writer = Writer()
-    let recording = NativeScreenRecording(source: Source()) { _, _, start, _ in
+    let recording = NativeScreenRecording(source: Source(), destination: destination) { _, _, start, _ in
       writer.start = start.seconds
       return writer
     }
@@ -30,14 +32,13 @@ struct NativeScreenRecordingTests {
   }
 
   @Test
-  func disconnectedRecordingKeepsRecoveryFileUntilSaved() async throws {
+  func disconnectedRecordingHandsItsDraftToReview() async throws {
     let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-    try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+    let store = FileStore(baseDir: root)
     defer { try? FileManager.default.removeItem(at: root) }
-    var temporary: URL?
-    defer { if let temporary { try? FileManager.default.removeItem(at: temporary) } }
-    let recording = NativeScreenRecording(source: Source()) { url, _, _, _ in
-      temporary = url
+    let draft = store.makePreviewDestination(deviceID: "phone", capturedAt: Date(), kind: .video)
+    let recording = NativeScreenRecording(source: Source(), destination: draft) { url, _, _, _ in
+      #expect(url == draft)
       try Data("recording".utf8).write(to: url)
       return Writer()
     }
@@ -46,23 +47,22 @@ struct NativeScreenRecordingTests {
     try recording.receive(.sample(makeSample(format, at: 0), isKeyFrame: true))
     recording.receive(.stopped(CocoaError(.fileReadUnknown)))
     await #expect(throws: (any Error).self) { try await recording.waitUntilStopped() }
-    let existing = root.appendingPathComponent("existing.mp4")
-    try Data("existing".utf8).write(to: existing)
-    await #expect(throws: (any Error).self) { try await recording.save(to: existing) }
     await recording.close()
-    let recovery = try #require(temporary)
-    #expect(FileManager.default.fileExists(atPath: recovery.path))
-    let saved = root.appendingPathComponent("saved.mp4")
-    try await recording.save(to: saved)
+    let reviewURL = try #require(recording.localDraft)
+    try await recording.prepareForReview(at: reviewURL)
     await recording.close()
-    #expect(!FileManager.default.fileExists(atPath: recovery.path))
-    #expect(try Data(contentsOf: saved) == Data("recording".utf8))
+    #expect(reviewURL == draft)
+    #expect(try Data(contentsOf: reviewURL) == Data("recording".utf8))
+    store.discardTemporaryFile(at: reviewURL)
+    #expect(!FileManager.default.fileExists(atPath: draft.path))
   }
 
   @Test
   func alignsBufferedAudioToTheFirstKeyframeAndKeepsTheAudioTail() async throws {
     let writer = Writer()
-    let recording = try NativeScreenRecording(source: Source(), audioTrack: RecordingAudioTrack()) { _, _, _, _ in writer }
+    let recording = try NativeScreenRecording(source: Source(), destination: destination, audioTrack: RecordingAudioTrack()) { _, _, _, _ in
+      writer
+    }
     let format = try makeFormat()
     let pcm = Data(repeating: 0, count: 960 * DeviceAudioPacket.bytesPerFrame)
     func sendAudio(_ millis: Int64) {
@@ -139,7 +139,7 @@ struct NativeScreenRecordingTests {
     var clock
     let track = try RecordingAudioTrack(mixesComputerMicrophone: withPlayback)
     let writer = Writer()
-    let recording = NativeScreenRecording(source: Source(), audioTrack: track) { _, _, _, _ in writer }
+    let recording = NativeScreenRecording(source: Source(), destination: destination, audioTrack: track) { _, _, _, _ in writer }
     let videoStart = CMTime(value: 7, timescale: 1)
     let hostStart = CMTime(value: 800, timescale: 1)
     let microphone = [Int16](repeating: 1000, count: 960 * 2).withUnsafeBytes { Data($0) }
@@ -171,7 +171,7 @@ struct NativeScreenRecordingTests {
   func formatCanChangeUntilTheFirstKeyframe() async throws {
     let writer = Writer()
     var initialWidth: Int32?
-    let recording = NativeScreenRecording(source: Source()) { _, format, _, _ in
+    let recording = NativeScreenRecording(source: Source(), destination: destination) { _, format, _, _ in
       initialWidth = CMVideoFormatDescriptionGetDimensions(format).width
       return writer
     }
@@ -192,7 +192,9 @@ struct NativeScreenRecordingTests {
   @Test(arguments: [true, false])
   func warnsAboutSilencedMicrophoneDuringTheSavedRecording(silencedAtKeyframe: Bool) async throws {
     let writer = Writer()
-    let recording = try NativeScreenRecording(source: Source(), audioTrack: RecordingAudioTrack()) { _, _, _, _ in writer }
+    let recording = try NativeScreenRecording(source: Source(), destination: destination, audioTrack: RecordingAudioTrack()) { _, _, _, _ in
+      writer
+    }
     recording.receiveAudioEvent(.microphoneSilenced(true))
     if !silencedAtKeyframe { recording.receiveAudioEvent(.microphoneSilenced(false)) }
     let format = try makeFormat()

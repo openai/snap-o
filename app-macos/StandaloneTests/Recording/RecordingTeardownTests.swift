@@ -199,7 +199,7 @@ private actor ControlledRecording: ScreenRecording {
     await stopped.open()
   }
 
-  func save(to destination: URL) async throws {
+  func prepareForReview(at destination: URL) async throws {
     saves += 1
     testChanges.signal()
     try FileManager.default.copyItem(at: video, to: destination)
