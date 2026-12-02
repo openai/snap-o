@@ -9,9 +9,11 @@ import type {
 } from "./cdp";
 
 export function makeCurlCommand(request: RequestRecord): string {
+  // cURL expands URL ranges and lists even inside shell quotes.
+  const url = request.url.replace(/[[{}\]]/gu, "\\$&");
   const parts = [
     `--request ${singleQuoted(request.method)}`,
-    `--url ${singleQuoted(request.url)}`,
+    `--url ${singleQuoted(url)}`,
     ...request.requestHeaders.map((header) => `--header ${singleQuoted(`${header.name}: ${header.value}`)}`)
   ];
 

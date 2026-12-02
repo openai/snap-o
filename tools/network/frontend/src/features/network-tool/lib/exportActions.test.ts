@@ -120,6 +120,17 @@ describe("export body readiness", () => {
     expect(await copied.text()).toContain("--url 'https://example.com/delayed'");
   });
 
+  it("escapes literal ranges and lists in copied URLs", async () => {
+    const client = { loadBodies: vi.fn() } as unknown as NetworkClient;
+    const url = "https://example.com/items[1-3]?fields={name,id}&value=%5B";
+    await copyCurl(client, request("literal", { method: "POST", url }));
+
+    const copied = await write.mock.calls[0][0][0].getType("text/plain");
+    expect(await copied.text()).toBe(
+      String.raw`curl --request 'POST' --url 'https://example.com/items\[1-3\]?fields=\{name,id\}&value=%5B'`
+    );
+  });
+
   it.each([
     ["text", "@fixture.txt", undefined, "", "--data-raw '@fixture.txt'"],
     ["base64", btoa("@fixture.txt"), "base64", "printf '%b' '@fixture.txt' | ", "--data-binary @-"],
