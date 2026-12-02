@@ -308,8 +308,10 @@ private final class FakeToolADB: ToolHTTPExchange, @unchecked Sendable {
 
   func run(
     isolation: isolated (any Actor)?, input: ToolHTTPRequestInput,
+    beforeWrite: () throws -> Void,
     onResponse: (HTTPResponseHead) async throws -> Void, onData: (Data) async throws -> Void
   ) async throws {
+    try beforeWrite()
     lock.withLock { requestLog.append("\(input.head.method.rawValue) \(input.head.uri) HTTP/1.1") }
     changed.signal()
     if let failure { throw failure }
