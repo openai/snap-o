@@ -146,8 +146,7 @@ final class EmulatorHost {
     defer { try? log.close() }
     let process = Process()
     process.executableURL = sdk.appendingPathComponent("emulator/emulator")
-    let config = properties(at: URL(fileURLWithPath: device.id).appendingPathComponent("config.ini"))
-    process.arguments = Self.launchArguments(avdName: device.avdName, configuration: config, coldBoot: coldBoot)
+    process.arguments = Self.launchArguments(avdName: device.avdName, coldBoot: coldBoot)
     process.standardInput = FileHandle.nullDevice
     process.standardOutput = log
     process.standardError = log
@@ -156,11 +155,9 @@ final class EmulatorHost {
     return try snapshot(serials: serials)
   }
 
-  static func launchArguments(avdName: String, configuration: [String: String], coldBoot: Bool) -> [String] {
-    let isResizable = configuration["hw.device.name"] == "resizable" || !(configuration["hw.resizable.configs"] ?? "").isEmpty
-    // Display-mode switching requires the UI backend, even when its window is hidden.
-    let windowOption = isResizable ? "-qt-hide-window" : "-no-window"
-    return ["-avd", avdName, windowOption, "-grpc-use-token"] + (coldBoot ? ["-no-snapshot-load"] : [])
+  static func launchArguments(avdName: String, coldBoot: Bool) -> [String] {
+    // A hidden Qt window supports display mode changes and automatic GPU selection for OpenGL ES.
+    ["-avd", avdName, "-qt-hide-window", "-grpc-use-token"] + (coldBoot ? ["-no-snapshot-load"] : [])
   }
 
   func stop(_ id: String, serial: String) throws -> EmulatorInventory {
