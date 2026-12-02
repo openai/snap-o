@@ -82,6 +82,7 @@ final class AppRuntime {
       let audio = DeviceAudioConnection(target: target, mode: options.audio.deviceMode)
       return try await NativeScreenRecording.start(
         source: video,
+        destination: fileStore.makePreviewDestination(deviceID: device.id, capturedAt: Date(), kind: .video),
         audioConnection: audio,
         computerMicrophoneTarget: options.audio.microphone == .computer ? target : nil
       )

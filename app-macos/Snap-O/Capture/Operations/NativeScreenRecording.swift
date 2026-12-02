@@ -16,9 +16,12 @@ final class NativeScreenRecording: ScreenRecording {
   private let url: URL
   private var writer: (any NativeRecordingWriter)?
   private let makeWriter: @MainActor (URL, CMVideoFormatDescription, CMTime, CMAudioFormatDescription?) throws -> any NativeRecordingWriter
-  private var hasSavedCopy = false
   private var finishTask: Task<Void, Error>?
   private var stopWaiters: [CheckedContinuation<Void, Never>] = []
+
+  nonisolated var localDraft: URL? {
+    url
+  }
 
   var captureWarning: String? {
     audioTrack?.captureWarning
@@ -26,6 +29,7 @@ final class NativeScreenRecording: ScreenRecording {
 
   init(
     source: any LivePreviewFrameSource,
+    destination: URL,
     audioConnection: DeviceAudioConnection? = nil,
     computerMicrophone: ComputerMicrophoneCapture? = nil,
     audioTrack: RecordingAudioTrack? = nil,
@@ -40,17 +44,19 @@ final class NativeScreenRecording: ScreenRecording {
     self.computerMicrophone = computerMicrophone
     self.audioTrack = audioTrack
     self.makeWriter = makeWriter
-    url = FileManager.default.temporaryDirectory.appendingPathComponent("snapo-recording-\(UUID()).mp4")
+    url = destination
   }
 
   static func start(
-    source: any LivePreviewFrameSource, audioConnection: DeviceAudioConnection?, computerMicrophoneTarget: DeviceTarget?
+    source: any LivePreviewFrameSource, destination: URL,
+    audioConnection: DeviceAudioConnection?, computerMicrophoneTarget: DeviceTarget?
   ) async throws -> NativeScreenRecording {
     let microphone = computerMicrophoneTarget.map { _ in ComputerMicrophoneCapture() }
     let audioTrack = audioConnection != nil || microphone != nil
       ? try RecordingAudioTrack(mixesComputerMicrophone: audioConnection != nil && microphone != nil) : nil
     let recording = NativeScreenRecording(
       source: source,
+      destination: destination,
       audioConnection: audioConnection,
       computerMicrophone: microphone,
       audioTrack: audioTrack
@@ -121,11 +127,9 @@ final class NativeScreenRecording: ScreenRecording {
     try await waitUntilStopped()
   }
 
-  func save(to destination: URL) async throws {
+  func prepareForReview(at destination: URL) async throws {
     _ = await finishTask?.result
-    guard writer?.isComplete == true else { throw ADBError.protocolFailure("No playable recording was received") }
-    try FileManager.default.copyItem(at: url, to: destination)
-    hasSavedCopy = true
+    guard destination == url, writer?.isComplete == true else { throw ADBError.protocolFailure("No playable recording was received") }
   }
 
   func remove() async {
@@ -135,7 +139,6 @@ final class NativeScreenRecording: ScreenRecording {
 
   func close() async {
     try? await stop()
-    if hasSavedCopy { try? FileManager.default.removeItem(at: url) }
   }
 
   func receive(_ event: LivePreviewFrameEvent) {
