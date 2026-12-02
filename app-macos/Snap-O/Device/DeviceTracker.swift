@@ -279,8 +279,8 @@ actor DeviceTracker: DeviceTracking {
           if Task.isCancelled { break }
           attemptedRecovery = false
           failures = 0
-          updateServerState(.online)
-          let devices = payload.split(separator: "\n").compactMap(parseDeviceRow).map { row in
+          let rows = uniqueDeviceRows(in: payload)
+          let devices = rows.map { row in
             Device(
               id: row.id,
               model: row.fields["model"] ?? row.id,
@@ -298,7 +298,7 @@ actor DeviceTracker: DeviceTracking {
           let requestID = UUID()
           propertyTasks[requestID] = Task {
             defer { propertyTasks[requestID] = nil }
-            await refreshProperties(from: payload, exec: exec)
+            await refreshProperties(for: rows, exec: exec)
           }
         }
         if Task.isCancelled { break }
@@ -317,24 +317,23 @@ actor DeviceTracker: DeviceTracking {
 
   private func handleTrackingInterruption() async {
     retainTargets([])
-    if serverState == .online { updateServerState(.connecting) }
+    if serverState.isConnected { updateServerState(.connecting) }
     cancelPropertyRequests()
     infoCache.removeAll()
     broadcastPreview([])
     if hasSeenFirstMessage { broadcast([]) }
   }
 
-  private func refreshProperties(from payload: String, exec: ADBClient) async {
+  private func refreshProperties(for rows: [DeviceRow], exec: ADBClient) async {
     #if PERF_TRACING
     let timing = Perf.startupBegin("discovery properties batch")
     defer { Perf.startupEnd(timing) }
     #endif
-    let deviceCount = payload.split(separator: "\n").compactMap(parseDeviceRow).count
     while !Task.isCancelled {
-      let devices = await parseDevices(from: payload, exec: exec)
+      let devices = await loadDevices(from: rows, exec: exec)
       guard !Task.isCancelled else { return }
       broadcast(devices)
-      guard devices.count < deviceCount else { return }
+      guard devices.count < rows.count else { return }
       // Successful properties are cached; only failed devices need another shell request.
       do {
         try await clock.sleep(for: .seconds(3))
@@ -346,13 +345,22 @@ actor DeviceTracker: DeviceTracking {
 
   // MARK: - Device parsing
 
-  private func parseDevices(from payload: String, exec: ADBClient) async -> [Device] {
-    let parsed = payload
-      .split(separator: "\n", omittingEmptySubsequences: true)
-      .compactMap(parseDeviceRow)
+  private typealias DeviceRow = (id: String, fields: [String: String])
 
-    return await withTaskGroup(of: (Int, Device)?.self) { group in
-      for (index, element) in parsed.enumerated() {
+  private func uniqueDeviceRows(in payload: String) -> [DeviceRow] {
+    let rows = payload.split(separator: "\n").compactMap(parseDeviceRow)
+    var seen = Set<String>()
+    var duplicates = Set<String>()
+    for row in rows where !seen.insert(row.id).inserted {
+      duplicates.insert(row.id)
+    }
+    updateServerState(duplicates.isEmpty ? .online : .duplicateSerials(duplicates))
+    return rows.filter { !duplicates.contains($0.id) }
+  }
+
+  private func loadDevices(from rows: [DeviceRow], exec: ADBClient) async -> [Device] {
+    await withTaskGroup(of: (Int, Device)?.self) { group in
+      for (index, element) in rows.enumerated() {
         guard let connection = targets[element.id] else { continue }
         group.addTask {
           let (id, fields) = element
@@ -389,7 +397,7 @@ actor DeviceTracker: DeviceTracking {
   /// Parses a single `adb devices -l` row like:
   ///   `<serial> device product:foo model:Pixel_7 device:panther transport_id:3`
   /// Returns nil for headers, empties, or unwanted states (offline/unauthorized).
-  private func parseDeviceRow(_ line: Substring) -> (id: String, fields: [String: String])? {
+  private func parseDeviceRow(_ line: Substring) -> DeviceRow? {
     let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !trimmed.isEmpty else { return nil }
 

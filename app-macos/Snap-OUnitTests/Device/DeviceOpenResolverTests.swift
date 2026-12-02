@@ -352,6 +352,21 @@ struct DeviceOpenResolverTests {
     }
   }
 
+  @Test func duplicateSerialBlocksOnlyLinksToThatDevice() async throws {
+    var connection = connected(.local(), serials: ["tablet"])
+    connection.state = .duplicateSerials(["phone"])
+    let resolver = DeviceOpenResolver(snapshot: {
+      DeviceOpenSnapshot(connectedDeviceIDs: ["tablet"], servers: [.local: connection])
+    }, start: { _ in Issue.record("Unexpected launch") }, wait: { throw CancellationError() })
+    #expect(try await resolver.resolve(.serial("tablet")) { _ in } == "tablet")
+    let phone = DeviceID(serverID: .local, serial: "phone")
+    for request in [DeviceOpenRequest.serial("phone"), .device(phone)] {
+      await expectFailure(ADBServerState.duplicateSerialMessage(["phone"])) {
+        try await resolver.resolve(request) { _ in }
+      }
+    }
+  }
+
   @Test func ambiguousStartupDoesNotPreferWhicheverServerLoadsFirst() async {
     let pendingID = ADBServerID.remote(UUID())
     let readyID = ADBServerID.remote(UUID())
