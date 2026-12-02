@@ -189,7 +189,7 @@ struct CaptureWindow: View {
     return CapturePaneTitle(
       title: label?.name ?? "Devices",
       serverName: label?.server,
-      devicePicker: devicePicker
+      devicePicker: controller.isLivePreviewActive ? devicePicker : nil
     ) {
       openWindow(id: "device-manager")
     }
