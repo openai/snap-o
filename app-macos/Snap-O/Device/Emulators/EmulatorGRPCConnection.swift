@@ -22,7 +22,7 @@ enum EmulatorGRPCConnection {
       return channel
     }
     if Task.isCancelled {
-      transport.beginGracefulShutdown()
+      // Let connect() handle cancellation and finish the writer. Starting shutdown first skips that cleanup.
       try? await transport.connect()
       throw CancellationError()
     }

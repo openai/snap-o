@@ -61,10 +61,42 @@ struct EmulatorGRPCConnectionTests {
       precondition(peers.count == 2, "Only the two explicitly opened connections may reach the listener")
       try await peers.last.closeFuture.get()
     }
+    try await cancellationDuringOpenClosesConnection()
     for mode in [ProofMode.matches, .mismatch, .retry, .cancel, .timeout] {
       try await identity(mode)
     }
     print("Emulator gRPC connection and identity tests passed")
+  }
+
+  static func cancellationDuringOpenClosesConnection() async throws {
+    let closed = TestSignal()
+    let revision = closed.revision
+    let transport = HTTP2ServerTransport.TransportServices(
+      address: .ipv4(host: "127.0.0.1", port: 0), transportSecurity: .plaintext,
+      config: .defaults { config in
+        config.channelDebuggingCallbacks.onAcceptTCPConnection = { channel in
+          channel.closeFuture.whenComplete { _ in closed.signal() }
+          return channel.eventLoop.makeSucceededVoidFuture()
+        }
+      }
+    )
+    let server = GRPCServer(transport: transport, services: [])
+    try await withThrowingDiscardingTaskGroup { group in
+      group.addTask { try await server.serve() }
+      defer { server.beginGracefulShutdown() }
+      let address = try await transport.listeningAddress
+      guard let port = address.ipv4?.port else { preconditionFailure("Expected a loopback listener") }
+      let opening = Task {
+        try await EmulatorGRPCConnection.open(port: port) { _ in
+          withUnsafeCurrentTask { $0?.cancel() }
+        }
+      }
+      do {
+        _ = try await opening.value
+        preconditionFailure("Cancelling during connection setup must throw")
+      } catch is CancellationError {}
+      try await closed.wait(after: revision)
+    }
   }
 
   enum ProofMode { case matches, mismatch, retry, cancel, timeout }
@@ -211,7 +243,7 @@ struct EmulatorGRPCConnectionTests {
 
     func channelRead(context: ChannelHandlerContext, data: NIOAny) {
       if case .headers(let frame) = unwrapInboundIn(data) {
-        let port = context.channel.localAddress!.port!
+        guard let port = context.channel.localAddress?.port else { preconditionFailure("Expected a local port") }
         precondition(frame.headers[":authority"] == ["127.0.0.1:\(port)"], "Native RPCs need an HTTP/2 authority")
       }
       context.fireChannelRead(data)
