@@ -4,7 +4,7 @@ import Foundation
 @MainActor
 final class LivePreviewRotation {
   private var rotateEmulator: ((Bool) async throws -> Void)?
-  private let runShell: (String) async throws -> String
+  private let runShell: (ADBShellCommand) async throws -> String
   private let waitForRotation: () async throws -> Void
   private let readRotation: () async throws -> Int
   private var originalMode: String?
@@ -25,7 +25,7 @@ final class LivePreviewRotation {
   }
 
   init(
-    runShell: @escaping (String) async throws -> String,
+    runShell: @escaping (ADBShellCommand) async throws -> String,
     readRotation: @escaping () async throws -> Int,
     rotateEmulator: ((Bool) async throws -> Void)? = nil,
     waitForRotation: @escaping () async throws -> Void = { try await Task.sleep(for: .milliseconds(100)) }
@@ -47,7 +47,7 @@ final class LivePreviewRotation {
         return
       }
       if originalMode == nil {
-        originalMode = try await Self.parseMode(runShell("wm user-rotation"))
+        originalMode = try await Self.parseMode(runShell(.query("wm user-rotation")))
       }
       let current = try await readRotation()
       guard (0 ... 3).contains(current) else {
@@ -97,7 +97,7 @@ final class LivePreviewRotation {
   }
 
   private func setMode(_ mode: String) async throws {
-    let output = try await runShell("wm user-rotation \(mode) 2>&1; printf '\\nSNAPO_ROTATION_EXIT:%s\\n' \"$?\"")
+    let output = try await runShell(.action("wm user-rotation \(mode) 2>&1; printf '\\nSNAPO_ROTATION_EXIT:%s\\n' \"$?\""))
     let lines = output.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }
     guard lines == ["SNAPO_ROTATION_EXIT:0"] else {
       throw ADBError.protocolFailure("The device could not change its rotation. \(output.trimmingCharacters(in: .whitespacesAndNewlines))")

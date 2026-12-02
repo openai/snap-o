@@ -51,7 +51,7 @@ public struct ADBClient: Sendable {
 
   public func screencapPNG(deviceID: String) async throws -> Data {
     try await ScreenshotDeadline.run {
-      try await runShellData(deviceID: deviceID, command: "screencap -p 2>/dev/null")
+      try await runShellData(deviceID: deviceID, command: .query("screencap -p 2>/dev/null"))
     }
   }
 
@@ -141,7 +141,7 @@ public struct ADBClient: Sendable {
     let timing = Perf.startupBegin("adb display size", deviceID: deviceID)
     defer { Perf.startupEnd(timing) }
     #endif
-    let result = try await runShellString(deviceID: deviceID, command: "dumpsys window displays")
+    let result = try await runShellString(deviceID: deviceID, command: .query("dumpsys window displays"))
     guard let match = result.firstMatch(of: /cur=(?<size>\d+x\d+)/) else {
       throw ADBError.parseFailure("Unable to find window size")
     }
@@ -154,12 +154,12 @@ public struct ADBClient: Sendable {
     defer { Perf.startupEnd(timing) }
     #endif
 
-    if let wmOutput = try? await runShellString(deviceID: deviceID, command: "wm density"),
+    if let wmOutput = try? await runShellString(deviceID: deviceID, command: .query("wm density")),
        let density = parseDensity(from: wmOutput) {
       return density
     }
 
-    if let prop = try? await runShellString(deviceID: deviceID, command: "getprop ro.sf.lcd_density"),
+    if let prop = try? await runShellString(deviceID: deviceID, command: .query("getprop ro.sf.lcd_density")),
        let density = parseDensity(from: prop) {
       return density
     }
@@ -173,7 +173,7 @@ public struct ADBClient: Sendable {
   }
 
   public func getProp(deviceID: String, key: String) async throws -> String {
-    try await runShellString(deviceID: deviceID, command: "getprop \(key)")
+    try await runShellString(deviceID: deviceID, command: .query("getprop \(key)"))
   }
 
   public func setShowTouches(deviceID: String, enabled: Bool) async throws {
@@ -186,7 +186,7 @@ public struct ADBClient: Sendable {
   public func getShowTouches(deviceID: String) async throws -> Bool {
     let value = try await runShellString(
       deviceID: deviceID,
-      command: "settings get system show_touches"
+      command: .query("settings get system show_touches")
     ).trimmingCharacters(in: .whitespacesAndNewlines)
     return value == "1"
   }
@@ -528,15 +528,26 @@ public struct ADBClient: Sendable {
     return output
   }
 
-  private func runShellData(deviceID: String, command: String) async throws -> Data {
+  private func runShellData(deviceID: String, command: ADBShellCommand) async throws -> Data {
     try await withConnection { connection in
       try connection.sendTransport(to: deviceID)
-      try connection.sendShell(command)
-      return try connection.readToEnd()
+      do {
+        try connection.sendShell(command.text)
+        return try connection.readToEnd()
+      } catch {
+        if case .action = command, case ADBError.serverUnavailable(let reason) = normalize(error) {
+          throw ADBError.actionUnconfirmed(reason)
+        }
+        throw error
+      }
     }
   }
 
   public func runShellString(deviceID: String, command: String) async throws -> String {
+    try await runShellString(deviceID: deviceID, command: .action(command))
+  }
+
+  func runShellString(deviceID: String, command: ADBShellCommand) async throws -> String {
     let data = try await runShellData(deviceID: deviceID, command: command)
     guard let output = String(data: data, encoding: .utf8) else {
       throw ADBError.parseFailure("non-utf8 output from adb")
@@ -595,7 +606,7 @@ public struct ADBClient: Sendable {
         let normalized = normalize(error)
         lastError = normalized
 
-        guard shouldRetryConnection(after: normalized), attempt + 1 < maxAttempts else { throw normalized }
+        guard case ADBError.serverUnavailable = normalized, attempt + 1 < maxAttempts else { throw normalized }
 
         let backoff = UInt64(min(1_000_000_000, 100_000_000 << attempt))
         try await Task.sleep(nanoseconds: backoff)
@@ -672,16 +683,6 @@ public struct ADBClient: Sendable {
       key: String(line[keyRange]),
       value: String(line[valueRange])
     )
-  }
-
-  private func shouldRetryConnection(after error: Error) -> Bool {
-    if let adbError = error as? ADBError {
-      if case .serverUnavailable = adbError { return true }
-      return false
-    }
-    if error is POSIXError { return true }
-    if (error as NSError).domain == NSPOSIXErrorDomain { return true }
-    return false
   }
 
   private func normalize(_ error: Error) -> Error {

@@ -67,7 +67,7 @@ struct LivePreviewRotationTests {
     let entered = AsyncStream<Void>.makeStream()
     let release = AsyncStream<Void>.makeStream()
     let session = LivePreviewRotation(runShell: { command in
-      if command.hasPrefix("wm user-rotation lock") {
+      if command.text.hasPrefix("wm user-rotation lock") {
         entered.continuation.yield(())
         for await _ in release.stream {
           break
@@ -134,8 +134,8 @@ private final class RotationShell {
     LivePreviewRotation(runShell: run, readRotation: { rotation }, waitForRotation: {})
   }
 
-  func run(_ command: String) -> String {
-    commands.append(command)
-    return command == "wm user-rotation" ? mode : writeOutput
+  func run(_ command: ADBShellCommand) -> String {
+    commands.append(command.text)
+    return command == .query("wm user-rotation") ? mode : writeOutput
   }
 }

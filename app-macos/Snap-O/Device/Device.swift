@@ -66,6 +66,17 @@ struct DeviceInventory: Equatable {
   var ready: [Device]?
 }
 
+enum ADBShellCommand: Equatable {
+  case query(String)
+  case action(String)
+
+  var text: String {
+    switch self {
+    case .query(let text), .action(let text): text
+    }
+  }
+}
+
 public enum ADBError: Error, LocalizedError, Sendable {
   case nonZeroExit(Int32, stderr: String?)
   case parseFailure(String)
@@ -73,6 +84,7 @@ public enum ADBError: Error, LocalizedError, Sendable {
   case alreadyRecording
   case notRecording
   case serverUnavailable(String?)
+  case actionUnconfirmed(String?)
   case protocolFailure(String)
   case requestTimedOut(String)
 
@@ -85,6 +97,8 @@ public enum ADBError: Error, LocalizedError, Sendable {
     case .notRecording: "Not currently recording"
     case .serverUnavailable(let message):
       "Could not connect to the adb server: \(message ?? "<unknown>")"
+    case .actionUnconfirmed(let reason):
+      "The device may have run the command. ADB lost the reply (\(reason ?? "unknown error"))."
     case .protocolFailure(let message):
       "ADB protocol error: \(message)"
     case .requestTimedOut(let message):

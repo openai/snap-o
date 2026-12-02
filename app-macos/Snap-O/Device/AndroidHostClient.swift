@@ -16,7 +16,7 @@ final class AndroidHostClient {
     },
     displayReader: @escaping @Sendable (DeviceTarget) async throws -> String = { target in
       try await ADBClient().bound(to: target).withTimeout(.seconds(2)).runShellString(
-        deviceID: target.serial, command: "wm size; dumpsys display"
+        deviceID: target.serial, command: .query("wm size; dumpsys display")
       )
     }
   ) {

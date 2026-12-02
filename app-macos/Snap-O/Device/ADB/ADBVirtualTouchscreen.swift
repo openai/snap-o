@@ -124,7 +124,7 @@ public final class ADBVirtualTouchscreen: @unchecked Sendable {
 public extension ADBClient {
   /// Starts a virtual touchscreen when the device's Android build exposes a usable `uinput` tool.
   func startVirtualTouchscreen(deviceID: String) async throws -> ADBVirtualTouchscreen {
-    let sdk = try await runShellString(deviceID: deviceID, command: "getprop ro.build.version.sdk")
+    let sdk = try await runShellString(deviceID: deviceID, command: .query("getprop ro.build.version.sdk"))
     let supportsSynchronization = UInputTouchscreenProtocol.supportsSynchronization(sdk: sdk)
     let identifier = UUID().uuidString
     let name = "Snap-O Live Preview \(identifier)"
@@ -151,7 +151,7 @@ public extension ADBClient {
   func displayRotation(deviceID: String) async throws -> ADBDisplayRotation {
     let output = try await runShellString(
       deviceID: deviceID,
-      command: "dumpsys input | grep -m 1 'Viewport INTERNAL: displayId=0'"
+      command: .query("dumpsys input | grep -m 1 'Viewport INTERNAL: displayId=0'")
     )
     guard let rotation = UInputTouchscreenProtocol.displayRotation(from: output) else {
       throw ADBError.parseFailure("Unable to determine display rotation")
@@ -168,7 +168,7 @@ public extension ADBClient {
 
     while true {
       try Task.checkCancellation()
-      let output = try await runShellString(deviceID: deviceID, command: "dumpsys input")
+      let output = try await runShellString(deviceID: deviceID, command: .query("dumpsys input"))
       if UInputTouchscreenProtocol.isRegisteredTouchscreen(named: name, in: output),
          let rotation = UInputTouchscreenProtocol.displayRotation(from: output) {
         return rotation
