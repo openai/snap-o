@@ -36,6 +36,9 @@ struct WaitingForDeviceView: View {
           .textSelection(.enabled)
           .frame(maxWidth: 420)
         Button("Start ADB server", action: retryADBServer)
+      case .duplicateSerials(let serials):
+        Text(ADBServerState.duplicateSerialMessage(serials))
+          .foregroundStyle(.secondary)
       case .online:
         Text(deviceMessage)
           .foregroundStyle(.gray)

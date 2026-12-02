@@ -87,7 +87,8 @@ struct DeviceOpenResolver {
           throw DeviceOpenError(message: "The selected ADB server disconnected while opening the device.")
         }
         progress("Connecting")
-      case .online:
+      case .online, .duplicateSerials:
+        try checkSerial(serial, on: connection)
         serverWasOnline = true
         if let serials = connection.connectedSerials {
           guard serials.contains(serial) else {
@@ -105,9 +106,17 @@ struct DeviceOpenResolver {
   private func resolveDevice(_ id: DeviceID, deadline: ContinuousClock.Instant, progress: (String) -> Void) async throws -> String {
     while true {
       try Task.checkCancellation()
-      if snapshot().connectedDeviceIDs.contains(id.storedValue) { return id.storedValue }
+      let state = snapshot()
+      if let connection = state.servers[id.serverID] { try checkSerial(id.serial, on: connection) }
+      if state.connectedDeviceIDs.contains(id.storedValue) { return id.storedValue }
       progress("Connecting")
       try await waitForUpdate(deadline: deadline, name: id.serial)
+    }
+  }
+
+  private func checkSerial(_ serial: String, on connection: DeviceLinkConnection) throws {
+    if case .duplicateSerials(let duplicates) = connection.state, duplicates.contains(serial) {
+      throw DeviceOpenError(message: ADBServerState.duplicateSerialMessage([serial]))
     }
   }
 
