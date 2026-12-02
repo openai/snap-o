@@ -882,6 +882,19 @@ class OutputTests(unittest.TestCase):
         encoded = snapo.base64.b64encode(gzip.compress(b'{"ok":true}')).decode("ascii")
         self.assertEqual(snapo.decoded_body(encoded, "base64", "gzip"), '{"ok":true}')
 
+    def test_gzip_preview_at_limit_is_complete(self):
+        text = "a" * (1024 * 1024)
+        encoded = snapo.base64.b64encode(gzip.compress(text.encode())).decode("ascii")
+        self.assertEqual(snapo.decoded_body(encoded, "base64", "gzip"), text)
+
+    def test_gzip_preview_limit_covers_all_members_and_keeps_complete_characters(self):
+        prefix = "a" * (1024 * 1024 - 1)
+        compressed = gzip.compress(prefix.encode()) + gzip.compress("😀".encode())
+        encoded = snapo.base64.b64encode(compressed).decode("ascii")
+        preview = snapo.decoded_body(encoded, "base64", "gzip")
+        self.assertTrue(preview.startswith("Gzip preview truncated at 1 MiB\n"))
+        self.assertEqual(preview.split("\n", 1)[1], prefix)
+
     def test_decodes_gzip_body_with_repeated_content_encodings(self):
         encoded = snapo.base64.b64encode(gzip.compress(b'{"ok":true}')).decode("ascii")
         for content_encoding in ("gzip\ngzip", "identity,\nx-gzip", "gzip; level=9\r\nidentity"):

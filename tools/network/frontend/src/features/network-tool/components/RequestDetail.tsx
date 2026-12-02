@@ -1,8 +1,8 @@
 import type { JSX } from "preact";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import type { ToolContentClient } from "../../../network/client";
-import { recordId, type Header, type RequestRecord } from "../../../network/cdp";
-import { decodeRequestBodyForDisplay, makeBodyPayload } from "../../../network/payload";
+import { recordId, type RequestRecord } from "../../../network/cdp";
+import { type BodyPreview, decodeGzipPreview, isGzipBody, makeBodyPayload } from "../../../network/payload";
 import { isLikelyStreamingRequest } from "../../../network/request-classification";
 import type { ToolUiState } from "../hooks/useToolUiState";
 import { useAdaptiveTimingText } from "../hooks/useAdaptiveTimingText";
@@ -29,7 +29,7 @@ export function RequestDetail({
   onRetryResponseBody(): void;
   onRetryOriginalResponseBody?(): void;
 }): JSX.Element {
-  const requestBodyDisplayText = useRequestBodyDisplayText(record);
+  const requestPreview = useRequestPreview(record);
   const timingText = useAdaptiveTimingText(record.startedAt, record.endedAt, record.status);
   return useMemo(() => {
     const isSseResponse = isLikelyStreamingRequest(record);
@@ -38,7 +38,7 @@ export function RequestDetail({
       isSseResponse && record.streamClosed != null && record.streamClosed.reason !== "completed";
     const requestBody = makeBodyPayload({
       body: record.requestBody,
-      displayText: requestBodyDisplayText,
+      preview: requestPreview,
       headers: record.requestHeaders,
       encoding: record.requestBodyEncoding
     });
@@ -182,7 +182,7 @@ export function RequestDetail({
     isConnected,
     onRetryResponseBody,
     onRetryOriginalResponseBody,
-    requestBodyDisplayText,
+    requestPreview,
     timingText
   ]);
 }
@@ -194,51 +194,21 @@ function sseStatus(record: RequestRecord, isConnected: boolean): SseStatus {
   return "Pending";
 }
 
-function useRequestBodyDisplayText(record: RequestRecord): string | null {
-  const contentEncoding = requestHeaderValue(record.requestHeaders, "content-encoding");
-  const [decodedBody, setDecodedBody] = useState<{
-    body: string;
-    encoding: string | null | undefined;
-    contentEncoding: string | null;
-    displayText: string;
-  } | null>(null);
+function useRequestPreview(record: RequestRecord): BodyPreview | null {
+  const body = isGzipBody(record.requestHeaders, record.requestBodyEncoding) ? record.requestBody : null;
+  const [decoded, setDecoded] = useState<{ body: string; preview: BodyPreview } | null>(null);
 
   useEffect(() => {
-    const body = record.requestBody;
-    if (body == null) return;
-
-    let disposed = false;
-    void decodeRequestBodyForDisplay({
-      body,
-      headers: record.requestHeaders,
-      encoding: record.requestBodyEncoding
-    }).then((decoded) => {
-      if (!disposed) {
-        setDecodedBody({
-          body,
-          encoding: record.requestBodyEncoding,
-          contentEncoding,
-          displayText: decoded
-        });
-      }
+    if (body == null) {
+      setDecoded(null);
+      return;
+    }
+    const controller = new AbortController();
+    void decodeGzipPreview(body, controller.signal).then((preview) => {
+      if (!controller.signal.aborted) setDecoded(preview ? { body, preview } : null);
     });
+    return () => controller.abort();
+  }, [body]);
 
-    return () => {
-      disposed = true;
-    };
-  }, [contentEncoding, record.requestBody, record.requestBodyEncoding, record.requestHeaders]);
-
-  if (record.requestBody == null) return null;
-  if (
-    decodedBody?.body === record.requestBody &&
-    decodedBody.encoding === record.requestBodyEncoding &&
-    decodedBody.contentEncoding === contentEncoding
-  ) {
-    return decodedBody.displayText;
-  }
-  return record.requestBody;
-}
-
-function requestHeaderValue(headers: Header[], name: string): string | null {
-  return headers.find((header) => header.name.toLowerCase() === name)?.value ?? null;
+  return decoded && decoded.body === body ? decoded.preview : null;
 }
