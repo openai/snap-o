@@ -3,13 +3,28 @@ import SwiftUI
 struct CapturePaneTitle: View {
   let title: String
   let serverName: String?
-  let devicePicker: LiveDevicePicker
+  let devicePicker: LiveDevicePicker?
   let openDeviceManager: () -> Void
   @State private var isPickerPresented = false
   @State private var isPickerHovered = false
   @GestureState private var isDraggingWindow = false
 
   var body: some View {
+    Group {
+      if let devicePicker {
+        pickerButton(devicePicker)
+      } else {
+        deviceName
+          .help(fullName)
+          .accessibilityElement(children: .combine)
+          .simultaneousGesture(WindowDragGesture())
+      }
+    }
+    .font(.system(size: 13, weight: .semibold))
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+  }
+
+  private func pickerButton(_ devicePicker: LiveDevicePicker) -> some View {
     Button {
       isPickerPresented.toggle()
     } label: {
@@ -45,9 +60,10 @@ struct CapturePaneTitle: View {
         .padding(10)
       }
     }
-    .onDisappear { isPickerPresented = false }
-    .font(.system(size: 13, weight: .semibold))
-    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .onDisappear {
+      isPickerPresented = false
+      isPickerHovered = false
+    }
   }
 
   private var deviceName: some View {
