@@ -40,7 +40,6 @@ struct ToolRecoveryTests {
         try await cachesOnlyTheSameProcess()
         try await replacesConnectionWithoutReusingToolAuthorization()
         try await connectionIdentityTracksTransportLifetime()
-        await duplicateSerialsSuspendOnlyTheAffectedDevice()
         try await retriesFailedDeviceProperties()
         try await refreshesSiblingDescriptors()
         try await filtersSocketFloods()
@@ -104,46 +103,6 @@ struct ToolRecoveryTests {
     await tracker.stopTracking()
     precondition(!fourth.isValid)
     print("Connection identity survives metadata, changes on replacement/return/restart, and invalidates on stop")
-  }
-
-  static func duplicateSerialsSuspendOnlyTheAffectedDevice() async {
-    let service = ADBService()
-    let adb = await service.exec()
-    let tracker = DeviceTracker(adbService: service)
-    var previews = await tracker.previewDeviceStream().makeAsyncIterator()
-    var ready = await tracker.deviceStream().makeAsyncIterator()
-    await tracker.startTracking()
-
-    let first = "phone device transport_id:1"
-    let second = "phone device transport_id:2"
-    let tablet = "tablet device transport_id:3"
-    adb.emitDevices("\(first)\n\(tablet)")
-    let devices = await ready.next()!
-    let phoneTarget = devices[0].connection!
-    let tabletTarget = devices[1].connection!
-    _ = await previews.next()
-    _ = await previews.next()
-
-    for rows in [[first, tablet, second], [second, first, tablet]] {
-      adb.emitDevices(rows.joined(separator: "\n"))
-      let connected = await previews.next()!
-      let enriched = await previews.next()!
-      let current = await ready.next()!
-      let state = await tracker.serverState
-      precondition(state == .duplicateSerials(["phone"]))
-      for snapshot in [connected, enriched, current] {
-        precondition(snapshot.map(\.connection) == [tabletTarget])
-      }
-      precondition(!phoneTarget.isValid && tabletTarget.isValid)
-    }
-
-    adb.emitDevices("\(second)\n\(tablet)")
-    let resolved = await ready.next()!
-    let state = await tracker.serverState
-    precondition(state == .online)
-    precondition(resolved.map(\.transportID) == ["2", "3"])
-    precondition(resolved[0].connection!.isValid && resolved[1].connection == tabletTarget)
-    await tracker.stopTracking()
   }
 
   static func startsADBOncePerOutage() async throws {

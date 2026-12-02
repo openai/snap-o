@@ -279,27 +279,7 @@ actor DeviceTracker: DeviceTracking {
           if Task.isCancelled { break }
           attemptedRecovery = false
           failures = 0
-          let rows = uniqueDeviceRows(in: payload)
-          let devices = rows.map { row in
-            Device(
-              id: row.id,
-              model: row.fields["model"] ?? row.id,
-              androidVersion: "",
-              vendorModel: nil,
-              manufacturer: nil,
-              avdName: nil,
-              transportID: row.fields["transport_id"],
-              connection: target(for: row.id, transportID: row.fields["transport_id"], server: handle.server)
-            )
-          }
-          retainTargets(Set(devices.map(\.serial)))
-          broadcastPreview(devices)
-          cancelPropertyRequests()
-          let requestID = UUID()
-          propertyTasks[requestID] = Task {
-            defer { propertyTasks[requestID] = nil }
-            await refreshProperties(for: rows, exec: exec)
-          }
+          updateDeviceList(payload, server: handle.server, exec: exec)
         }
         if Task.isCancelled { break }
       } catch is CancellationError {
@@ -312,6 +292,30 @@ actor DeviceTracker: DeviceTracking {
       await disconnect()
       await pause(failures)
       failures += 1
+    }
+  }
+
+  func updateDeviceList(_ payload: String, server: (any DeviceServerConnection)?, exec: ADBClient) {
+    let rows = uniqueDeviceRows(in: payload)
+    let devices = rows.map { row in
+      Device(
+        id: row.id,
+        model: row.fields["model"] ?? row.id,
+        androidVersion: "",
+        vendorModel: nil,
+        manufacturer: nil,
+        avdName: nil,
+        transportID: row.fields["transport_id"],
+        connection: target(for: row.id, transportID: row.fields["transport_id"], server: server)
+      )
+    }
+    retainTargets(Set(devices.map(\.serial)))
+    broadcastPreview(devices)
+    cancelPropertyRequests()
+    let requestID = UUID()
+    propertyTasks[requestID] = Task {
+      defer { propertyTasks[requestID] = nil }
+      await refreshProperties(for: rows, exec: exec)
     }
   }
 
