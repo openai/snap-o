@@ -71,7 +71,7 @@
 <div aria-label="OkHttp dependency format" class="dependency-format-tabs" role="tablist"><button aria-controls="okhttp-catalog-panel" aria-selected="true" class="dependency-format-tab" id="okhttp-catalog-tab" role="tab" tabindex="0" type="button">Version catalog</button><button aria-controls="okhttp-direct-panel" aria-selected="false" class="dependency-format-tab" id="okhttp-direct-tab" role="tab" tabindex="-1" type="button">Direct dependency</button></div>
 <div aria-labelledby="okhttp-catalog-tab" class="dependency-format-panel" id="okhttp-catalog-panel" role="tabpanel">
 <div class="code-block"><div class="code-head"><span>gradle/libs.versions.toml</span><button class="copy-button" type="button">Copy</button></div><pre><code class="syntax-code" data-emphasis-lines="2,5,6" data-language="toml">[versions]
-snapo = "15.0.0"
+snapo = "15.3.0"
 
 [libraries]
 snapo-network-okhttp3 = { module = "com.openai.snapo:network-okhttp3", version.ref = "snapo" }
@@ -83,8 +83,8 @@ snapo-network-okhttp3-noop = { module = "com.openai.snapo:network-okhttp3-noop",
 </div>
 <div aria-labelledby="okhttp-direct-tab" class="dependency-format-panel" hidden="" id="okhttp-direct-panel" role="tabpanel">
 <div class="code-block"><div class="code-head"><span>app/build.gradle.kts</span><button class="copy-button" type="button">Copy</button></div><pre><code class="syntax-code" data-emphasis-lines="2,3" data-language="kotlin">dependencies {
-    debugImplementation("com.openai.snapo:network-okhttp3:15.0.0")
-    releaseImplementation("com.openai.snapo:network-okhttp3-noop:15.0.0")
+    debugImplementation("com.openai.snapo:network-okhttp3:15.3.0")
+    releaseImplementation("com.openai.snapo:network-okhttp3-noop:15.3.0")
 }</code></pre></div>
 </div>
 
@@ -95,7 +95,7 @@ snapo-network-okhttp3-noop = { module = "com.openai.snapo:network-okhttp3-noop",
 <div aria-label="HttpURLConnection dependency format" class="dependency-format-tabs" role="tablist"><button aria-controls="httpurlconnection-catalog-panel" aria-selected="true" class="dependency-format-tab" id="httpurlconnection-catalog-tab" role="tab" tabindex="0" type="button">Version catalog</button><button aria-controls="httpurlconnection-direct-panel" aria-selected="false" class="dependency-format-tab" id="httpurlconnection-direct-tab" role="tab" tabindex="-1" type="button">Direct dependency</button></div>
 <div aria-labelledby="httpurlconnection-catalog-tab" class="dependency-format-panel" id="httpurlconnection-catalog-panel" role="tabpanel">
 <div class="code-block"><div class="code-head"><span>gradle/libs.versions.toml</span><button class="copy-button" type="button">Copy</button></div><pre><code class="syntax-code" data-emphasis-lines="2,5,6" data-language="toml">[versions]
-snapo = "15.0.0"
+snapo = "15.3.0"
 
 [libraries]
 snapo-network-httpurlconnection = { module = "com.openai.snapo:network-httpurlconnection", version.ref = "snapo" }
@@ -107,8 +107,8 @@ snapo-network-httpurlconnection-noop = { module = "com.openai.snapo:network-http
 </div>
 <div aria-labelledby="httpurlconnection-direct-tab" class="dependency-format-panel" hidden="" id="httpurlconnection-direct-panel" role="tabpanel">
 <div class="code-block"><div class="code-head"><span>app/build.gradle.kts</span><button class="copy-button" type="button">Copy</button></div><pre><code class="syntax-code" data-emphasis-lines="2,3" data-language="kotlin">dependencies {
-    debugImplementation("com.openai.snapo:network-httpurlconnection:15.0.0")
-    releaseImplementation("com.openai.snapo:network-httpurlconnection-noop:15.0.0")
+    debugImplementation("com.openai.snapo:network-httpurlconnection:15.3.0")
+    releaseImplementation("com.openai.snapo:network-httpurlconnection-noop:15.3.0")
 }</code></pre></div>
 </div>
 
@@ -214,8 +214,9 @@ val client = HttpClient(OkHttp) {
 <p class="prose">Right-click a request to add its host to the exclusion filter. Exclusion filters are saved across sessions. Use the settings button beside the exclusion summary to add or remove filters. You can also search requests without changing your saved filters. During the same Snap-O session, the search text returns when the Android app process restarts.</p>
 <h3 id="inspect-responses">Inspect responses</h3>
 <p class="prose">Use the arrow keys to move between requests. Server-Sent Events show whether the stream is pending, streaming, closed, or offline. When a response body is unavailable, Snap-O explains whether it is no longer retained or is not cached on this Mac. If loading fails while connected, click <strong>Retry</strong>.</p>
+<p class="prose">For a gzip-compressed request body, Network Inspector and <code>snapo-network show</code> preview up to 1 MiB of decoded text. Both label a truncated preview. Exports and <code>snapo-network show --json</code> retain the captured bytes.</p>
 <p class="prose">The request list follows new calls at the bottom, or at the top when sorted newest-first. Scroll away from that edge to pause, then return to resume. While paused, the list keeps the same request in view as calls arrive or sorting changes. Your selected request stays selected.</p>
-<p class="prose">Right-click an HTTP request and choose <strong>Copy as cURL</strong> to copy its method, headers, and captured body. Starting with version 15.0.0 of the Android Network library, the command preserves binary bodies and text beginning with <code>@</code>.</p>
+<p class="prose">Right-click an HTTP request and choose <strong>Copy as cURL</strong> to copy its method, headers, and captured body. The command preserves binary bodies and text beginning with <code>@</code>. With Android Network 15.3.0, cURL treats brackets and braces in the copied URL as literal characters.</p>
 <h3 id="python-overrides">Intercept requests</h3>
 <p class="prose">Use <code>snapo-network intercept</code> to change a real API response or return mock data. Open <strong>Registered overrides</strong> to see the HTTP method and path for each active route. Select an edited request to inspect the delivered and original responses. Follow the <a href="network-intercept.html">Network Interception guide</a> for requirements, examples, and supported traffic.</p>
 </div>
@@ -272,7 +273,8 @@ snapo-network show -s SERIAL -n SOCKET -r REQUEST_ID --json</code></pre></div>
 <li>Keep the Android app process running and select the newest process after an app restart.</li>
 <li>Update the Snap-O desktop app and Android dependency together if a protocol mismatch appears.</li>
 <li>The replay buffer retains up to five minutes, 10,000 events, or 16 MiB of total event data, whichever limit is reached first.</li>
-<li>Individual request and response bodies are captured up to 5 MiB by default; larger bodies are truncated.</li>
+<li>Individual request and response bodies are captured up to 5 MiB by default. Larger bodies are truncated.</li>
+<li>Android Network 15.3.0 skips a server-sent event that exceeds 1,048,576 UTF-16 code units. Capture resumes after the next blank line. Event numbers include skipped events.</li>
 </ul>
 </div>
       </section>
