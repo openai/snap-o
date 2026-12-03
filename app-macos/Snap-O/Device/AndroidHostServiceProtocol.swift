@@ -12,6 +12,11 @@ protocol AndroidHostServiceProtocol {
   func snapshot(_ serials: [String], reply: @escaping @Sendable (Data?, String?) -> Void)
   func systemImages(_ installedOnly: Bool, reply: @escaping @Sendable (Data?, String?) -> Void)
   func emulatorProfiles(_ imageID: String, replacing: Bool, reply: @escaping @Sendable (Data?, String?) -> Void)
+  func emulatorWebcams(reply: @escaping @Sendable (Data?, String?) -> Void)
+  func emulatorDefaults(_ profileID: String, imageID: String, reply: @escaping @Sendable (Data?, String?) -> Void)
+  func createEmulator(_ request: Data, reply: @escaping @Sendable (Data?, String?) -> Void)
+  func emulatorConfiguration(_ id: String, reply: @escaping @Sendable (Data?, String?) -> Void)
+  func saveEmulatorConfiguration(_ id: String, edit: Data, serials: [String], reply: @escaping @Sendable (Data?, String?) -> Void)
   func start(_ avdID: String, coldBoot: Bool, serials: [String], reply: @escaping @Sendable (Data?, String?) -> Void)
   func delete(_ avdID: String, serials: [String], reply: @escaping @Sendable (Data?, String?) -> Void)
   func stop(_ avdID: String, serial: String, reply: @escaping @Sendable (Data?, String?) -> Void)
@@ -210,19 +215,23 @@ struct ManagedEmulator: Codable, Identifiable, Equatable {
 
   let id: String
   let avdName: String
-  let title: String
+  var title: String
   let platform: String
   let architecture: String
   var state: State
   var serial: String?
   var detail: String?
 
+  var isStopped: Bool {
+    state == .stopped && serial == nil
+  }
+
   func isStopping(during action: Action?) -> Bool {
     action == .stop || state == .stopping
   }
 
   var canStart: Bool {
-    state == .stopped
+    isStopped
   }
 
   var canStop: Bool {
@@ -230,7 +239,11 @@ struct ManagedEmulator: Codable, Identifiable, Equatable {
   }
 
   var canDelete: Bool {
-    state == .stopped && serial == nil
+    isStopped
+  }
+
+  var canEdit: Bool {
+    state != .unavailable
   }
 
   var canColdBoot: Bool {

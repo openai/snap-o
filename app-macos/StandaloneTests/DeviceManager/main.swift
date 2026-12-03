@@ -88,7 +88,7 @@ struct HostFixture {
       let destination = trash.appendingPathComponent(url.lastPathComponent)
       try FileManager.default.moveItem(at: url, to: destination)
       return destination
-    }, consolePath: { _ in avd.path })
+    }, consolePath: { _ in avd.path }, stopConsole: { _, _ in })
   }
 }
 

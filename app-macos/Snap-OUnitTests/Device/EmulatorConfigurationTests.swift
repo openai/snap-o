@@ -72,6 +72,13 @@ struct EmulatorConfigurationTests {
   }
 
   @Test
+  func nameProducesAnSDKIdentifier() {
+    let settings = EmulatorSettings(name: "../Café Phone / 35.1")
+    #expect(settings.avdName == "Cafe_Phone_35.1")
+    #expect(EmulatorSettings(name: "...").avdName == "Emulator")
+  }
+
+  @Test
   func profileOrderFollowsSelectedImage() throws {
     let phone = EmulatorProfileDetails(
       name: "Phone",
@@ -120,5 +127,147 @@ struct EmulatorConfigurationTests {
     #expect(try !matches("google_apis_tablet", tags: ["google_apis", "tablet"]))
     #expect(try !matches("aosp_tablet", tags: ["aosp_tablet"]))
     #expect(try !matches("android-wear-signed", tags: ["android-wear"]))
+  }
+
+  @Test
+  func profileChangeRespectsTheInitializedDisplayLayout() {
+    let phone = EmulatorDisplayLayout(profileID: "medium_phone", hasPostures: false)
+    let tablet = EmulatorDisplayLayout(profileID: "medium_tablet", hasPostures: false)
+    let fold = EmulatorDisplayLayout(profileID: "pixel_9_pro_fold", hasPostures: true)
+    let resizable = EmulatorDisplayLayout(profileID: "resizable", hasPostures: true)
+    let singleScreen = EmulatorDisplayLayout(profileID: "6.7in Foldable", hasPostures: true)
+    #expect(phone.canChange(to: tablet))
+    #expect(!phone.canChange(to: fold))
+    #expect(!fold.canChange(to: tablet))
+    #expect(fold.canChange(to: resizable))
+    #expect(phone.canChange(to: singleScreen))
+    #expect(!singleScreen.canChange(to: phone))
+  }
+
+  @Test(arguments: ["", " ", "Phone\nhw.cpu.ncore=16", "Device\u{0}"])
+  func rejectsInvalidNames(_ name: String) {
+    #expect(EmulatorSettings(name: name).validationError() != nil)
+  }
+
+  @Test
+  func editingPreservesProfileDefaultsAndCustomGraphics() {
+    let properties = ["hw.ramSize": "3G", "hw.gpu.enabled": "yes", "hw.gpu.mode": "swiftshader_indirect"]
+    let original = EmulatorSettings(properties: properties, title: "Phone")
+    #expect(original.memoryMB == "3072")
+    var settings = original
+    settings.keyboard = true
+    #expect(settings.validationError(original: original) == nil)
+    #expect(settings.changes(original: original) == ["hw.keyboard": "yes"])
+  }
+
+  @Test
+  func graphicsFollowTheRendererModeAndPreserveRetiredValues() {
+    let automatic = EmulatorSettings(properties: ["hw.gpu.enabled": "no", "hw.gpu.mode": "auto"], title: "Phone")
+    #expect(automatic.graphics == "auto")
+    let original = EmulatorSettings(properties: ["hw.gpu.enabled": "no", "hw.gpu.mode": "off"], title: "Phone")
+    #expect(original.graphics == "off")
+    #expect(original.validationError(original: automatic) != nil)
+    #expect(original.validationError() != nil)
+    var draft = original
+    draft.name = "Renamed"
+    #expect(draft.changes(original: original) == ["avd.ini.displayname": "Renamed"])
+    #expect(draft.validationError(original: original) == nil)
+    draft.graphics = "auto"
+    #expect(draft.changes(original: original)["hw.gpu.mode"] == "auto")
+    #expect(draft.changes(original: original)["hw.gpu.enabled"] == "yes")
+  }
+
+  @Test
+  func readsStorageInSdkUnitsAndRetainsTheOriginalSpelling() {
+    for size in ["6442450944", "6G", "6 GB", "6144m", "6291456K"] {
+      let original = EmulatorSettings(properties: ["disk.dataPartition.size": size], title: "Phone")
+      #expect(original.storageGB == "6")
+      var draft = original
+      draft.name = "Tablet"
+      #expect(draft.changes(original: original) == ["avd.ini.displayname": "Tablet"])
+    }
+    let original = EmulatorSettings(properties: ["disk.dataPartition.size": "6656 MB"], title: "Phone")
+    #expect(original.storageGB == "6.5")
+    #expect(original.changes()["disk.dataPartition.size"] == "6656M")
+    #expect(EmulatorSettings().changes()["disk.dataPartition.size"] == nil)
+  }
+
+  @Test
+  func validatesStorageAgainstTheSystemImage() throws {
+    let image = try #require(EmulatorSystemImage(id: "system-images;android-36;google_apis;arm64-v8a", isInstalled: true))
+    let legacy = try #require(EmulatorSystemImage(id: "system-images;android-23;default;x86", isInstalled: true))
+    var settings = EmulatorSettings(name: "Phone")
+    for size in ["0", "-1", "2.3.4", "99999999999999", "6\nhw.cpu.ncore=16"] {
+      settings.storageGB = size
+      #expect(settings.validationError(image: legacy) != nil)
+    }
+    settings.storageGB = "2"
+    #expect(settings.validationError(image: image) != nil)
+    #expect(settings.validationError(image: legacy) == nil)
+    #expect(settings.validationError(original: settings, image: image) == nil)
+  }
+
+  @Test
+  func changesOnlySelectedCamerasAndValidatesWebcamAssignments() {
+    let original = EmulatorSettings(properties: ["hw.camera.back": "videoplayback"], title: "Phone")
+    var draft = original
+    draft.cameras[.front] = "webcam0"
+    #expect(draft.validationError(original: original) == nil)
+    #expect(draft.changes(original: original) == ["hw.camera.front": "webcam0"])
+    draft.cameras[.back] = "webcam0"
+    #expect(draft.validationError() != nil)
+    draft.cameras[.back] = "virtualscene"
+    #expect(draft.validationError() == nil)
+    draft.cameras[.front] = "virtualscene"
+    #expect(draft.validationError() != nil)
+    draft.cameras[.front] = "webcam0\nhw.ramSize=2"
+    #expect(draft.validationError() != nil)
+  }
+
+  @Test
+  func parsesSdkWebcamIdsAndNames() {
+    let webcams = EmulatorWebcam.parse("""
+    List of web cameras connected to the computer:
+     Camera 'webcam0' is connected to device 'Built-in Camera' on channel 0 using pixel format 'YV12'
+     Camera 'webcam2' is connected to device 'Tester's Camera' on channel 0 using pixel format 'YV12'
+    """)
+    #expect(webcams == [.init(id: "webcam0", name: "Built-in Camera"), .init(id: "webcam2", name: "Tester's Camera")])
+  }
+
+  @Test
+  func updatesStudioBootFlagsTogether() {
+    let original = EmulatorSettings(properties: ["fastboot.forceChosenSnapshotBoot": "yes"], title: "Phone")
+    var draft = original
+    draft.coldBoot = true
+    let changes = draft.changes(original: original)
+    #expect(changes == ["fastboot.forceColdBoot": "yes", "fastboot.forceChosenSnapshotBoot": "no", "fastboot.forceFastBoot": "no"])
+    let cold = EmulatorSettings(properties: changes, title: "Phone")
+    #expect(cold.coldBoot)
+    draft = cold
+    draft.coldBoot = false
+    #expect(draft.changes(original: cold)["fastboot.forceFastBoot"] == "yes")
+    #expect(draft.changes(original: cold)["fastboot.forceColdBoot"] == "no")
+  }
+
+  @Test
+  func settingValuesCannotIntroduceOtherProperties() {
+    var settings = EmulatorSettings(name: "Test")
+    settings.memoryMB = "2048\nhw.cpu.ncore=16"
+    #expect(settings.validationError() != nil)
+    settings.memoryMB = "2048"
+    settings.cores = "0"
+    #expect(settings.validationError() != nil)
+    settings.cores = "4"
+    settings.graphics = "auto\nimage.sysdir.1=/changed"
+    #expect(settings.validationError() != nil)
+  }
+
+  @Test
+  func replacesOnlySelectedPropertiesAndPreservesLineEndings() {
+    let original = "# Test\r\nhw.ramSize = 2G\r\n\r\nhw.ramSize=3G\r\nhw.cpu.ncore=4\r\ncustom = a=b  "
+    let result = EmulatorSettings.replacingProperties(
+      in: original, with: ["hw.ramSize": "4096", "hw.cpu.ncore": "", "hw.keyboard": "yes"]
+    )
+    #expect(result == "# Test\r\nhw.ramSize=4096\r\n\r\ncustom = a=b  \r\nhw.keyboard=yes\r\n")
   }
 }

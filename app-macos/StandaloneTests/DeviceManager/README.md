@@ -3,7 +3,9 @@
 Run `bash app-macos/StandaloneTests/DeviceManager/test.sh` from the repository root.
 Each test checks one behavior. The suite covers connected-first ordering,
 duplicate emulator rows, safe deletion, stale locks, console authentication,
-wrong-emulator shutdown, and console deadlines. Fixtures never touch installed AVDs.
+wrong-emulator shutdown, and console deadlines. A temporary SDK also exercises
+AVD creation, profile defaults, and config edits.
+Fixtures never touch installed AVDs.
 Native ADB transport reuse and timeout tests live in
 `Snap-OIntegrationTests/Device/ADBDiscoveryTimeoutTests.swift`.
 
@@ -46,6 +48,8 @@ The following checks exercise the production service through the normal UI:
 8. Quit Snap-O. Confirm its AndroidHostService process exits. Running emulators
    should remain available to other tools.
 
+### Host service
+
 All builds restrict the service to the same user. Debug and Local builds skip
 signing checks and launch constraints, so developers can use ad-hoc signing.
 Release builds also require the expected app signing identifier and the helper's
@@ -53,7 +57,10 @@ Apple developer team. The service reads this identity from its own signature,
 never from the containing app. A responsible-process launch constraint also
 prevents another app from launching an extracted Release helper.
 
-Emulator operations accept known AVD identifiers. ADB startup accepts only settings for finding adb and uses fixed command arguments.
+Creation accepts a hardware profile and a compatible image from the SDK.
+The editor can read any registered AVD with a valid configuration. Saving requires
+a stopped AVD, its original configuration revision and an exclusive lock.
+ADB startup accepts only settings for finding adb and uses fixed command arguments.
 It has no login item, daemon, or public listening port.
 The app uses its native ADB client for device discovery, boot checks, and Live Preview.
 The helper talks directly to emulator consoles for AVD identity and shutdown. It reads
@@ -134,8 +141,9 @@ launchctl setenv SNAPO_ADB "/custom/platform-tools/adb"
 Remove that override with `launchctl unsetenv SNAPO_ADB`.
 Emulator SDK discovery still checks `ANDROID_HOME`, `ANDROID_SDK_ROOT`, and
 `~/Library/Android/sdk`.
-AVDs use the SDK's standard discovery paths. This version does not install SDK
-packages or create or edit AVDs. Delete moves stopped AVDs and their configuration
+AVDs use the SDK's standard discovery paths. The helper uses `avdmanager` for
+creation. It runs the bundled `SystemImagePackages.java` with the repository
+library from the selected SDK’s Command-line Tools to list images. Delete moves stopped AVDs and their configuration
 to Trash. Emulator logs are written to `~/Library/Logs/Snap-O/Emulators`.
 
 Before a release, also run the signing and notarization checks in

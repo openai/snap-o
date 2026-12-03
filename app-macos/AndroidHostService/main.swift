@@ -111,6 +111,44 @@ final class AndroidHostService: NSObject, AndroidHostServiceProtocol, NSXPCListe
     }
   }
 
+  func emulatorWebcams(reply: @escaping @Sendable (Data?, String?) -> Void) {
+    perform(on: .global(qos: .userInitiated), reply: reply) { try self.sdk.webcams() }
+  }
+
+  func emulatorDefaults(_ profileID: String, imageID: String, reply: @escaping @Sendable (Data?, String?) -> Void) {
+    perform(on: .global(qos: .userInitiated), reply: reply) { try self.sdk.defaults(profileID: profileID, imageID: imageID) }
+  }
+
+  func createEmulator(_ request: Data, reply: @escaping @Sendable (Data?, String?) -> Void) {
+    perform(on: .global(qos: .userInitiated), reply: reply) {
+      try self.sdk.create(JSONDecoder().decode(EmulatorCreation.self, from: request))
+    }
+  }
+
+  func emulatorConfiguration(_ id: String, reply: @escaping @Sendable (Data?, String?) -> Void) {
+    perform(reply: reply) { try self.host.configuration(id) }
+  }
+
+  func saveEmulatorConfiguration(_ id: String, edit: Data, serials: [String], reply: @escaping @Sendable (Data?, String?) -> Void) {
+    perform(on: .global(qos: .userInitiated), reply: reply) {
+      let request = try JSONDecoder().decode(EmulatorEdit.self, from: edit)
+      let profile = try request.profileID.map { profileID in
+        let current = try self.worker.sync { try self.host.configuration(id) }
+        return try self.sdk.prepareProfile(profileID, for: current)
+      }
+      return try self.worker.sync {
+        try self.sdk.checkCancellation()
+        return try self.host.saveConfiguration(
+          id,
+          revision: request.revision,
+          settings: request.settings,
+          profile: profile,
+          serials: serials
+        )
+      }
+    }
+  }
+
   func rotationEndpoint(_ serial: String, reply: @escaping @Sendable (Data?, String?) -> Void) {
     endpointWorker.async { [self] in
       do {

@@ -18,6 +18,7 @@ swiftc_for_tests -swift-version 6 -target arm64-apple-macosx26.0 \
   "$APP_DIR/AndroidHostService/EmulatorHost.swift" \
   "$APP_DIR/Snap-O/Device/Emulators/EmulatorConfiguration.swift" \
   "$APP_DIR/AndroidHostService/EmulatorSDK.swift" \
+  "$APP_DIR/AndroidHostService/EmulatorHost+Configuration.swift" \
   "$APP_DIR/AndroidHostService/EmulatorSDK+Installation.swift" \
   "$APP_DIR/StandaloneTests/DeviceManager/EmulatorSDKTests.swift" \
   "$APP_DIR/AndroidHostService/EmulatorDisplayReader.swift" \

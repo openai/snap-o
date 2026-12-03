@@ -82,7 +82,7 @@ final class EmulatorHost {
           launches.removeValue(forKey: id)
         }
       }
-      let isLocked = hasLock(devices[index])
+      let isLocked = hasLock(devices[index]) || instanceIsLocked(devices[index])
       if devices[index].serial == nil, devices[index].state == .stopped, isLocked {
         devices[index].state = .unavailable
         devices[index].detail = "This AVD is in use or has a leftover lock. Waiting for its emulator connection."
@@ -129,7 +129,7 @@ final class EmulatorHost {
     let process = Process()
     process.executableURL = root.appendingPathComponent("emulator/emulator")
     process.environment = sdk.environment(for: root)
-    process.arguments = Self.launchArguments(avdName: device.avdName, coldBoot: coldBoot)
+    process.arguments = Self.launchArguments(avdName: device.avdName, coldBoot: coldBoot || snapshotProfileChanged(in: device.folder))
     process.standardInput = FileHandle.nullDevice
     process.standardOutput = log
     process.standardError = log
@@ -141,6 +141,14 @@ final class EmulatorHost {
   static func launchArguments(avdName: String, coldBoot: Bool) -> [String] {
     // A hidden Qt window supports display mode changes and automatic GPU selection for OpenGL ES.
     ["-avd", avdName, "-qt-hide-window", "-grpc-use-token"] + (coldBoot ? ["-no-snapshot-load"] : [])
+  }
+
+  func snapshotProfileChanged(in folder: URL) -> Bool {
+    // Once the emulator saves the new profile in its snapshot, Quick Boot can resume.
+    let snapshot = folder.appendingPathComponent("snapshots/default_boot/hardware.ini")
+    guard let saved = properties(at: snapshot)["hw.device.name"],
+          let current = properties(at: folder.appendingPathComponent("config.ini"))["hw.device.name"] else { return false }
+    return current != saved
   }
 
   func stop(_ id: String, serial: String) throws -> EmulatorInventory {
@@ -164,7 +172,7 @@ final class EmulatorHost {
     guard device.canDelete, !hasLock(device), launches[id]?.process.isRunning != true else {
       throw AndroidHostServiceError(message: "Stop the emulator before deleting it.")
     }
-    let directory = URL(fileURLWithPath: device.id)
+    let directory = device.folder
     guard directory.pathExtension == "avd",
           directory != avdHome.standardizedFileURL.resolvingSymlinksInPath(),
           FileManager.default.fileExists(atPath: directory.appendingPathComponent("config.ini").path) else {
@@ -210,28 +218,18 @@ final class EmulatorHost {
         ?? ini["path.rel"].map { avdHome.deletingLastPathComponent().appendingPathComponent($0) }
         ?? avdHome.appendingPathComponent(name + ".avd")
       let config = properties(at: path.appendingPathComponent("config.ini"))
-      let target = ini["target"] ?? "Android"
-      devices.append(ManagedEmulator(
-        id: path.standardizedFileURL.resolvingSymlinksInPath().path,
-        avdName: name,
-        title: config["avd.ini.displayname"] ?? name.replacingOccurrences(of: "_", with: " "),
-        platform: target.replacingOccurrences(of: "android-", with: "API "),
-        architecture: config["abi.type"] ?? "",
-        state: config.isEmpty ? .unavailable : .stopped,
-        detail: config.isEmpty ? "The AVD configuration is missing or unreadable." : nil
-      ))
+      devices.append(ManagedEmulator(folder: path, name: name, target: ini["target"], config: config))
     }
     return devices.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
   }
 
-  private func properties(at url: URL) -> [String: String] {
+  func properties(at url: URL) -> [String: String] {
     (try? String(contentsOf: url, encoding: .utf8)).map(ManagedEmulator.properties) ?? [:]
   }
 
-  private func hasLock(_ device: ManagedEmulator) -> Bool {
-    let folder = URL(fileURLWithPath: device.id)
-    return ["hardware-qemu.ini.lock", "userdata-qemu.img.lock"].contains { name in
-      let lockURL = folder.appendingPathComponent(name)
+  func hasLock(_ device: ManagedEmulator) -> Bool {
+    ["hardware-qemu.ini.lock", "userdata-qemu.img.lock"].contains { name in
+      let lockURL = device.folder.appendingPathComponent(name)
       guard FileManager.default.fileExists(atPath: lockURL.path) else { return false }
       // Emulator lock files contain a NUL-terminated PID and may survive a crash.
       guard let text = try? String(contentsOf: lockURL, encoding: .utf8),
@@ -239,5 +237,23 @@ final class EmulatorHost {
             let pid = Int32(token), pid > 0 else { return true }
       return kill(pid, 0) == 0 || errno != ESRCH
     }
+  }
+}
+
+extension ManagedEmulator {
+  var folder: URL {
+    URL(fileURLWithPath: id, isDirectory: true)
+  }
+
+  init(folder: URL, name: String, target: String?, config: [String: String]) {
+    self.init(
+      id: folder.standardizedFileURL.resolvingSymlinksInPath().path,
+      avdName: name,
+      title: config["avd.ini.displayname"] ?? name.replacingOccurrences(of: "_", with: " "),
+      platform: (target ?? "Android").replacingOccurrences(of: "android-", with: "API "),
+      architecture: config["abi.type"] ?? "",
+      state: config.isEmpty ? .unavailable : .stopped,
+      detail: config.isEmpty ? "The AVD configuration is missing or unreadable." : nil
+    )
   }
 }

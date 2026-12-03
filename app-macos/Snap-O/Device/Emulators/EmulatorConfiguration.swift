@@ -57,6 +57,35 @@ enum EmulatorCamera: String, CaseIterable, Codable {
   }
 }
 
+struct EmulatorWebcam: Codable, Identifiable, Equatable {
+  let id: String
+  let name: String
+
+  static func parse(_ output: String) -> [Self] {
+    output.matches(of: /Camera '(webcam[0-9]+)' is connected to device '(.+)' on channel/).map {
+      Self(id: String($0.1), name: String($0.2))
+    }
+  }
+}
+
+enum EmulatorDisplayLayout: String, Codable {
+  case standard, foldable, dualScreen
+
+  init(profileID: String, hasPostures: Bool) {
+    if profileID == "resizable" || (profileID.hasPrefix("pixel_") && profileID.hasSuffix("_fold")) {
+      self = .dualScreen
+    } else {
+      self = hasPostures ? .foldable : .standard
+    }
+  }
+
+  /// QEMU installs the dual-screen layout when it creates userdata. A generic foldable writes its
+  /// postures at boot, and Android keeps them on disk even if a later profile has no hinge.
+  func canChange(to target: Self) -> Bool {
+    self == target || (self == .standard && target == .foldable)
+  }
+}
+
 struct EmulatorProfile: Codable, Identifiable, Hashable {
   let id: String
   let name: String
@@ -65,6 +94,10 @@ struct EmulatorProfile: Codable, Identifiable, Hashable {
 
   var family: EmulatorFamily {
     EmulatorFamily(tag: tag)
+  }
+
+  var displayLayout: EmulatorDisplayLayout {
+    EmulatorDisplayLayout(profileID: id, hasPostures: details?.hasPostures == true)
   }
 
   private func supports(_ image: EmulatorSystemImage, level: Int) -> Bool {
@@ -267,5 +300,190 @@ struct EmulatorSystemImage: Codable, Identifiable, Hashable {
     if left.name != right.name { return left.name.localizedStandardCompare(right.name) == .orderedAscending }
     if left.variant != right.variant { return left.variant.localizedStandardCompare(right.variant) == .orderedAscending }
     return left.id < right.id
+  }
+}
+
+struct EmulatorCreation: Codable {
+  let profileID: String
+  let imageID: String
+  let settings: EmulatorSettings
+}
+
+struct EmulatorConfiguration: Codable {
+  struct DataDisk: Codable {
+    let layout: EmulatorDisplayLayout
+    let capacityGB: String?
+  }
+
+  let revision: Data
+  let profileID: String
+  let details: EmulatorProfileDetails?
+  let dataDisk: DataDisk?
+  let image: EmulatorSystemImage?
+  let imageDescription: String
+  let settings: EmulatorSettings
+
+  var profile: String {
+    details?.name ?? (profileID.isEmpty ? "Custom" : profileID.replacingOccurrences(of: "_", with: " ").capitalized)
+  }
+}
+
+struct EmulatorEdit: Codable {
+  let revision: Data
+  let settings: EmulatorSettings
+  let profileID: String?
+}
+
+struct EmulatorSettings: Codable, Equatable {
+  static let graphicsModes: [(id: String, title: String)] = [
+    ("auto", "Automatic"),
+    ("host", "Hardware"),
+    ("software", "Software")
+  ]
+
+  var name = ""
+  var memoryMB = ""
+  var cores = ""
+  var storageGB = ""
+  var cameras: [EmulatorCamera: String] = [:]
+  var coldBoot = false
+  var graphics = "auto"
+  var keyboard = true
+
+  init(name: String = "") {
+    self.name = name
+  }
+
+  init(properties: [String: String], title: String) {
+    name = title
+    memoryMB = Self.megabytes(properties["hw.ramSize"] ?? "")
+    cores = properties["hw.cpu.ncore"] ?? ""
+    storageGB = Self.gigabytes(properties["disk.dataPartition.size"] ?? "")
+    for camera in EmulatorCamera.allCases {
+      cameras[camera] = properties[camera.key] ?? camera.fallback
+    }
+    coldBoot = Self.enabled(properties["fastboot.forceColdBoot"])
+    if let mode = properties["hw.gpu.mode"], !mode.isEmpty { graphics = mode }
+    keyboard = Self.enabled(properties["hw.keyboard"])
+  }
+
+  static func enabled(_ value: String?) -> Bool {
+    ["yes", "true", "1"].contains(value?.lowercased() ?? "")
+  }
+
+  static func megabytes(_ value: String) -> String {
+    guard let match = value.uppercased().wholeMatch(of: /(\d+)\s*([GM]?)B?/), let number = Int(match.1) else { return value }
+    let (size, overflow) = number.multipliedReportingOverflow(by: match.2 == "G" ? 1024 : 1)
+    return overflow ? value : String(size)
+  }
+
+  /// A bare disk size in config.ini is in bytes. The emulator also accepts binary unit suffixes.
+  static func gigabytes(_ value: String) -> String {
+    guard let match = value.uppercased().wholeMatch(of: /([0-9]+)\s*([KMGT]?)B?/), let size = Int(match.1) else { return value }
+    if size == 0 { return "" }
+    let scale = ["": 1, "K": 1024, "M": 1024 * 1024, "G": 1024 * 1024 * 1024, "T": 1024 * 1024 * 1024 * 1024]
+    let amount = Double(size) * Double(scale[String(match.2)] ?? 1) / (1024 * 1024 * 1024)
+    return amount.formatted(.number.grouping(.never).precision(.fractionLength(0 ... 3)).locale(Locale(identifier: "en_US_POSIX")))
+  }
+
+  private var storageMB: Int? {
+    let input = storageGB.replacingOccurrences(of: Locale.current.decimalSeparator ?? ".", with: ".")
+    guard input.wholeMatch(of: /[0-9]*\.?[0-9]*/) != nil, let gb = Double(input),
+          let mb = Int(exactly: (gb * 1024).rounded()), mb > 0, mb <= Int.max / (1024 * 1024) else { return nil }
+    return mb
+  }
+
+  var title: String {
+    name.trimmingCharacters(in: .whitespaces)
+  }
+
+  var avdName: String {
+    let latin = (title.applyingTransform(.toLatin, reverse: false) ?? title).folding(options: .diacriticInsensitive, locale: nil)
+    let identifier = latin.replacing(/[^A-Za-z0-9._-]+/, with: "_").trimmingCharacters(in: CharacterSet(charactersIn: "._-"))
+    return identifier.isEmpty ? "Emulator" : String(identifier.prefix(200))
+  }
+
+  func validationError(original: Self? = nil, image: EmulatorSystemImage? = nil) -> String? {
+    if title.isEmpty { return "Enter a name for the emulator." }
+    if name.rangeOfCharacter(from: .controlCharacters.union(.newlines)) != nil { return "Enter a name on one line." }
+    if memoryMB != original?.memoryMB, !memoryMB.isEmpty {
+      guard let amount = Int(memoryMB), (128 ... 32768).contains(amount) else { return "Enter RAM between 128 and 32768 MB." }
+    }
+    if cores != original?.cores, !cores.isEmpty {
+      guard let count = Int(cores), (1 ... 16).contains(count) else { return "Enter between 1 and 16 CPU cores." }
+    }
+    if storageGB != original?.storageGB, !storageGB.isEmpty {
+      guard let storageMB else { return "Enter a positive storage size in GB." }
+      if let image, storageMB < image.minimumStorageGB * 1024 {
+        return "This system image needs at least \(image.minimumStorageGB) GB of internal storage."
+      }
+    }
+    for (camera, source) in cameras where source != original?.cameras[camera] && !camera.supports(source) {
+      return "Choose a source for the \(camera.rawValue) camera."
+    }
+    if cameras != original?.cameras, let front = cameras[.front], front.hasPrefix("webcam"), front == cameras[.back] {
+      return "Choose a different webcam for each camera."
+    }
+    if graphics != original?.graphics, !Self.graphicsModes.contains(where: { $0.id == graphics }) {
+      return "Choose a graphics mode."
+    }
+    return nil
+  }
+
+  func forProfile(_ profile: EmulatorProfile) -> Self {
+    let available = EmulatorCamera.available(family: profile.family, details: profile.details)
+    var settings = self
+    settings.cameras = cameras.filter { available.contains($0.key) }
+    return settings
+  }
+
+  func changes(original: Self? = nil) -> [String: String] {
+    var changes: [String: String] = [:]
+    if title != original?.name { changes["avd.ini.displayname"] = title }
+    if memoryMB != (original?.memoryMB ?? "") { changes["hw.ramSize"] = Int(memoryMB).map(String.init) ?? "" }
+    if cores != (original?.cores ?? "") { changes["hw.cpu.ncore"] = Int(cores).map(String.init) ?? "" }
+    if storageGB != (original?.storageGB ?? "") {
+      changes["disk.dataPartition.size"] = storageMB.map { $0.isMultiple(of: 1024) ? "\($0 / 1024)G" : "\($0)M" } ?? ""
+    }
+    for (camera, source) in cameras where source != original?.cameras[camera] {
+      changes[camera.key] = source
+    }
+    if coldBoot != original?.coldBoot {
+      changes["fastboot.forceColdBoot"] = coldBoot ? "yes" : "no"
+      changes["fastboot.forceFastBoot"] = coldBoot ? "no" : "yes"
+      changes["fastboot.forceChosenSnapshotBoot"] = "no"
+    }
+    if graphics != original?.graphics {
+      changes["hw.gpu.enabled"] = "yes"
+      changes["hw.gpu.mode"] = graphics
+    }
+    if keyboard != original?.keyboard { changes["hw.keyboard"] = keyboard ? "yes" : "no" }
+    return changes
+  }
+
+  static func replacingProperties(in text: String, with changes: [String: String]) -> String {
+    let newline = text.contains("\r\n") ? "\r\n" : "\n"
+    var remaining = changes
+    var result = ""
+    var start = text.startIndex
+    while start < text.endIndex {
+      let end = text[start...].firstIndex(where: \.isNewline) ?? text.endIndex
+      let next = end == text.endIndex ? end : text.index(after: end)
+      let line = text[start ..< end]
+      let key = line.firstIndex(of: "=").map { line[..<$0].trimmingCharacters(in: .whitespaces) }
+      if let key, changes[key] != nil {
+        if let value = remaining.removeValue(forKey: key), !value.isEmpty {
+          result += "\(key)=\(value)" + text[end ..< next]
+        }
+      } else {
+        result += text[start ..< next]
+      }
+      start = next
+    }
+    for (key, value) in remaining.sorted(by: { $0.key < $1.key }) where !value.isEmpty {
+      if result.last?.isNewline == false { result += newline }
+      result += "\(key)=\(value)" + newline
+    }
+    return result
   }
 }

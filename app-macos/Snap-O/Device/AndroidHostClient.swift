@@ -119,6 +119,30 @@ final class AndroidHostClient {
     try await sdkRequest { proxy, reply in proxy.emulatorProfiles(imageID, replacing: replacing, reply: reply) }
   }
 
+  func emulatorWebcams() async throws -> [EmulatorWebcam] {
+    try await sdkRequest { proxy, reply in proxy.emulatorWebcams(reply: reply) }
+  }
+
+  func emulatorDefaults(profileID: String, imageID: String) async throws -> EmulatorSettings {
+    try await sdkRequest { proxy, reply in proxy.emulatorDefaults(profileID, imageID: imageID, reply: reply) }
+  }
+
+  func createEmulator(_ creation: EmulatorCreation) async throws -> ManagedEmulator {
+    let data = try JSONEncoder().encode(creation)
+    return try await sdkRequest(timeout: .seconds(60)) { proxy, reply in proxy.createEmulator(data, reply: reply) }
+  }
+
+  func emulatorConfiguration(_ id: String) async throws -> EmulatorConfiguration {
+    try await sdkRequest { proxy, reply in proxy.emulatorConfiguration(id, reply: reply) }
+  }
+
+  func saveEmulatorConfiguration(_ id: String, edit: EmulatorEdit, serials: [String]) async throws -> ManagedEmulator {
+    let data = try JSONEncoder().encode(edit)
+    return try await sdkRequest(timeout: .seconds(90)) { proxy, reply in
+      proxy.saveEmulatorConfiguration(id, edit: data, serials: serials, reply: reply)
+    }
+  }
+
   func start(_ id: String, coldBoot: Bool, serials: [String]) async throws -> EmulatorInventory {
     try await decoded { proxy, reply in proxy.start(id, coldBoot: coldBoot, serials: serials, reply: reply) }
   }
