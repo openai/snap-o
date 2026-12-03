@@ -15,7 +15,7 @@ struct DeviceOpenSnapshot {
   var hasLoaded = false
   var isRefreshing = false
   var loadError: String?
-  var actions: [String: String] = [:]
+  var actions: [String: ManagedEmulator.Action] = [:]
   var launchErrors: [String: String] = [:]
 }
 
@@ -135,15 +135,16 @@ struct DeviceOpenResolver {
         if let error = state.launchErrors[device.id], launchedID == device.id {
           throw DeviceOpenError(message: error)
         }
-        if device.state == .stopping || state.actions[device.id] == "Deleting" {
+        let action = state.actions[device.id]
+        if device.isStopping(during: action) || action == .delete {
           throw DeviceOpenError(message: "“\(name)” is busy. Try again after its current action finishes.")
         }
         if let serial = device.serial, state.connectedDeviceIDs.contains(serial),
            device.state == .running || device.state == .starting || device.state == .offline {
           return serial
         }
-        if let action = state.actions[device.id] {
-          progress(action)
+        if let action {
+          progress(action.status)
         } else if device.canStart, state.isRefreshing {
           progress("Finding emulator")
         } else if device.canStart {
@@ -156,7 +157,7 @@ struct DeviceOpenResolver {
           if let error = state.loadError { throw DeviceOpenError(message: error) }
           launchedID = device.id
           start(device)
-          progress("Starting")
+          progress(ManagedEmulator.Action.start.status)
         } else {
           progress(device.state == .starting ? "Booting" : "Connecting")
         }

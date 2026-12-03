@@ -143,7 +143,7 @@ struct DeviceManagerWindow: View {
     }
   }
 
-  private func emulatorControls(_ device: ManagedEmulator, action: String?, status: String?) -> some View {
+  private func emulatorControls(_ device: ManagedEmulator, action: ManagedEmulator.Action?, status: String?) -> some View {
     HStack(spacing: 16) {
       if action == nil, device.canStop {
         Button { manager.stop(device) } label: {

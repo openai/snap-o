@@ -179,6 +179,18 @@ struct EmulatorInventory: Codable {
 }
 
 struct ManagedEmulator: Codable, Identifiable, Equatable {
+  enum Action {
+    case start, stop, delete
+
+    var status: String {
+      switch self {
+      case .start: State.starting.title
+      case .stop: State.stopping.title
+      case .delete: "Deleting"
+      }
+    }
+  }
+
   enum State: String, Codable {
     case stopped, starting, running, offline, stopping, unavailable
 
@@ -202,6 +214,10 @@ struct ManagedEmulator: Codable, Identifiable, Equatable {
   var state: State
   var serial: String?
   var detail: String?
+
+  func isStopping(during action: Action?) -> Bool {
+    action == .stop || state == .stopping
+  }
 
   var canStart: Bool {
     state == .stopped
