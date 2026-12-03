@@ -56,7 +56,7 @@ final class DeviceManager {
   private var remoteServerLabels: [ADBServerID: String]
   @ObservationIgnored private let deviceTracker: any DeviceTracking
   @ObservationIgnored private let adb: ADBService
-  @ObservationIgnored private let client: AndroidHostClient
+  @ObservationIgnored let client: AndroidHostClient
   @ObservationIgnored private var actionTasks: [String: Task<Void, Never>] = [:]
   private var inventoryGeneration = 0
   private var bootConnections: [EmulatorConnection] = []
@@ -144,6 +144,20 @@ final class DeviceManager {
         actionError = error.localizedDescription
       }
     }
+  }
+
+  func didSaveEmulator(_ device: ManagedEmulator) {
+    guard !isShuttingDown else { return }
+    // Discard scans started before the save while keeping any newer connection state.
+    invalidateInventory()
+    matchingSerials = []
+    if let index = emulators.firstIndex(where: { $0.id == device.id }) {
+      emulators[index].title = device.title
+    } else {
+      emulators.append(device)
+    }
+    publishDevices()
+    matchEmulators(in: trackedDevices ?? [])
   }
 
   func start() {
@@ -375,7 +389,7 @@ final class DeviceManager {
     }
   }
 
-  func stop(_ device: ManagedEmulator) {
+  func stop(_ device: ManagedEmulator, onError: ((String) -> Void)? = nil) {
     guard shutdownTask == nil, actions[device.id] == nil, device.canStop, let serial = device.serial else { return }
     beginAction(.stop, for: device.id)
     actionTasks[device.id] = Task { [weak self] in
@@ -390,7 +404,7 @@ final class DeviceManager {
       } catch is CancellationError {
         return
       } catch {
-        actionError = error.localizedDescription
+        if let onError { onError(error.localizedDescription) } else { actionError = error.localizedDescription }
       }
     }
   }
@@ -403,10 +417,14 @@ final class DeviceManager {
   }
 
   private func beginAction(_ action: ManagedEmulator.Action, for id: String) {
+    invalidateInventory()
+    actions[id] = action
+  }
+
+  private func invalidateInventory() {
     inventoryGeneration += 1
     cancelMatching()
     trackedConnections = []
-    actions[id] = action
   }
 
   private func finishAction(for id: String) {

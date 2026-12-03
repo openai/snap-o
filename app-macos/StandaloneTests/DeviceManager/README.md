@@ -48,6 +48,46 @@ The following checks exercise the production service through the normal UI:
 8. Quit Snap-O. Confirm its AndroidHostService process exits. Running emulators
    should remain available to other tools.
 
+### Create and edit an emulator
+
+Use a disposable SDK and AVD directory for this check. Install Android Emulator
+and Android SDK Command-line Tools in the test SDK.
+
+1. Click **+**. Check the sheet size while images load. Resize the sheet and
+   check that the list grows. Switch device types and check the available
+   releases. Select an image. Check that **Continue** is enabled.
+2. Check filtering by version and distribution.
+3. Filter for a different installed image and press Return. Check the image and device
+   type above the profile list. Check the screen specs, filter for a different profile
+   by name or resolution, and press Return. Check the profile in the settings header.
+4. Check that typing replaces the entire suggested name. Enter custom RAM and core
+   counts, then hover to check their defaults. Use the back arrow twice and check both
+   filters and selections. Continue with another profile. Check that the custom name
+   is selected and the overrides are intact. Change the name and RAM again, then
+   press Return. Check that the new AVD appears as stopped with the latest name.
+5. Edit the new phone before its first boot. Check the saved RAM. Set **Internal storage** to 8 GB,
+   **Front camera** to **Emulated**, and **Back camera** to **Virtual scene**.
+   Press Return to save and reopen to verify the values.
+6. Start the phone and check both sources in the camera app through Live Preview.
+   Choose **Edit…** while the phone is running. Hover over the lock beside 8 GB
+   and check that it explains when the size becomes fixed. Change the name and
+   check that **Save** is disabled. Write a test file, then click **Stop** in
+   the editor. Check for progress during shutdown, then an enabled **Save**
+   with the draft name still present. Save and reopen to check the name.
+7. Start again and open **Edit…**. Change the name and stop the emulator from
+   another app. Check that **Save** becomes available. Click **Change…** beside
+   the profile, filter by resolution, cancel the picker, and check the draft.
+8. Choose a compatible profile and click **Use Profile**. Clear a resource override,
+   save, and reopen to check the new default. Start the emulator. Check its new
+   display and read the saved file. Stop it to save a Quick Boot snapshot.
+9. Set **Startup** to **Cold Boot**. Start, change the test file, and stop. Switch
+   back to **Quick Boot**. Start twice, stopping between sessions, and check that
+   both sessions show the updated file.
+10. For a stopped phone that has booted, select Pixel Fold. Check that **Create New…**
+    opens settings for the foldable with the same image. Use the back arrow to verify
+    the previous selection and draft. Create the foldable and check its cover
+    display. Delete the disposable AVDs.
+
 ### Host service
 
 All builds restrict the service to the same user. Debug and Local builds skip

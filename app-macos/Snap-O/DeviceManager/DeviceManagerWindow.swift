@@ -4,7 +4,15 @@ struct DeviceManagerWindow: View {
   @Environment(\.openWindow)
   private var openWindow
   @State private var deviceToDelete: ManagedEmulator?
+  @State private var editor: EditorTarget?
   @Bindable var manager: DeviceManager
+
+  private struct EditorTarget: Identifiable {
+    let device: ManagedEmulator?
+    var id: String {
+      device?.id ?? "new"
+    }
+  }
 
   var body: some View {
     VStack(spacing: 0) {
@@ -22,6 +30,8 @@ struct DeviceManagerWindow: View {
       } else if manager.entries.isEmpty {
         ContentUnavailableView {
           Label("No Devices", systemImage: "iphone.gen3")
+        } actions: {
+          Button("Create Emulator…") { editor = EditorTarget(device: nil) }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
       } else {
@@ -39,6 +49,11 @@ struct DeviceManagerWindow: View {
     .frame(minWidth: 620, minHeight: 300)
     .navigationTitle("Device Manager")
     .toolbar {
+      ToolbarItem(placement: .primaryAction) {
+        Button("Create Emulator…", systemImage: "plus") { editor = EditorTarget(device: nil) }
+          .help("Create Emulator")
+      }
+
       ToolbarItem(placement: .primaryAction) {
         Button {
           openWindow(id: "adb-servers")
@@ -59,6 +74,9 @@ struct DeviceManagerWindow: View {
         .help("Refresh Devices")
       }
       .sharedBackgroundVisibility(.hidden)
+    }
+    .sheet(item: $editor) { target in
+      EmulatorEditor(manager: manager, device: target.device)
     }
     .alert("Device Manager", isPresented: Binding(
       get: { manager.actionError != nil },
@@ -181,6 +199,8 @@ struct DeviceManagerWindow: View {
 
   @ViewBuilder
   private func actions(for device: ManagedEmulator) -> some View {
+    Button("Edit…", systemImage: "pencil") { editor = EditorTarget(device: device) }
+      .disabled(!device.canEdit)
     Button("Cold Boot", systemImage: "arrow.counterclockwise") { manager.start(device, coldBoot: true) }
       .disabled(!device.canColdBoot)
     Button("Reveal in Finder", systemImage: "folder") {

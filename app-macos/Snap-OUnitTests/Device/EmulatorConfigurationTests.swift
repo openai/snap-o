@@ -144,6 +144,35 @@ struct EmulatorConfigurationTests {
     #expect(!singleScreen.canChange(to: phone))
   }
 
+  @Test
+  func profileChangeUsesNewDefaultsAndKeepsOverrides() throws {
+    let defaults = EmulatorSettings(properties: ["hw.ramSize": "2G", "hw.cpu.ncore": "4"], title: "")
+    var draft = editDraft(EmulatorSettings(properties: ["hw.ramSize": "2048", "hw.cpu.ncore": "2"], title: "My Device"))
+    draft.selectProfile(EmulatorProfile(id: "tablet", name: "Tablet", tag: ""), defaults: defaults)
+    let edit = try #require(draft.prepareSave(defaults: nil).request)
+    #expect(edit.profileID == "tablet")
+    #expect(edit.settings.memoryMB.isEmpty)
+    #expect(edit.settings.cores == "2")
+    #expect(edit.settings.name == "My Device")
+    draft.selectProfile(EmulatorProfile(id: "phone", name: "Phone", tag: ""), defaults: nil)
+    #expect(draft.prepareSave(defaults: defaults).request == nil)
+  }
+
+  @Test
+  func switchingProfilesKeepsExplicitChangesThatMatchTheOldDefaults() throws {
+    let original = EmulatorSettings(properties: ["hw.ramSize": "4096", "hw.cpu.ncore": "8", "hw.camera.back": "webcam0"], title: "Phone")
+    let defaults = EmulatorSettings(properties: ["hw.ramSize": "2048", "hw.cpu.ncore": "4", "hw.camera.back": "emulated"], title: "")
+    var draft = editDraft(original)
+    draft.settings.memoryMB = "2048"
+    draft.settings.cores = "4"
+    draft.settings.cameras[.back] = "emulated"
+    draft.selectProfile(EmulatorProfile(id: "tablet", name: "Tablet", tag: ""), defaults: defaults)
+    let edit = try #require(draft.prepareSave(defaults: nil).request)
+    #expect(edit.settings.memoryMB == "2048")
+    #expect(edit.settings.cores == "4")
+    #expect(edit.settings.cameras[.back] == "emulated")
+  }
+
   @Test(arguments: ["", " ", "Phone\nhw.cpu.ncore=16", "Device\u{0}"])
   func rejectsInvalidNames(_ name: String) {
     #expect(EmulatorSettings(name: name).validationError() != nil)
@@ -178,7 +207,18 @@ struct EmulatorConfigurationTests {
   }
 
   @Test
-  func readsStorageInSdkUnitsAndRetainsTheOriginalSpelling() {
+  func clearingAnOverrideRestoresOnlyThatDefault() throws {
+    let defaults = EmulatorSettings(properties: ["hw.ramSize": "2G", "hw.cpu.ncore": "4"], title: "")
+    let original = EmulatorSettings(properties: ["hw.ramSize": "3072"], title: "Test")
+    var draft = editDraft(original)
+    draft.settings.memoryMB = ""
+    #expect(draft.prepareSave(defaults: nil).request == nil)
+    let edit = try #require(draft.prepareSave(defaults: defaults).request)
+    #expect(edit.settings.changes(original: original) == ["hw.ramSize": "2048"])
+  }
+
+  @Test
+  func readsStorageInSdkUnitsAndRetainsTheOriginalSpelling() throws {
     for size in ["6442450944", "6G", "6 GB", "6144m", "6291456K"] {
       let original = EmulatorSettings(properties: ["disk.dataPartition.size": size], title: "Phone")
       #expect(original.storageGB == "6")
@@ -189,6 +229,11 @@ struct EmulatorConfigurationTests {
     let original = EmulatorSettings(properties: ["disk.dataPartition.size": "6656 MB"], title: "Phone")
     #expect(original.storageGB == "6.5")
     #expect(original.changes()["disk.dataPartition.size"] == "6656M")
+    var draft = editDraft(original)
+    draft.settings.storageGB = ""
+    let defaults = EmulatorSettings(properties: ["disk.dataPartition.size": "6g"], title: "")
+    let edit = try #require(draft.prepareSave(defaults: defaults).request)
+    #expect(edit.settings.changes(original: original) == ["disk.dataPartition.size": "6G"])
     #expect(EmulatorSettings().changes()["disk.dataPartition.size"] == nil)
   }
 
@@ -269,5 +314,11 @@ struct EmulatorConfigurationTests {
       in: original, with: ["hw.ramSize": "4096", "hw.cpu.ncore": "", "hw.keyboard": "yes"]
     )
     #expect(result == "# Test\r\nhw.ramSize=4096\r\n\r\ncustom = a=b  \r\nhw.keyboard=yes\r\n")
+  }
+
+  private func editDraft(_ settings: EmulatorSettings) -> EmulatorEditDraft {
+    EmulatorEditDraft(EmulatorConfiguration(
+      revision: Data(), profileID: "phone", details: nil, dataDisk: nil, image: nil, imageDescription: "", settings: settings
+    ))
   }
 }
