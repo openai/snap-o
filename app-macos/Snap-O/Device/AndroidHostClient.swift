@@ -51,9 +51,7 @@ final class AndroidHostClient {
   }
 
   func previewEndpoint(_ serial: String) async throws -> EmulatorGRPCEndpoint? {
-    try await JSONDecoder().decode(EmulatorGRPCEndpoint?.self, from: request { proxy, reply in
-      proxy.previewEndpoint(serial, reply: reply)
-    })
+    try await decoded { proxy, reply in proxy.previewEndpoint(serial, reply: reply) }
   }
 
   func ensureADBServerRunning() async throws {
@@ -102,37 +100,48 @@ final class AndroidHostClient {
   }
 
   func rotationEndpoint(serial: String) async throws -> EmulatorGRPCEndpoint {
-    try await JSONDecoder().decode(EmulatorGRPCEndpoint.self, from: request { proxy, reply in
-      proxy.rotationEndpoint(serial, reply: reply)
-    })
+    try await decoded { proxy, reply in proxy.rotationEndpoint(serial, reply: reply) }
   }
 
   func clipboardEndpoint(serial: String) async throws -> EmulatorGRPCEndpoint {
-    try await JSONDecoder().decode(EmulatorGRPCEndpoint.self, from: request { proxy, reply in
-      proxy.clipboardEndpoint(serial, reply: reply)
-    })
+    try await decoded { proxy, reply in proxy.clipboardEndpoint(serial, reply: reply) }
   }
 
   func snapshot(serials: [String]) async throws -> EmulatorInventory {
-    try await inventory { proxy, reply in proxy.snapshot(serials, reply: reply) }
+    try await decoded { proxy, reply in proxy.snapshot(serials, reply: reply) }
+  }
+
+  func systemImages(installedOnly: Bool) async throws -> [EmulatorSystemImage] {
+    try await sdkRequest(timeout: .seconds(75)) { proxy, reply in proxy.systemImages(installedOnly, reply: reply) }
+  }
+
+  func emulatorProfiles(imageID: String, replacing: Bool) async throws -> [EmulatorProfile] {
+    try await sdkRequest { proxy, reply in proxy.emulatorProfiles(imageID, replacing: replacing, reply: reply) }
   }
 
   func start(_ id: String, coldBoot: Bool, serials: [String]) async throws -> EmulatorInventory {
-    try await inventory { proxy, reply in proxy.start(id, coldBoot: coldBoot, serials: serials, reply: reply) }
+    try await decoded { proxy, reply in proxy.start(id, coldBoot: coldBoot, serials: serials, reply: reply) }
   }
 
   func stop(_ id: String, serial: String) async throws -> EmulatorInventory {
-    try await inventory { proxy, reply in proxy.stop(id, serial: serial, reply: reply) }
+    try await decoded { proxy, reply in proxy.stop(id, serial: serial, reply: reply) }
   }
 
   func delete(_ id: String, serials: [String]) async throws -> EmulatorInventory {
-    try await inventory { proxy, reply in proxy.delete(id, serials: serials, reply: reply) }
+    try await decoded { proxy, reply in proxy.delete(id, serials: serials, reply: reply) }
   }
 
-  private func inventory(
-    _ send: (any AndroidHostServiceProtocol, @escaping @Sendable (Data?, String?) -> Void) -> Void
-  ) async throws -> EmulatorInventory {
-    try await JSONDecoder().decode(EmulatorInventory.self, from: request(send))
+  private typealias Call = (any AndroidHostServiceProtocol, @escaping @Sendable (Data?, String?) -> Void) -> Void
+
+  private func decoded<Response: Decodable>(timeout: Duration = .seconds(45), _ send: Call) async throws -> Response {
+    try await JSONDecoder().decode(Response.self, from: request(timeout: timeout, send))
+  }
+
+  /// Closing a dedicated connection cancels its SDK command when the user leaves a step.
+  private func sdkRequest<Response: Decodable>(timeout: Duration = .seconds(45), _ send: Call) async throws -> Response {
+    let client = AndroidHostClient(connectionFactory: connectionFactory)
+    defer { client.close() }
+    return try await client.decoded(timeout: timeout, send)
   }
 
   func close(error: Error = CancellationError()) {
@@ -164,8 +173,7 @@ final class AndroidHostClient {
   }
 
   private func request(
-    waitForReplyOnCancellation: Bool = false,
-    _ send: (any AndroidHostServiceProtocol, @escaping @Sendable (Data?, String?) -> Void) -> Void
+    waitForReplyOnCancellation: Bool = false, timeout: Duration = .seconds(45), _ send: Call
   ) async throws -> Data {
     let id = UUID()
     let connection = connect()
@@ -174,7 +182,7 @@ final class AndroidHostClient {
       return try await withCheckedThrowingContinuation { continuation in
         pending[id] = continuation
         timeouts[id] = Task { [weak self] in
-          do { try await Task.sleep(for: .seconds(45)) } catch { return }
+          do { try await Task.sleep(for: timeout) } catch { return }
           self?.complete(id, with: .failure(AndroidHostClientError(message: "The Android host service did not respond. Try refreshing.")))
         }
         guard let proxy = connection.remoteObjectProxyWithErrorHandler(Self.proxyErrorHandler { [weak self] message in

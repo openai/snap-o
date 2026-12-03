@@ -10,6 +10,8 @@ protocol AndroidHostServiceProtocol {
   func clipboardEndpoint(_ serial: String, reply: @escaping @Sendable (Data?, String?) -> Void)
   func ensureADBServerRunning(_ environment: [String: String], reply: @escaping @Sendable (Data?, String?) -> Void)
   func snapshot(_ serials: [String], reply: @escaping @Sendable (Data?, String?) -> Void)
+  func systemImages(_ installedOnly: Bool, reply: @escaping @Sendable (Data?, String?) -> Void)
+  func emulatorProfiles(_ imageID: String, replacing: Bool, reply: @escaping @Sendable (Data?, String?) -> Void)
   func start(_ avdID: String, coldBoot: Bool, serials: [String], reply: @escaping @Sendable (Data?, String?) -> Void)
   func delete(_ avdID: String, serials: [String], reply: @escaping @Sendable (Data?, String?) -> Void)
   func stop(_ avdID: String, serial: String, reply: @escaping @Sendable (Data?, String?) -> Void)

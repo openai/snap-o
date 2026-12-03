@@ -1,6 +1,6 @@
 import Foundation
 
-/// Accessed only on AndroidHostService's serial worker queue.
+/// Mutable device state is accessed only on AndroidHostService's serial worker queue.
 final class EmulatorHost {
   private struct Launch {
     let process: Process
@@ -11,7 +11,7 @@ final class EmulatorHost {
   private let consolePath: (String) throws -> String
   private let stopConsole: (String, String) throws -> Void
   private let home: URL
-  private let environment: [String: String]
+  let sdk: EmulatorSDK
   private var launches: [String: Launch] = [:]
   private var failures: [String: String] = [:]
   private var stopping: Set<String> = []
@@ -26,32 +26,14 @@ final class EmulatorHost {
     let path = getpwuid(getuid()).flatMap(\.pointee.pw_dir).map { String(cString: $0) } ?? NSHomeDirectory()
     self.moveToTrash = moveToTrash
     self.home = home ?? URL(fileURLWithPath: path)
-    self.environment = environment
+    sdk = EmulatorSDK(home: self.home, environment: environment)
     let console = EmulatorConsole(home: self.home)
     self.consolePath = consolePath ?? { try console.path(serial: $0) }
     self.stopConsole = stopConsole ?? { try console.stop(serial: $0, expectedPath: $1) }
   }
 
   private var avdHome: URL {
-    if let path = environment["ANDROID_AVD_HOME"], !path.isEmpty { return URL(fileURLWithPath: path) }
-    let androidHome = environment["ANDROID_USER_HOME"].map { URL(fileURLWithPath: $0) }
-      ?? home.appendingPathComponent(".android")
-    return androidHome.appendingPathComponent("avd")
-  }
-
-  private func sdk() throws -> URL {
-    let candidates: [String?] = [
-      environment["ANDROID_HOME"],
-      environment["ANDROID_SDK_ROOT"],
-      home.appendingPathComponent("Library/Android/sdk").path
-    ]
-    for path in candidates.compactMap(\.self) where !path.isEmpty {
-      let directory = URL(fileURLWithPath: path)
-      if FileManager.default.isExecutableFile(atPath: directory.appendingPathComponent("emulator/emulator").path) {
-        return directory
-      }
-    }
-    throw AndroidHostServiceError(message: "Android SDK not found. Install the Android SDK and try again.")
+    sdk.avdHome
   }
 
   func controls(serial: String, native: EmulatorNativeConnection, display: any EmulatorDisplayProvider) throws -> EmulatorControls {
@@ -75,7 +57,7 @@ final class EmulatorHost {
   }
 
   func snapshot(serials: [String]) throws -> EmulatorInventory {
-    var devices = try configurations(sdk: sdk())
+    var devices = try configurations(root: sdk.root())
     for serial in Set(serials) {
       guard let path = try? consolePath(serial), !path.isEmpty else { continue }
       let id = URL(fileURLWithPath: path).standardizedFileURL.resolvingSymlinksInPath().path
@@ -137,7 +119,7 @@ final class EmulatorHost {
       throw AndroidHostServiceError(message: "This AVD is still in use. Wait for it to stop before starting it.")
     }
     failures.removeValue(forKey: id)
-    let sdk = try sdk()
+    let root = try sdk.root()
     let logDirectory = home.appendingPathComponent("Library/Logs/Snap-O/Emulators")
     try FileManager.default.createDirectory(at: logDirectory, withIntermediateDirectories: true)
     let logURL = logDirectory.appendingPathComponent(device.avdName + ".log")
@@ -145,7 +127,8 @@ final class EmulatorHost {
     let log = try FileHandle(forWritingTo: logURL)
     defer { try? log.close() }
     let process = Process()
-    process.executableURL = sdk.appendingPathComponent("emulator/emulator")
+    process.executableURL = root.appendingPathComponent("emulator/emulator")
+    process.environment = sdk.environment(for: root)
     process.arguments = Self.launchArguments(avdName: device.avdName, coldBoot: coldBoot)
     process.standardInput = FileHandle.nullDevice
     process.standardOutput = log
@@ -212,8 +195,10 @@ final class EmulatorHost {
     return destination as URL
   }
 
-  private func configurations(sdk: URL) throws -> [ManagedEmulator] {
-    let names = try EmulatorCommand(executable: sdk.appendingPathComponent("emulator/emulator"), arguments: ["-list-avds"]).run()
+  private func configurations(root: URL) throws -> [ManagedEmulator] {
+    let names = try EmulatorCommand(
+      executable: root.appendingPathComponent("emulator/emulator"), arguments: ["-list-avds"], environment: sdk.environment(for: root)
+    ).run()
     var devices: [ManagedEmulator] = []
     for name in names.split(whereSeparator: \.isNewline).map(String.init) {
       guard !name.isEmpty,

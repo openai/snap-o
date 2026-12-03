@@ -42,6 +42,7 @@ swiftc_with_test_dependencies -swift-version 6 -parse-as-library -D SNAPO_STANDA
   Snap-O/Device/ToolManifest.swift Snap-O/Device/ToolFrontendBundle.swift \
   Snap-O/Device/LegacyPluginMetadata.swift Snap-O/Utilities/Logging.swift \
   Snap-O/Device/AndroidHostClient.swift Snap-O/Device/Emulators/EmulatorDisplayProbe.swift \
+  Snap-O/Device/Emulators/EmulatorConfiguration.swift \
   Snap-O/LivePreview/Input/EmulatorControlsController.swift \
   StandaloneTests/DeviceConnection/AndroidHostControlTests.swift \
   Snap-OIntegrationTests/AsyncTestSupport.swift StandaloneTests/Support/TestGate.swift \

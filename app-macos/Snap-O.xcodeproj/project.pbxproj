@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		DBB800022F71000100C0FFEE /* Snap-O/Device/Emulators/EmulatorConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBB800012F71000100C0FFEE /* Snap-O/Device/Emulators/EmulatorConfiguration.swift */; };
+		DBB800032F71000100C0FFEE /* Snap-O/Device/Emulators/EmulatorConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBB800012F71000100C0FFEE /* Snap-O/Device/Emulators/EmulatorConfiguration.swift */; };
 		02288FF1C74A76762433FA67 /* Snap-O/UI/PlaybackVisibility.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9790185B1E1B29271ACBC6C /* Snap-O/UI/PlaybackVisibility.swift */; };
 		023C84EF38EFEB972DB4D8C3 /* Snap-O/Device/Emulators/EmulatorConnection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 798562CA2312562E7E77FB80 /* Snap-O/Device/Emulators/EmulatorConnection.swift */; };
 		052CE11598CB1173E2CA4254 /* Snap-O/App/SnapOCommandCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = C039F6179E36ECD4EB3C2DBD /* Snap-O/App/SnapOCommandCoordinator.swift */; };
@@ -170,6 +172,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		DBB800012F71000100C0FFEE /* Snap-O/Device/Emulators/EmulatorConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Snap-O/Device/Emulators/EmulatorConfiguration.swift"; sourceTree = SOURCE_ROOT; };
 		006BBE20874F0E47B3195714 /* Snap-O/History/CaptureHistoryGridSelection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Snap-O/History/CaptureHistoryGridSelection.swift"; sourceTree = SOURCE_ROOT; };
 		01E2C64D296CEE09BB0E970E /* AndroidHostService/EmulatorDisplayReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AndroidHostService/EmulatorDisplayReader.swift; sourceTree = SOURCE_ROOT; };
 		02951C0032B4F22CCB6D60B4 /* Snap-O/Device/ADB/DeviceKeyboardTransport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Snap-O/Device/ADB/DeviceKeyboardTransport.swift"; sourceTree = SOURCE_ROOT; };
@@ -294,6 +297,13 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		DBB800052F71000100C0FFEE /* Exceptions for "AndroidHostService" folder */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = A60000072F70000100C0FFEE /* AndroidHostService */;
+		};
 		32AECE392E56513200AA18F0 /* Exceptions for "Snap-O" folder in "Snap-O" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
@@ -314,6 +324,12 @@
 		};
 		A60000052F70000100C0FFEE /* AndroidHostService */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				DBB800052F71000100C0FFEE /* Exceptions for "AndroidHostService" folder */,
+			);
+			explicitFileTypes = {
+				SystemImagePackages.java = text;
+			};
 			path = AndroidHostService;
 			sourceTree = "<group>";
 		};
@@ -373,6 +389,7 @@
 			children = (
 				A60000052F70000100C0FFEE /* AndroidHostService */,
 				A60000022F70000100C0FFEE /* Snap-O/Device/AndroidHostServiceProtocol.swift */,
+				DBB800012F71000100C0FFEE /* Snap-O/Device/Emulators/EmulatorConfiguration.swift */,
 				E30000022F70000100C0FFEE /* Snap-OIntegrationTests */,
 				E41000022F70000100C0FFEE /* Snap-OUnitTests */,
 				E41000102F70000100C0FFEE /* Unit test sources */,
@@ -580,6 +597,7 @@
 			buildPhases = (
 				A600000F2F70000100C0FFEE /* Prepare host launch constraint */,
 				A60000092F70000100C0FFEE /* Sources */,
+				DBB800042F71000100C0FFEE /* Resources */,
 			);
 			buildRules = (
 			);
@@ -691,6 +709,13 @@
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		DBB800042F71000100C0FFEE /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		3234F44F2E2EC5030057AE77 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -767,6 +792,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A60000012F70000100C0FFEE /* Snap-O/Device/AndroidHostServiceProtocol.swift in Sources */,
+				DBB800022F71000100C0FFEE /* Snap-O/Device/Emulators/EmulatorConfiguration.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -879,6 +905,7 @@
 				AFD368F1469D647D6FB1B5B9 /* Snap-O/App/AppSettings.swift in Sources */,
 				9E2FC83DAF580BD9E54B2030 /* Snap-O/Models/DeviceOpenRequest.swift in Sources */,
 				F00C303D8CF56FE34616A7B1 /* Snap-O/Device/AndroidHostServiceProtocol.swift in Sources */,
+				DBB800032F71000100C0FFEE /* Snap-O/Device/Emulators/EmulatorConfiguration.swift in Sources */,
 				BA43CBDE1E4E88B87238B019 /* Snap-O/DeviceManager/DeviceOpenResolver.swift in Sources */,
 				BA47B3BFA6D38EE2C20A4E7C /* Snap-O/Device/Clipboard/ClipboardSyncState.swift in Sources */,
 				956EB3AC3F8FE66C2E1283CA /* Snap-O/History/CaptureHistoryEntry.swift in Sources */,
