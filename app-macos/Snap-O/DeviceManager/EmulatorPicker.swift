@@ -19,6 +19,7 @@ struct EmulatorPicker<Item: Identifiable & Equatable, Content: View>: View where
   let label: String
   let choices: [Item]
   let loading: Bool
+  var loadingHelp: String?
   @ViewBuilder let content: (Binding<String?>) -> Content
 
   @FocusState private var listFocused: Bool
@@ -48,6 +49,9 @@ struct EmulatorPicker<Item: Identifiable & Equatable, Content: View>: View where
         if !filter.query.isEmpty {
           Button("Clear filter", systemImage: "xmark.circle.fill") { filter.query = "" }
             .labelStyle(.iconOnly).buttonStyle(.plain).foregroundStyle(.secondary)
+        }
+        if loading, !choices.isEmpty {
+          ProgressView().controlSize(.small).help(loadingHelp ?? "Loading \(label)")
         }
       }
       .padding(.horizontal, 12)

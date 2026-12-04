@@ -127,6 +127,12 @@ final class AndroidHostClient {
     try await sdkRequest { proxy, reply in proxy.emulatorDefaults(profileID, imageID: imageID, reply: reply) }
   }
 
+  func installSystemImage(_ id: String, observer: any SystemImageInstallObserver) async throws -> EmulatorSystemImage {
+    try await sdkRequest(timeout: .seconds(3700)) { proxy, reply in
+      proxy.installSystemImage(id, observer: observer, reply: reply)
+    }
+  }
+
   func createEmulator(_ creation: EmulatorCreation) async throws -> ManagedEmulator {
     let data = try JSONEncoder().encode(creation)
     return try await sdkRequest(timeout: .seconds(60)) { proxy, reply in proxy.createEmulator(data, reply: reply) }

@@ -14,6 +14,7 @@ protocol AndroidHostServiceProtocol {
   func emulatorProfiles(_ imageID: String, replacing: Bool, reply: @escaping @Sendable (Data?, String?) -> Void)
   func emulatorWebcams(reply: @escaping @Sendable (Data?, String?) -> Void)
   func emulatorDefaults(_ profileID: String, imageID: String, reply: @escaping @Sendable (Data?, String?) -> Void)
+  func installSystemImage(_ id: String, observer: any SystemImageInstallObserver, reply: @escaping @Sendable (Data?, String?) -> Void)
   func createEmulator(_ request: Data, reply: @escaping @Sendable (Data?, String?) -> Void)
   func emulatorConfiguration(_ id: String, reply: @escaping @Sendable (Data?, String?) -> Void)
   func saveEmulatorConfiguration(_ id: String, edit: Data, serials: [String], reply: @escaping @Sendable (Data?, String?) -> Void)
@@ -27,6 +28,13 @@ protocol AndroidHostServiceProtocol {
   )
 }
 
+@objc(SystemImageInstallObserver)
+protocol SystemImageInstallObserver: Sendable {
+  func progress(_ percent: Int)
+  func reviewPackages(_ packages: Data, reply: @escaping @Sendable (Bool) -> Void)
+  func reviewLicense(_ text: String, reply: @escaping @Sendable (Bool) -> Void)
+}
+
 /// The helper requests readings from the app's already selected device connection.
 @objc(EmulatorDisplayProvider)
 protocol EmulatorDisplayProvider: Sendable {
@@ -36,6 +44,10 @@ protocol EmulatorDisplayProvider: Sendable {
 enum AndroidHostInterface {
   static func make() -> NSXPCInterface {
     let interface = NSXPCInterface(with: AndroidHostServiceProtocol.self)
+    interface.setInterface(
+      NSXPCInterface(with: SystemImageInstallObserver.self),
+      for: #selector(AndroidHostServiceProtocol.installSystemImage(_:observer:reply:)), argumentIndex: 1, ofReply: false
+    )
     let display = NSXPCInterface(with: EmulatorDisplayProvider.self)
     interface.setInterface(
       display, for: #selector(AndroidHostServiceProtocol.controls(_:native:display:reply:)), argumentIndex: 2, ofReply: false

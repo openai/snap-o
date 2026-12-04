@@ -3,6 +3,7 @@ import XPC
 
 final class AndroidHostResources: @unchecked Sendable {
   let worker = DispatchQueue(label: "com.openai.snapo.emulators")
+  let installWorker = DispatchQueue(label: "com.openai.snapo.system-image-install")
   // Preview startup must not wait for SDK scans or emulator start/stop commands.
   let endpointWorker = DispatchQueue(label: "com.openai.snapo.emulator-endpoints", qos: .userInitiated)
   let adbWorker = DispatchQueue(label: "com.openai.snapo.adb")
@@ -117,6 +118,10 @@ final class AndroidHostService: NSObject, AndroidHostServiceProtocol, NSXPCListe
 
   func emulatorDefaults(_ profileID: String, imageID: String, reply: @escaping @Sendable (Data?, String?) -> Void) {
     perform(on: .global(qos: .userInitiated), reply: reply) { try self.sdk.defaults(profileID: profileID, imageID: imageID) }
+  }
+
+  func installSystemImage(_ id: String, observer: any SystemImageInstallObserver, reply: @escaping @Sendable (Data?, String?) -> Void) {
+    perform(on: resources.installWorker, reply: reply) { try self.sdk.install(id, observer: observer) }
   }
 
   func createEmulator(_ request: Data, reply: @escaping @Sendable (Data?, String?) -> Void) {

@@ -127,6 +127,15 @@ final class EmulatorSDK: Sendable {
     return package?.rootElement()?.child("localPackage") as? XMLElement
   }
 
+  static func installedPackage(_ image: EmulatorSystemImage, in root: URL) -> EmulatorSystemImage? {
+    guard hasImage(image, in: root),
+          let package = localPackage(in: image.directory(in: root)),
+          package.attribute(forName: "path")?.stringValue == image.id,
+          package.child("type-details")?.value("abi") == image.abi,
+          let name = package.value("display-name"), !name.isEmpty else { return nil }
+    return EmulatorSystemImage(id: image.id, description: name, isInstalled: true)
+  }
+
   private static func imageMetadata(in folder: URL) -> (Int, Set<String>)? {
     if let details = localPackage(in: folder)?.child("type-details"),
        let api = details.value("api-level"), let level = Int(api.prefix(while: \.isNumber)) {

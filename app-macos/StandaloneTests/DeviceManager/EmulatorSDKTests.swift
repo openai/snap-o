@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 
 private let imageID = "system-images;android-36;google_apis;arm64-v8a"
 private let packagePath = "system-images/android-36/google_apis/arm64-v8a"
@@ -45,6 +46,22 @@ private extension HostFixture {
     image.sysdir.1=\(packagePath)/
     EOF
     """)
+  }
+
+  func configureInstaller(_ install: String) throws {
+    try tool("avdmanager", script: "exit 1")
+    try tool("java", script: """
+    while [ "$#" -gt 2 ]; do shift; done
+    destination="$ANDROID_HOME/\(packagePath)"
+    test "$1" = "install"
+    test "$2" = "\(imageID)"
+    \(install)
+    echo '{"installed":true}'
+    """)
+  }
+
+  var installed: Bool {
+    FileManager.default.fileExists(atPath: root.appendingPathComponent("sdk/\(packagePath)/system.img").path)
   }
 
   func savedFiles() throws -> [String] {
@@ -463,6 +480,147 @@ private func refusesUnknownDevice(_ fixture: HostFixture) throws {
   try expectFailure("no longer exists") { _ = try fixture.host().configuration(id) }
 }
 
+private final class Observer: NSObject, SystemImageInstallObserver {
+  let terms = Mutex<[String]>([])
+  let packages = Mutex<[SDKPackageChange]>([])
+  let percent = Mutex<Int?>(nil)
+  let accept: Bool
+  let cancel: EmulatorSDK?
+
+  init(accept: Bool = false, cancel: EmulatorSDK? = nil) {
+    self.accept = accept
+    self.cancel = cancel
+  }
+
+  func progress(_ value: Int) {
+    percent.withLock { $0 = value }
+  }
+
+  func reviewPackages(_ data: Data, reply: @escaping @Sendable (Bool) -> Void) {
+    guard let changes = try? JSONDecoder().decode([SDKPackageChange].self, from: data) else { return reply(false) }
+    packages.withLock { $0 = changes }
+    reply(accept)
+  }
+
+  func reviewLicense(_ text: String, reply: @escaping @Sendable (Bool) -> Void) {
+    terms.withLock { $0.append(text) }
+    if let cancel { cancel.cancel() } else { reply(accept) }
+  }
+}
+
+private let writeInstalledImage = """
+mkdir -p "$destination"
+echo fixture > "$destination/system.img"
+cat > "$destination/package.xml" <<'EOF'
+<sdk:repository xmlns:sdk="urn:test">
+  <localPackage path="\(imageID)">
+    <type-details><api-level>36</api-level><abi>arm64-v8a</abi></type-details>
+    <revision><major>1</major></revision>
+    <display-name>Google APIs ARM 64 v8a System Image</display-name>
+  </localPackage>
+</sdk:repository>
+EOF
+"""
+
+private let interactiveInstall = """
+echo '{"progress":30}'
+for term in First Second; do
+  printf '%s\\n' '{"license":"'"$term"'\\nAccept? (y/N):\\nFinal terms"}'
+  read -r response
+  if [ "$response" != "y" ]; then echo '{"error":"The download was canceled."}'; exit; fi
+done
+\(writeInstalledImage)
+"""
+
+private func reviewsPackagesBeforeInstalling(_ fixture: HostFixture) throws {
+  try fixture.configureInstaller("""
+  emulator='{"id":"emulator","installedVersion":"1","version":"2","source":"dl.google.com"}'
+  image='{"id":"\(imageID)","version":"1","source":"https://example.org/catalog","archive":"https://example.net/image.zip"}'
+  printf '{"packages":[%s,%s]}\\n' "$emulator" "$image"
+  read -r answer
+  if [ "$answer" != "y" ]; then echo '{"error":"The download was canceled."}'; exit; fi
+  \(writeInstalledImage)
+  """)
+  let sdk = fixture.host().sdk
+  let observer = Observer()
+  try expectFailure("canceled") { _ = try sdk.install(imageID, observer: observer) }
+  let packages = observer.packages.withLock { $0 }
+  try expect(packages.map(\.id) == ["emulator", imageID], "Show every package in the plan")
+  try expect(packages[0].installedVersion == "1" && packages[0].version == "2", "Show the shared tool update")
+  try expect(
+    packages[1].source == "https://example.org/catalog" && packages[1].archive == "https://example.net/image.zip",
+    "Show the repository and the separate download location"
+  )
+  try expect(!fixture.installed, "Cancel before installing")
+  _ = try sdk.install(imageID, observer: Observer(accept: true))
+  try expect(fixture.installed, "Install an approved plan")
+}
+
+private func verifiesDownloadWithoutRelaunchingInstaller(_ fixture: HostFixture) throws {
+  try fixture.tool("replacement", script: #"touch "$ANDROID_HOME/relaunched""#)
+  try fixture.configureInstaller("""
+  \(writeInstalledImage)
+  mv "${0%/*}/replacement" "$0"
+  """)
+  let sdk = fixture.host().sdk
+  let installed = try sdk.install(imageID, observer: Observer())
+  try expect(installed.isInstalled && installed.id == imageID && installed.name == "Google APIs", "Read the installed package from disk")
+  let retry = try sdk.install(imageID, observer: Observer())
+  try expect(retry == installed, "Reusing the installed image should return the same details")
+  let marker = fixture.root.appendingPathComponent("sdk/relaunched")
+  try expect(!FileManager.default.fileExists(atPath: marker.path), "Verification must not run a tool replaced by the download")
+}
+
+private func rejectsIncompleteDownloads() throws {
+  for change in [
+    #"rm "$destination/package.xml""#,
+    #"echo '<repository>' > "$destination/package.xml""#,
+    #"sed -i '' 's/android-36/android-35/' "$destination/package.xml""#,
+    #"sed -i '' 's/<abi>arm64-v8a/<abi>x86_64/' "$destination/package.xml""#,
+    #"rm "$destination/system.img""#,
+    #": > "$destination/system.img""#,
+    #"rm "$destination/system.img" && mkdir "$destination/system.img""#
+  ] {
+    let fixture = try HostFixture()
+    defer { try? FileManager.default.removeItem(at: fixture.root) }
+    try fixture.configureInstaller(writeInstalledImage + "\n" + change)
+    try expectFailure("could not install") { _ = try fixture.host().sdk.install(imageID, observer: Observer()) }
+  }
+}
+
+private func installRequiresEachLicense(_ fixture: HostFixture) throws {
+  try fixture.configureInstaller(interactiveInstall)
+  let observer = Observer(accept: true)
+  let installed = try fixture.host().sdk.install(imageID, observer: observer)
+  try expect(installed.id == imageID && installed.isInstalled, "Return the installed SDK package")
+  try expect(observer.percent.withLock { $0 } == 30, "Report SDK progress before the prompt")
+  let expected = ["First", "Second"].map { $0 + "\nAccept? (y/N):\nFinal terms" }
+  try expect(observer.terms.withLock { $0 } == expected, "Show each complete license, including text after an embedded prompt")
+  try expect(fixture.installed, "Install the selected image")
+}
+
+private func declinePreventsInstall(_ fixture: HostFixture) throws {
+  try fixture.configureInstaller(interactiveInstall)
+  try expectFailure("canceled") { _ = try fixture.host().sdk.install(imageID, observer: Observer()) }
+  try expect(!fixture.installed, "Declining a license stops the download")
+}
+
+private func cancellationStopsPendingPrompt(_ fixture: HostFixture) throws {
+  try fixture.configureInstaller(interactiveInstall)
+  let sdk = fixture.host().sdk
+  do {
+    _ = try sdk.install(imageID, observer: Observer(cancel: sdk))
+    throw AndroidHostServiceError(message: "A canceled command must fail")
+  } catch is CancellationError {
+    try expect(!fixture.installed, "Cancel without accepting the license")
+  }
+}
+
+private func skippedInstallationFails(_ fixture: HostFixture) throws {
+  try fixture.configureInstaller("exit 0")
+  try expectFailure("could not install") { _ = try fixture.host().sdk.install(imageID, observer: Observer()) }
+}
+
 func runEmulatorSDKTests() throws {
   for test in [
     readsSDKProfileDetails, createsAVDWithProfileAndOverrides, resolvesSDKDirectoryOverrides,
@@ -471,11 +629,13 @@ func runEmulatorSDKTests() throws {
     checksEmulatorLockAfterPreparingProfile, checksDisplayLayoutOnSave, checksForADataDiskWhenSavingStorage,
     preventsResumingASnapshotThatPredatesAColdBoot, skipsOnlyTheSnapshotWithTheOldProfile, restoresBootPropertiesIfSavingFails,
     bindsEditsToTheRegisteredDirectory, readsCapacityOnlyInsideTheAVD, rejectsExternalEdit, refusesEditAfterStartup, refusesUnknownDevice,
-    draftSurvivesShutdown
+    draftSurvivesShutdown, reviewsPackagesBeforeInstalling, verifiesDownloadWithoutRelaunchingInstaller,
+    installRequiresEachLicense, declinePreventsInstall, cancellationStopsPendingPrompt, skippedInstallationFails
   ] {
     let fixture = try HostFixture()
     defer { try? FileManager.default.removeItem(at: fixture.root) }
     try test(fixture)
   }
-  print("Emulator SDK tests passed (creation and configuration)")
+  try rejectsIncompleteDownloads()
+  print("Emulator SDK tests passed (creation, configuration and image installation)")
 }

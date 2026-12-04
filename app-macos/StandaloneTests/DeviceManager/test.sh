@@ -26,6 +26,11 @@ swiftc_for_tests -swift-version 6 -target arm64-apple-macosx26.0 \
 cp "$APP_DIR/AndroidHostService/SystemImagePackages.java" "$OUTPUT/"
 run_test "$OUTPUT/tests"
 
+sdk_tools="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}/cmdline-tools/latest"
+if [[ -f "$sdk_tools/lib/avdmanager-classpath.jar" ]]; then
+  python3 "$APP_DIR/StandaloneTests/DeviceManager/system-image-packages.py" "$sdk_tools"
+fi
+
 swiftc_for_tests -swift-version 6 -parse-as-library -target arm64-apple-macosx26.0 \
   "$APP_DIR/Snap-O/Device/ADBServerState.swift" \
   "$APP_DIR/Snap-O/Device/Device.swift" \

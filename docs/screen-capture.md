@@ -84,9 +84,11 @@ Install **Android Emulator** and **Android SDK Command-line Tools (latest)** fro
 
 Click **+** in Device Manager and follow the three steps. Use the back arrow beside the title to revisit a choice. Drag the edge of the sheet to see more rows.
 
-1. **Choose a System Image**. Select a device type, such as **Phone & tablet** or **Wear OS**. Filter by API and variant with terms like `36 play` or `16kb`. Click **Continue**.
+1. **Choose a System Image**. Select a device type, such as **Phone & tablet** or **Wear OS**. Filter by API and variant with terms like `36 play` or `16kb`. For an image under **Available to download**, click the arrow beside its version and review any SDK license prompt. The row shows progress and moves to **Installed** when ready. Click **Continue**.
 2. **Choose a Hardware Profile**. Compare screen size, resolution, and density. Filter by model or display specs, select a profile, and click **Continue**.
 3. **Configure Emulator**. Start typing to replace the suggested name. Adjust the settings, then click **Create**. The stopped emulator appears in Device Manager.
+
+If an image needs another SDK package or uses a custom download source, Snap-O asks you to review the packages and their sources before installation. An Android Emulator update applies to every virtual device in that SDK.
 
 Leave **RAM**, **CPU cores**, or **Internal storage** blank to use the displayed default. Hover over a field to see its default after you enter a value. Internal storage is the space Android can use for apps and their data. Set its size before the first boot.
 
