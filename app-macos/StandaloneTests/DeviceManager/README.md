@@ -60,8 +60,14 @@ and Android SDK Command-line Tools in the test SDK.
 
 1. Click **+**. Check the sheet size while images load. Resize the sheet and
    check that the list grows. Switch device types and check the available
-   releases. Select an image. Check that **Continue** is enabled.
-2. Check filtering by version and distribution.
+   releases. Select an image under **Installed**. Check that **Continue** is enabled.
+2. Filter by version and distribution. Select an image under **Available to download**
+   and check that **Continue** is disabled. Click the download arrow beside the version.
+   For an image that needs an emulator update, check the source and both versions.
+   Cancel, verify the installed version, then retry and approve the update.
+   If a license appears, decline and check that the image still requires a download.
+   Retry with an approved license. Check progress on the row. The selected image
+   should move to **Installed** and enable **Continue**.
 3. Filter for a different installed image and press Return. Check the image and device
    type above the profile list. Check the screen specs, filter for a different profile
    by name or resolution, and press Return. Check the profile in the settings header.
