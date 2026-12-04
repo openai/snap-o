@@ -114,7 +114,7 @@ struct DeviceOpenResolverTests {
       start: { device in
         starts += 1
         #expect(device.id == "/synthetic/Pixel.avd")
-        state.actions[device.id] = "Starting"
+        state.actions[device.id] = .start
       },
       wait: {
         waits += 1
@@ -170,7 +170,8 @@ struct DeviceOpenResolverTests {
   }
 
   @Test func rejectsBusyConnectedEmulator() async {
-    for (state, action): (ManagedEmulator.State, String?) in [(.stopping, nil), (.running, "Deleting")] {
+    let cases: [(ManagedEmulator.State, ManagedEmulator.Action?)] = [(.stopping, nil), (.running, .stop), (.running, .delete)]
+    for (state, action) in cases {
       let resolver = DeviceOpenResolver(
         snapshot: {
           DeviceOpenSnapshot(
@@ -228,7 +229,7 @@ struct DeviceOpenResolverTests {
       snapshot: { state },
       start: { device in
         starts += 1
-        state.actions[device.id] = "Starting"
+        state.actions[device.id] = .start
       },
       wait: {
         state.actions = [:]

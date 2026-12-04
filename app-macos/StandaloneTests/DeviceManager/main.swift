@@ -77,6 +77,7 @@ struct HostFixture {
   func host(failConfigurationTrash: Bool = false) -> EmulatorHost {
     EmulatorHost(home: root, environment: [
       "ANDROID_HOME": root.appendingPathComponent("sdk").path,
+      "JAVA_HOME": root.appendingPathComponent("sdk/cmdline-tools/12.0").path,
       "ANDROID_AVD_HOME": root.appendingPathComponent("avds").path
     ], moveToTrash: { url in
       if failConfigurationTrash, url.pathExtension == "ini" {
@@ -87,7 +88,7 @@ struct HostFixture {
       let destination = trash.appendingPathComponent(url.lastPathComponent)
       try FileManager.default.moveItem(at: url, to: destination)
       return destination
-    }, consolePath: { _ in avd.path })
+    }, consolePath: { _ in avd.path }, stopConsole: { _, _ in })
   }
 }
 
@@ -101,6 +102,7 @@ for test in [
 }
 
 try launchesWithHiddenWindow()
+try runEmulatorSDKTests()
 try runSocketOwnerTests()
 try runConsoleTests()
 print("Emulator helper tests passed (console and device lifecycle)")

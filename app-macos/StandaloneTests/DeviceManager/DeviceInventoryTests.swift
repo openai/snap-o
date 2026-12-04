@@ -13,6 +13,7 @@ struct DeviceInventoryTests {
       ("boot status updates after identity", bootStatusUpdatesAfterIdentity),
       ("refresh reuses identity", refreshReusesIdentity),
       ("renaming publishes new device snapshots", renamingPublishesNewSnapshots),
+      ("stop and cold restart flush pending writes", shutdownFlushesGuestWrites),
       ("failed matching leaves device accessible", failedMatchingLeavesDeviceAccessible),
       ("reused transport discards old properties", reusedTransportDiscardsOldProperties),
       ("stale matching cannot restore old transport", staleMatchingCannotRestoreOldTransport),
@@ -94,6 +95,25 @@ struct DeviceInventoryTests {
     precondition(fixture.manager.latestDevices[0].displayTitle == "Renamed Tablet")
     precondition(captured.displayTitle == "Test Tablet", "Existing capture snapshots must retain their name")
     precondition(fixture.manager.latestDevices[0].avdName == "Test Tablet", "Renaming must preserve AVD identity")
+  }
+
+  static func shutdownFlushesGuestWrites(_ fixture: Fixture) async {
+    await fixture.connect()
+    await fixture.allowRefresh()
+    guard let target = fixture.manager.connectedDevices.first?.connection else { preconditionFailure("Missing guest connection") }
+    let device = fixture.manager.emulators[0]
+    let adb = fixture.adb.client
+    for action in ["stop", "start"] {
+      adb.flushGate = TestGate()
+      adb.flushTargets = []
+      fixture.client.actionRequests = []
+      if action == "stop" { fixture.manager.stop(device) } else { fixture.manager.start(device, coldBoot: true) }
+      await waitForState { !adb.flushTargets.isEmpty || !fixture.client.actionRequests.isEmpty }
+      precondition(adb.flushTargets == [target] && fixture.client.actionRequests.isEmpty, "Wait for the connected guest to sync")
+      await adb.flushGate.open()
+      await waitForState { fixture.manager.actions.isEmpty }
+      precondition(fixture.client.actionRequests == [action])
+    }
   }
 
   static func failedMatchingLeavesDeviceAccessible(_ fixture: Fixture) async {

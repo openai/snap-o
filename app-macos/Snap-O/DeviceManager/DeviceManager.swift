@@ -32,7 +32,7 @@ final class DeviceManager {
   private(set) var isRefreshing = false
   private(set) var hasLoaded = false
   private(set) var loadError: String?
-  private(set) var actions: [String: String] = [:]
+  private(set) var actions: [String: ManagedEmulator.Action] = [:]
   var actionError: String?
   private(set) var launchErrors: [String: String] = [:]
 
@@ -56,7 +56,7 @@ final class DeviceManager {
   private var remoteServerLabels: [ADBServerID: String]
   @ObservationIgnored private let deviceTracker: any DeviceTracking
   @ObservationIgnored private let adb: ADBService
-  @ObservationIgnored private let client: AndroidHostClient
+  @ObservationIgnored let client: AndroidHostClient
   @ObservationIgnored private var actionTasks: [String: Task<Void, Never>] = [:]
   private var inventoryGeneration = 0
   private var bootConnections: [EmulatorConnection] = []
@@ -106,7 +106,7 @@ final class DeviceManager {
   }
 
   func startupStatus(for device: ManagedEmulator) -> String? {
-    if let action = actions[device.id] { return action }
+    if let action = actions[device.id] { return action.status }
     switch device.state {
     case .starting: return device.serial == nil ? "Connecting" : "Booting"
     case .offline: return "Connecting"
@@ -127,7 +127,7 @@ final class DeviceManager {
 
   func delete(_ device: ManagedEmulator) {
     guard shutdownTask == nil, actions[device.id] == nil, device.canDelete else { return }
-    beginAction(for: device.id, status: "Deleting")
+    beginAction(.delete, for: device.id)
     actionTasks[device.id] = Task { [weak self] in
       guard let self else { return }
       defer { finishAction(for: device.id) }
@@ -144,6 +144,20 @@ final class DeviceManager {
         actionError = error.localizedDescription
       }
     }
+  }
+
+  func didSaveEmulator(_ device: ManagedEmulator) {
+    guard !isShuttingDown else { return }
+    // Discard scans started before the save while keeping any newer connection state.
+    invalidateInventory()
+    matchingSerials = []
+    if let index = emulators.firstIndex(where: { $0.id == device.id }) {
+      emulators[index].title = device.title
+    } else {
+      emulators.append(device)
+    }
+    publishDevices()
+    matchEmulators(in: trackedDevices ?? [])
   }
 
   func start() {
@@ -352,7 +366,7 @@ final class DeviceManager {
 
   func start(_ device: ManagedEmulator, coldBoot: Bool = false) {
     guard shutdownTask == nil, actions[device.id] == nil else { return }
-    beginAction(for: device.id, status: "Starting")
+    beginAction(.start, for: device.id)
     launchErrors.removeValue(forKey: device.id)
     actionTasks[device.id] = Task { [weak self] in
       guard let self else { return }
@@ -360,6 +374,7 @@ final class DeviceManager {
       guard !Task.isCancelled else { return }
       do {
         let connections = try await emulatorConnections()
+        if coldBoot { await flushGuestDisk(device) }
         try Task.checkCancellation()
         let inventory = try await client.start(device.id, coldBoot: coldBoot, serials: connections.map(\.serial))
         try Task.checkCancellation()
@@ -374,30 +389,42 @@ final class DeviceManager {
     }
   }
 
-  func stop(_ device: ManagedEmulator) {
-    guard shutdownTask == nil, actions[device.id] == nil, let serial = device.serial else { return }
-    beginAction(for: device.id, status: "Stopping")
+  func stop(_ device: ManagedEmulator, onError: ((String) -> Void)? = nil) {
+    guard shutdownTask == nil, actions[device.id] == nil, device.canStop, let serial = device.serial else { return }
+    beginAction(.stop, for: device.id)
     actionTasks[device.id] = Task { [weak self] in
       guard let self else { return }
       defer { finishAction(for: device.id) }
-      guard !Task.isCancelled else { return }
       do {
+        await flushGuestDisk(device)
+        try Task.checkCancellation()
         let inventory = try await client.stop(device.id, serial: serial)
         try Task.checkCancellation()
         applyAction(inventory, id: device.id)
       } catch is CancellationError {
         return
       } catch {
-        actionError = error.localizedDescription
+        if let onError { onError(error.localizedDescription) } else { actionError = error.localizedDescription }
       }
     }
   }
 
-  private func beginAction(for id: String, status: String) {
+  /// Quick Boot can keep recent writes in snapshot RAM. A later cold boot needs those writes on disk.
+  private func flushGuestDisk(_ device: ManagedEmulator) async {
+    guard let target = connectedDevices.first(where: { $0.isLocalEmulator && $0.serial == device.serial })?.connection else { return }
+    // The console can still stop an unresponsive guest.
+    try? await adb.exec().flushWrites(on: target)
+  }
+
+  private func beginAction(_ action: ManagedEmulator.Action, for id: String) {
+    invalidateInventory()
+    actions[id] = action
+  }
+
+  private func invalidateInventory() {
     inventoryGeneration += 1
     cancelMatching()
     trackedConnections = []
-    actions[id] = status
   }
 
   private func finishAction(for id: String) {

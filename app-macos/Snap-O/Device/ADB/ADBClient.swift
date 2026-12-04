@@ -313,6 +313,10 @@ public struct ADBClient: Sendable {
     }
   }
 
+  func flushWrites(on target: DeviceTarget) async throws {
+    _ = try await bound(to: target).withTimeout(.seconds(2)).runShellData(deviceID: target.serial, command: .action("sync"))
+  }
+
   func emulatorConnections(checkBoot: Bool = true) async throws -> [EmulatorConnection] {
     guard checkBoot else { return try await EmulatorConnection.parse(devicesList()) }
     let (handle, stream) = try await trackDevices()

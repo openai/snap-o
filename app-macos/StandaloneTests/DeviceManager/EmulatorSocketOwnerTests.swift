@@ -7,21 +7,27 @@ private struct SocketPair {
   let clientPort: Int
   let serverPort: Int
 
-  init() throws {
-    let listener = socket(AF_INET, SOCK_STREAM, 0)
+  init(mappedListener: Bool = false) throws {
+    let listener = socket(mappedListener ? AF_INET6 : AF_INET, SOCK_STREAM, 0)
     guard listener >= 0 else { throw socketTestError() }
     defer { close(listener) }
     var address = sockaddr_in()
     address.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
     address.sin_family = sa_family_t(AF_INET)
     address.sin_addr = in_addr(s_addr: inet_addr("127.0.0.1"))
-    let bound = withUnsafePointer(to: &address) { pointer in
-      pointer.withMemoryRebound(to: sockaddr.self, capacity: 1) {
-        bind(listener, $0, socklen_t(MemoryLayout<sockaddr_in>.size))
+    let serverPort: Int
+    if mappedListener {
+      serverPort = try Self.bindMappedLoopback(listener)
+    } else {
+      let bound = withUnsafePointer(to: &address) { pointer in
+        pointer.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+          bind(listener, $0, socklen_t(MemoryLayout<sockaddr_in>.size))
+        }
       }
+      guard bound == 0 else { throw socketTestError() }
+      serverPort = try Self.port(listener)
     }
-    guard bound == 0, listen(listener, 1) == 0 else { throw socketTestError() }
-    let serverPort = try Self.port(listener)
+    guard listen(listener, 1) == 0 else { throw socketTestError() }
     let client = socket(AF_INET, SOCK_STREAM, 0)
     guard client >= 0 else { throw socketTestError() }
     address.sin_port = UInt16(serverPort).bigEndian
@@ -53,6 +59,21 @@ private struct SocketPair {
     close(server)
   }
 
+  private static func bindMappedLoopback(_ listener: Int32) throws -> Int {
+    var address = sockaddr_in6()
+    var length = socklen_t(MemoryLayout<sockaddr_in6>.size)
+    address.sin6_len = UInt8(length)
+    address.sin6_family = sa_family_t(AF_INET6)
+    guard inet_pton(AF_INET6, "::ffff:127.0.0.1", &address.sin6_addr) == 1 else { throw socketTestError() }
+    let bound = withUnsafeMutablePointer(to: &address) { pointer in
+      pointer.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+        bind(listener, $0, length) == 0 && getsockname(listener, $0, &length) == 0
+      }
+    }
+    guard bound else { throw socketTestError() }
+    return Int(UInt16(bigEndian: address.sin6_port))
+  }
+
   private static func port(_ socket: Int32) throws -> Int {
     var address = sockaddr_in()
     var length = socklen_t(MemoryLayout<sockaddr_in>.size)
@@ -69,7 +90,7 @@ private func socketTestError() -> AndroidHostServiceError {
 }
 
 func runSocketOwnerTests() throws {
-  var grpc = try SocketPair()
+  var grpc = try SocketPair(mappedListener: true)
   defer { grpc.closeBoth() }
   let console = try SocketPair()
   defer { console.closeBoth() }

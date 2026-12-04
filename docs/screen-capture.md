@@ -76,13 +76,41 @@ Progress and transfer errors appear at the bottom of the preview. Device policy 
 
 ## Device Manager {#device-manager}
 
-[Snap-O 11.0.0](https://github.com/openai/snap-o/releases/tag/11.0.0) adds Device Manager for existing Android emulators and connected devices. Choose **Device → Device Manager** or click **Device Manager…** at the bottom of the device picker.
+Device Manager lists connected devices and local Android virtual devices (AVDs). Choose **Device → Device Manager** or click **Device Manager…** at the bottom of the device picker. Device Manager first shipped in [Snap-O 11.0.0](https://github.com/openai/snap-o/releases/tag/11.0.0).
+
+### Create an emulator
+
+Install **Android Emulator** and **Android SDK Command-line Tools (latest)** from Android Studio’s SDK Manager. Snap-O looks for the SDK in `ANDROID_HOME`, `ANDROID_SDK_ROOT`, then `~/Library/Android/sdk`. The SDK tools need JDK 17 or newer. Snap-O can use Android Studio’s bundled JDK when `JAVA_HOME` is unset.
+
+Click **+** in Device Manager and follow the three steps. Use the back arrow beside the title to revisit a choice. Drag the edge of the sheet to see more rows.
+
+1. **Choose a System Image**. Select a device type, such as **Phone & tablet** or **Wear OS**. Filter by API and variant with terms like `36 play` or `16kb`. Click **Continue**.
+2. **Choose a Hardware Profile**. Compare screen size, resolution, and density. Filter by model or display specs, select a profile, and click **Continue**.
+3. **Configure Emulator**. Start typing to replace the suggested name. Adjust the settings, then click **Create**. The stopped emulator appears in Device Manager.
+
+Leave **RAM**, **CPU cores**, or **Internal storage** blank to use the displayed default. Hover over a field to see its default after you enter a value. Internal storage is the space Android can use for apps and their data. Set its size before the first boot.
+
+With **Graphics** set to **Automatic**, the emulator chooses a renderer for your Mac and system image. Under **Startup**, **Quick Boot** resumes a saved session when available. **Cold Boot** starts Android from power-off each time and keeps your apps and data.
+
+For each camera the profile supports, choose **None**, **Emulated** for a test pattern, or a webcam. The back camera also offers **Virtual scene**, a simulated room. Android Emulator saves the webcam number. Connecting or disconnecting a camera can change which device has that number. Assign each webcam to one side at a time. Enable **Hardware keyboard** to use your Mac keyboard.
+
+### Edit an emulator
+
+Choose **Edit…** from the emulator’s actions menu. You can change settings while it runs. Click **Stop** in the editor when you’re ready to shut down Android. The editor keeps your changes and enables **Save** once the emulator stops. You can also stop it from Android Studio.
+
+**Emulator name** sets the display name. Device links use the AVD name assigned at creation. Clear a custom RAM or core count to restore its default. The first boot sets the size of the data disk. Hover over the lock beside its capacity for details. Create another emulator to use a different size.
+
+Click **Change…** beside the hardware profile to see profiles compatible with the installed image. Select a profile and click **Use Profile** to review its display and defaults. **Save** applies your edits together. The emulator keeps its apps and data and cold boots with the new profile on its next start.
+
+Some displays, such as the Pixel Fold’s cover display, need a different layout on disk. In that case, **Create New…** opens settings for a second emulator with the selected profile and installed image. Your apps and data stay on the original device. To choose a different image, start with **+** in Device Manager.
+
+### Start and stop an emulator
 
 Click **Start** beside a stopped emulator. The row shows startup progress until Android finishes booting. Click **Open** to select a running emulator or connected phone in Live Preview and focus Capture. Start and Cold Boot do not select a device or focus Capture. Double-clicking a thumbnail also opens a running device or starts a stopped emulator.
 
 Use **Stop** to shut down an emulator, or **Cold Boot** in its actions menu to start without loading a saved snapshot. **Reveal in Finder** opens its files. **Delete** asks for confirmation before moving a stopped emulator and its data to Trash. Connected phones have no emulator lifecycle controls.
 
-Device Manager uses your installed Android SDK and existing AVDs. The default SDK location is `~/Library/Android/sdk`. It also checks `ANDROID_HOME` and `ANDROID_SDK_ROOT` when available to the app; apps opened from Finder do not inherit shell startup variables. This version does not install SDK packages, create or edit AVDs, or offer a custom SDK location picker.
+If a Pixel Fold’s cover display stays blank in Live Preview after Quick Boot, choose **Cold Boot**. This can happen when you stop the emulator while Android is setting up the cover display.
 
 If two devices on the same ADB server share a serial, Snap-O lists the serial in **ADB Servers** and skips both devices. Disconnect one to use the other. Devices with unique serials stay available.
 

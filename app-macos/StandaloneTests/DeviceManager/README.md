@@ -3,7 +3,9 @@
 Run `bash app-macos/StandaloneTests/DeviceManager/test.sh` from the repository root.
 Each test checks one behavior. The suite covers connected-first ordering,
 duplicate emulator rows, safe deletion, stale locks, console authentication,
-wrong-emulator shutdown, and console deadlines. Fixtures never touch installed AVDs.
+wrong-emulator shutdown, and console deadlines. A temporary SDK also exercises
+AVD creation, profile defaults, and config edits.
+Fixtures never touch installed AVDs.
 Native ADB transport reuse and timeout tests live in
 `Snap-OIntegrationTests/Device/ADBDiscoveryTimeoutTests.swift`.
 
@@ -46,6 +48,48 @@ The following checks exercise the production service through the normal UI:
 8. Quit Snap-O. Confirm its AndroidHostService process exits. Running emulators
    should remain available to other tools.
 
+### Create and edit an emulator
+
+Use a disposable SDK and AVD directory for this check. Install Android Emulator
+and Android SDK Command-line Tools in the test SDK.
+
+1. Click **+**. Check the sheet size while images load. Resize the sheet and
+   check that the list grows. Switch device types and check the available
+   releases. Select an image. Check that **Continue** is enabled.
+2. Check filtering by version and distribution.
+3. Filter for a different installed image and press Return. Check the image and device
+   type above the profile list. Check the screen specs, filter for a different profile
+   by name or resolution, and press Return. Check the profile in the settings header.
+4. Check that typing replaces the entire suggested name. Enter custom RAM and core
+   counts, then hover to check their defaults. Use the back arrow twice and check both
+   filters and selections. Continue with another profile. Check that the custom name
+   is selected and the overrides are intact. Change the name and RAM again, then
+   press Return. Check that the new AVD appears as stopped with the latest name.
+5. Edit the new phone before its first boot. Check the saved RAM. Set **Internal storage** to 8 GB,
+   **Front camera** to **Emulated**, and **Back camera** to **Virtual scene**.
+   Press Return to save and reopen to verify the values.
+6. Start the phone and check both sources in the camera app through Live Preview.
+   Choose **Edit…** while the phone is running. Hover over the lock beside 8 GB
+   and check that it explains when the size becomes fixed. Change the name and
+   check that **Save** is disabled. Write a test file, then click **Stop** in
+   the editor. Check for progress during shutdown, then an enabled **Save**
+   with the draft name still present. Save and reopen to check the name.
+7. Start again and open **Edit…**. Change the name and stop the emulator from
+   another app. Check that **Save** becomes available. Click **Change…** beside
+   the profile, filter by resolution, cancel the picker, and check the draft.
+8. Choose a compatible profile and click **Use Profile**. Clear a resource override,
+   save, and reopen to check the new default. Start the emulator. Check its new
+   display and read the saved file. Stop it to save a Quick Boot snapshot.
+9. Set **Startup** to **Cold Boot**. Start, change the test file, and stop. Switch
+   back to **Quick Boot**. Start twice, stopping between sessions, and check that
+   both sessions show the updated file.
+10. For a stopped phone that has booted, select Pixel Fold. Check that **Create New…**
+    opens settings for the foldable with the same image. Use the back arrow to verify
+    the previous selection and draft. Create the foldable and check its cover
+    display. Delete the disposable AVDs.
+
+### Host service
+
 All builds restrict the service to the same user. Debug and Local builds skip
 signing checks and launch constraints, so developers can use ad-hoc signing.
 Release builds also require the expected app signing identifier and the helper's
@@ -53,7 +97,10 @@ Apple developer team. The service reads this identity from its own signature,
 never from the containing app. A responsible-process launch constraint also
 prevents another app from launching an extracted Release helper.
 
-Emulator operations accept known AVD identifiers. ADB startup accepts only settings for finding adb and uses fixed command arguments.
+Creation accepts a hardware profile and a compatible image from the SDK.
+The editor can read any registered AVD with a valid configuration. Saving requires
+a stopped AVD, its original configuration revision and an exclusive lock.
+ADB startup accepts only settings for finding adb and uses fixed command arguments.
 It has no login item, daemon, or public listening port.
 The app uses its native ADB client for device discovery, boot checks, and Live Preview.
 The helper talks directly to emulator consoles for AVD identity and shutdown. It reads
@@ -134,8 +181,9 @@ launchctl setenv SNAPO_ADB "/custom/platform-tools/adb"
 Remove that override with `launchctl unsetenv SNAPO_ADB`.
 Emulator SDK discovery still checks `ANDROID_HOME`, `ANDROID_SDK_ROOT`, and
 `~/Library/Android/sdk`.
-AVDs use the SDK's standard discovery paths. This version does not install SDK
-packages or create or edit AVDs. Delete moves stopped AVDs and their configuration
+AVDs use the SDK's standard discovery paths. The helper uses `avdmanager` for
+creation. It runs the bundled `SystemImagePackages.java` with the repository
+library from the selected SDK’s Command-line Tools to list images. Delete moves stopped AVDs and their configuration
 to Trash. Emulator logs are written to `~/Library/Logs/Snap-O/Emulators`.
 
 Before a release, also run the signing and notarization checks in

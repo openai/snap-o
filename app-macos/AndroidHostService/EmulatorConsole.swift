@@ -124,9 +124,10 @@ struct EmulatorConsole {
     guard setsockopt(socket, SOL_SOCKET, SO_NOSIGPIPE, &enabled, socklen_t(MemoryLayout<Int32>.size)) == 0 else {
       throw failure()
     }
-    try verify(socket)
     let session = Session(socket: socket, timeout: timeout)
     let greeting = try session.response()
+    // The greeting confirms the emulator has accepted the socket, so its descriptor can be verified.
+    try verify(socket)
     if greeting.contains("Authentication required") {
       let token = try String(contentsOf: home.appendingPathComponent(".emulator_console_auth_token"), encoding: .utf8)
         .trimmingCharacters(in: .whitespacesAndNewlines)

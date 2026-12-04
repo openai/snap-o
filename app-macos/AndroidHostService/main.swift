@@ -14,6 +14,8 @@ final class AndroidHostResources: @unchecked Sendable {
 final class AndroidHostService: NSObject, AndroidHostServiceProtocol, NSXPCListenerDelegate, @unchecked Sendable {
   private let resources: AndroidHostResources
   private let tunnels = ADBTunnelHost()
+  // Invalidating this connection cancels only its SDK commands.
+  private let sdk: EmulatorSDK
   private var worker: DispatchQueue {
     resources.worker
   }
@@ -36,6 +38,7 @@ final class AndroidHostService: NSObject, AndroidHostServiceProtocol, NSXPCListe
 
   init(resources: AndroidHostResources = AndroidHostResources()) {
     self.resources = resources
+    sdk = EmulatorSDK(home: resources.host.sdk.home, environment: resources.host.sdk.environment)
     super.init()
   }
 
@@ -53,6 +56,7 @@ final class AndroidHostService: NSObject, AndroidHostServiceProtocol, NSXPCListe
     let client = AndroidHostService(resources: resources)
     connection.exportedObject = client
     connection.invalidationHandler = {
+      client.sdk.cancel()
       // Acquire before starting the task to prevent idle exit while cleanup is pending.
       xpc_transaction_begin()
       Task {
@@ -92,7 +96,57 @@ final class AndroidHostService: NSObject, AndroidHostServiceProtocol, NSXPCListe
   }
 
   func snapshot(_ serials: [String], reply: @escaping @Sendable (Data?, String?) -> Void) {
-    perform(reply: reply) { try $0.snapshot(serials: serials) }
+    perform(reply: reply) { try self.host.snapshot(serials: serials) }
+  }
+
+  func systemImages(_ installedOnly: Bool, reply: @escaping @Sendable (Data?, String?) -> Void) {
+    perform(on: .global(qos: installedOnly ? .userInitiated : .utility), reply: reply) {
+      try self.sdk.images(installedOnly: installedOnly)
+    }
+  }
+
+  func emulatorProfiles(_ imageID: String, replacing: Bool, reply: @escaping @Sendable (Data?, String?) -> Void) {
+    perform(on: .global(qos: .userInitiated), reply: reply) { [sdk] in
+      try sdk.profiles(for: sdk.installedImage(imageID), replacing: replacing)
+    }
+  }
+
+  func emulatorWebcams(reply: @escaping @Sendable (Data?, String?) -> Void) {
+    perform(on: .global(qos: .userInitiated), reply: reply) { try self.sdk.webcams() }
+  }
+
+  func emulatorDefaults(_ profileID: String, imageID: String, reply: @escaping @Sendable (Data?, String?) -> Void) {
+    perform(on: .global(qos: .userInitiated), reply: reply) { try self.sdk.defaults(profileID: profileID, imageID: imageID) }
+  }
+
+  func createEmulator(_ request: Data, reply: @escaping @Sendable (Data?, String?) -> Void) {
+    perform(on: .global(qos: .userInitiated), reply: reply) {
+      try self.sdk.create(JSONDecoder().decode(EmulatorCreation.self, from: request))
+    }
+  }
+
+  func emulatorConfiguration(_ id: String, reply: @escaping @Sendable (Data?, String?) -> Void) {
+    perform(reply: reply) { try self.host.configuration(id) }
+  }
+
+  func saveEmulatorConfiguration(_ id: String, edit: Data, serials: [String], reply: @escaping @Sendable (Data?, String?) -> Void) {
+    perform(on: .global(qos: .userInitiated), reply: reply) {
+      let request = try JSONDecoder().decode(EmulatorEdit.self, from: edit)
+      let profile = try request.profileID.map { profileID in
+        let current = try self.worker.sync { try self.host.configuration(id) }
+        return try self.sdk.prepareProfile(profileID, for: current)
+      }
+      return try self.worker.sync {
+        try self.sdk.checkCancellation()
+        return try self.host.saveConfiguration(
+          id,
+          revision: request.revision,
+          settings: request.settings,
+          profile: profile,
+          serials: serials
+        )
+      }
+    }
   }
 
   func rotationEndpoint(_ serial: String, reply: @escaping @Sendable (Data?, String?) -> Void) {
@@ -112,15 +166,15 @@ final class AndroidHostService: NSObject, AndroidHostServiceProtocol, NSXPCListe
   }
 
   func start(_ avdID: String, coldBoot: Bool, serials: [String], reply: @escaping @Sendable (Data?, String?) -> Void) {
-    perform(reply: reply) { try $0.start(avdID, coldBoot: coldBoot, serials: serials) }
+    perform(reply: reply) { try self.host.start(avdID, coldBoot: coldBoot, serials: serials) }
   }
 
   func stop(_ avdID: String, serial: String, reply: @escaping @Sendable (Data?, String?) -> Void) {
-    perform(reply: reply) { try $0.stop(avdID, serial: serial) }
+    perform(reply: reply) { try self.host.stop(avdID, serial: serial) }
   }
 
   func delete(_ avdID: String, serials: [String], reply: @escaping @Sendable (Data?, String?) -> Void) {
-    perform(reply: reply) { try $0.delete(avdID, serials: serials) }
+    perform(reply: reply) { try self.host.delete(avdID, serials: serials) }
   }
 
   func previewEndpoint(_ serial: String, reply: @escaping @Sendable (Data?, String?) -> Void) {
@@ -168,12 +222,13 @@ final class AndroidHostService: NSObject, AndroidHostServiceProtocol, NSXPCListe
   }
 
   private func perform(
+    on queue: DispatchQueue? = nil,
     reply: @escaping @Sendable (Data?, String?) -> Void,
-    action: @escaping @Sendable (EmulatorHost) throws -> EmulatorInventory
+    action: @escaping @Sendable () throws -> some Encodable & Sendable
   ) {
-    worker.async { [self] in
+    (queue ?? worker).async {
       do {
-        try reply(JSONEncoder().encode(action(host)), nil)
+        try reply(JSONEncoder().encode(action()), nil)
       } catch {
         reply(nil, error.localizedDescription)
       }
