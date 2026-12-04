@@ -303,6 +303,14 @@ struct EmulatorSystemImage: Codable, Identifiable, Hashable {
   }
 }
 
+struct SDKPackageChange: Codable, Identifiable {
+  let id: String
+  let installedVersion: String?
+  let version: String
+  let source: String
+  let archive: String?
+}
+
 struct EmulatorCreation: Codable {
   let profileID: String
   let imageID: String

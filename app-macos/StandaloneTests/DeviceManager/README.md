@@ -4,10 +4,15 @@ Run `bash app-macos/StandaloneTests/DeviceManager/test.sh` from the repository r
 Each test checks one behavior. The suite covers connected-first ordering,
 duplicate emulator rows, safe deletion, stale locks, console authentication,
 wrong-emulator shutdown, and console deadlines. A temporary SDK also exercises
-AVD creation, profile defaults, and config edits.
+AVD creation, profile defaults, config edits, and image installation with license prompts.
 Fixtures never touch installed AVDs.
 Native ADB transport reuse and timeout tests live in
 `Snap-OIntegrationTests/Device/ADBDiscoveryTimeoutTests.swift`.
+
+When `ANDROID_HOME` or `ANDROID_SDK_ROOT` contains `cmdline-tools/latest`,
+the suite also tests the installed SDK library with a local update site.
+Use JDK 17 or newer. To check a specific version, run
+`python3 app-macos/StandaloneTests/DeviceManager/system-image-packages.py /path/to/cmdline-tools/20.0`.
 
 ## Signed app smoke test
 
@@ -183,7 +188,8 @@ Emulator SDK discovery still checks `ANDROID_HOME`, `ANDROID_SDK_ROOT`, and
 `~/Library/Android/sdk`.
 AVDs use the SDK's standard discovery paths. The helper uses `avdmanager` for
 creation. It runs the bundled `SystemImagePackages.java` with the repository
-library from the selected SDK’s Command-line Tools to list images. Delete moves stopped AVDs and their configuration
+library from the selected SDK’s Command-line Tools. The SDK resolves the package
+list once, then installs the approved packages. Delete moves stopped AVDs and their configuration
 to Trash. Emulator logs are written to `~/Library/Logs/Snap-O/Emulators`.
 
 Before a release, also run the signing and notarization checks in
