@@ -1,6 +1,14 @@
 import Testing
 
 struct CaptureReviewEscapeActionTests {
+  @Test
+  func escapeLeavesDrawingBeforeOfferingToDiscard() {
+    let action = CaptureReviewEscapeAction(
+      isNaming: false, isSaving: false, isClosing: false, hasError: false, isTrimming: false, isDrawing: true
+    )
+    #expect(action == .stopDrawing)
+  }
+
   @Test(arguments: [false, true])
   func escapeCancelsTrimmingBeforeOfferingToDiscard(isTrimming: Bool) {
     let action = CaptureReviewEscapeAction(

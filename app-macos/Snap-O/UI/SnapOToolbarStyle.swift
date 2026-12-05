@@ -48,15 +48,15 @@ extension View {
   }
 
   @ViewBuilder
-  func snapOToolbarGroupStyle() -> some View {
+  func snapOToolbarGroupStyle(horizontalPadding: CGFloat = 4) -> some View {
     if #available(macOS 26.0, *) {
       buttonStyle(.borderless)
-        .padding(.horizontal, 4)
+        .padding(.horizontal, horizontalPadding)
         .padding(.vertical, 2)
         .glassEffect(in: Capsule())
     } else {
       buttonStyle(.borderless)
-        .padding(.horizontal, 4)
+        .padding(.horizontal, horizontalPadding)
         .padding(.vertical, 2)
         .background(Color(nsColor: .windowBackgroundColor), in: Capsule())
         .shadow(color: .black.opacity(0.18), radius: 3, y: 1)

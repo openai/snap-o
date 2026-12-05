@@ -234,7 +234,7 @@ struct MediaLifetimeTests {
     let request = CaptureExportRequest(capture: capture, crop: CGRect(x: 0, y: 0, width: 0.5, height: 1))
     let drag = try fixture.store.makeImageDrag(request)
     let save = fixture.root.appendingPathComponent("saved.png")
-    try fixture.store.saveImage(at: source, crop: request.crop, to: save)
+    try fixture.store.saveImage(at: source, edits: request.edits, to: save)
     try await fixture.store.saveReview(request, name: "Cropped", history: fixture.history)
     fixture.store.discardPreviews([capture])
     let snapshot = await fixture.history.currentSnapshot()

@@ -1,7 +1,7 @@
 ---
 layout: guide
 title: "Screen capture · Snap-O"
-description: Use Live Preview, crop screenshots, trim recordings, and save captures in Snap-O.
+description: Use Live Preview, annotate screenshots, crop captures, and trim recordings in Snap-O.
 styles:
 - guide.css
 - network-inspector.css
@@ -185,31 +185,35 @@ Device audio and the device microphone require Android 13 or newer, starting wit
 
 On an emulator, **Device** records the virtual microphone. To feed the computer microphone to the emulator itself, enable **Extended Controls → Microphone → Enable Host Microphone Access**. See [Android Emulator microphone controls](https://developer.android.com/studio/run/emulator-extended-controls).
 
-## Review, crop, and trim {#review-and-crop}
+## Edit a capture {#review-and-crop}
 
 New screenshots and recordings stay in review until you save or discard them. The title bar shows the captured device during review. The device picker returns when you go back to Live Preview.
 
 Drag an edge or corner of the crop boundary to resize it. Once cropped, drag inside the boundary to move the crop.
 
+For a screenshot, select **Pen** (`D`) to draw an outline or **Highlighter** (`H`) to mark text. Press and hold either tool to choose its color. Each tool shows the color it remembers. Select **Pointer** (`V`) or press `Esc` to return to cropping and dragging. From Pointer, `⇧D` selects Highlighter. Press `⇧D` again to switch between Pen and Highlighter.
+
+Use **Undo** (`⌘Z`) and **Redo** (`⇧⌘Z`) for screenshot edits. Each stroke is one step. Consecutive crop adjustments count as one step. Moving the crop keeps strokes aligned with the original image.
+
 For recordings with audio, hover over the speaker in the playback controls to adjust the volume. Click the speaker to mute or unmute playback.
 
 For a recording, click the scissors to trim it. Drag the timeline handles or edit **Start** and **End**, then click **Apply Trim**. Press `Esc` to cancel the trim edit. Saved and shared copies use the selected crop. Snap-O removes video frames and audio outside the selected time range when you save, drag, or add the trimmed MP4 to Capture History.
 
-Click the checkmark (**Save to History**) to keep the capture with its crop and trim. Enter an optional name, then click **Save**. Click the cross (**Discard**) to remove the unsaved capture and return to Live Preview.
+Click the checkmark (**Save to History**) to keep the edited capture. Enter an optional name, then click **Save**. Click the cross (**Discard**) to remove the unsaved capture and return to Live Preview.
 
-Press `Esc` to open a discard confirmation. Press `Enter` to discard, or `Esc` again to keep editing. During a crop drag or while trimming a recording, `Esc` cancels that edit first.
+During a stroke, crop drag, or trim edit, `Esc` cancels that edit. With drawing tools off and no edit in progress, `Esc` opens a discard confirmation. Press `Enter` to discard or `Esc` to keep editing.
 
 Starting another capture, pressing `⇧⌘L` to return to Live Preview, closing the window, or quitting discards unsaved captures without a prompt. Save them to Capture History first if you want to keep them.
 
 ## Drag & drop, and sharing {#drag-and-drop}
 
-Drag a screenshot or recording into any app that accepts images or video. During review, hold Command and drag inside a crop to share the cropped copy; an uncropped capture can be dragged normally. Sharing a copy does not add the capture to history. Click the checkmark if you also want to keep it there.
+Drag a screenshot or recording into any app that accepts images or video. If you’ve cropped the capture or have a drawing tool selected, hold Command and drag from inside the crop. When you drag, copy, or save a screenshot, Snap-O includes the visible strokes in the image. Click the checkmark to also keep a copy in Capture History.
 
 Snap-O moves its window behind other apps during the drag so you can reach the drop target. It restores the previous window order when you drop the file or cancel.
 
 You can also drag saved captures from Capture History. Their originals remain in history. Use `⌘C` to copy a screenshot to the clipboard.
 
-Choose **Save As…** (`⌘S`) to export the selected capture with its current crop and trim. This saves a file without adding it to Capture History. Saved and dragged files use the capture name when you have assigned one. Exported copies remain when you discard the review or delete the history entry.
+Choose **Save As…** (`⌘S`) to export the edited capture. This saves a file without adding it to Capture History. Saved and dragged files use the capture name when you have assigned one. Exported copies remain when you discard the review or delete the history entry.
 
 ## Capture History {#capture-history}
 
@@ -248,6 +252,8 @@ To remove a group, open it and choose **Delete Capture**. **Clear History…** r
 | Open Device Manager       | `⇧⌘M`    |
 | Save as                   | `⌘S`     |
 | Copy image to clipboard   | `⌘C`     |
+| Undo screenshot edit      | `⌘Z`     |
+| Redo screenshot edit      | `⇧⌘Z`    |
 | Previous device           | `⌘[`     |
 | Next device               | `⌘]`     |
 | Show / hide Capture       | `⌥⌘C`    |
