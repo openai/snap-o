@@ -180,16 +180,141 @@ struct CaptureReviewOwnershipTests {
     let trim = CaptureTrimRange(start: 1, end: 2)
     review.setCrop(crop)
     review.setTrim(trim)
+    review.beginEdit()
+    let pen = stroke(.pen)
+    review.endEdit(stroke: pen)
+    let displayed = try #require(review.displayImage)
     let request = try review.exportRequest()
+    review.undo()
     review.setCrop(CaptureCropGeometry.fullImage)
     review.setTrim(nil)
     #expect(request.crop == crop && request.trim == trim)
+    #expect(request.edits.annotatedImage === displayed)
+    #expect(review.edits.annotatedImage == nil)
     #expect(review.crop == CaptureCropGeometry.fullImage)
     await review.close()
+    let source = try #require(request.capture.media.url)
+    let exported = try CaptureCropExporter.image(at: source, edits: request.edits)
+    #expect(exported.width == displayed.width / 2 && exported.height == displayed.height)
+    let pixels = NSBitmapImageRep(cgImage: exported)
+    let untouched = try #require(pixels.colorAt(x: 0, y: 0))
+    #expect(abs(untouched.alphaComponent - 0.5) < 0.01)
+  }
+
+  @Test
+  func drawingShortcutsSelectToolsAndShiftDAlternates() throws {
+    let fixture = Fixture()
+    defer { fixture.cleanup() }
+    let review = fixture.review()
+    #expect(!review.handleToolKey("D", shift: true))
+    fixture.operation.state = try .ready(fixture.image(0))
+    #expect(review.tool == .pointer)
+    for expected in [CaptureReviewTool.highlighter, .pen, .highlighter] {
+      #expect(review.handleToolKey("D", shift: true))
+      #expect(review.tool == expected)
+    }
+    for tool in CaptureReviewTool.allCases {
+      #expect(review.handleToolKey(tool.shortcut, shift: false))
+      #expect(review.tool == tool)
+      #expect(review.handleToolKey(tool.shortcut, shift: false))
+      #expect(review.tool == tool)
+    }
+    #expect(!review.handleToolKey("V", shift: true))
+    review.beginEdit()
+    #expect(!review.handleToolKey("D", shift: true))
+    review.endEdit(stroke: nil)
+  }
+
+  @Test
+  func undoAndRedoKeepStrokesAndCropGroupsInOrder() throws {
+    let fixture = Fixture()
+    defer { fixture.cleanup() }
+    fixture.operation.state = try .ready(fixture.image(0))
+    let review = fixture.review()
+    let first = CGRect(x: 0, y: 0, width: 0.5, height: 1)
+    let second = CGRect(x: 0.25, y: 0, width: 0.5, height: 1)
+    func crop(_ rect: CGRect) {
+      review.beginEdit()
+      review.setCrop(rect)
+      review.endEdit(stroke: nil)
+    }
+    let pen = stroke(.pen)
+    let highlight = stroke(.highlighter)
+    crop(first)
+    crop(second)
+    review.beginEdit()
+    review.endEdit(stroke: pen)
+    let drawn = try #require(review.edits.annotatedImage)
+    review.beginEdit()
+    review.endEdit(stroke: highlight)
+    let highlighted = try #require(review.edits.annotatedImage)
+    #expect(drawn.dataProvider?.data != highlighted.dataProvider?.data)
+    crop(first)
+    crop(CaptureCropGeometry.fullImage)
+    #expect(review.edits.annotatedImage === highlighted)
+    let steps = [
+      MediaEdits(),
+      MediaEdits(crop: second),
+      MediaEdits(crop: second, annotatedImage: drawn),
+      MediaEdits(crop: second, annotatedImage: highlighted),
+      MediaEdits(annotatedImage: highlighted)
+    ]
+    func expect(_ step: MediaEdits) {
+      #expect(review.crop == step.crop)
+      #expect(review.edits.annotatedImage?.dataProvider?.data == step.annotatedImage?.dataProvider?.data)
+    }
+    for step in steps.reversed() {
+      expect(step)
+      review.undo()
+    }
+    #expect(review.undoName == nil)
+    for step in steps {
+      expect(step)
+      review.redo()
+    }
+    #expect(review.redoName == nil)
+  }
+
+  @Test
+  func cancelledCropPreservesRedoAndNewEditStartsAFreshGroup() throws {
+    let fixture = Fixture()
+    defer { fixture.cleanup() }
+    fixture.operation.state = try .ready(fixture.image(0))
+    let review = fixture.review()
+    let rect = CGRect(x: 0.25, y: 0, width: 0.5, height: 1)
+    review.setCrop(rect)
+    review.beginEdit()
+    let pen = stroke(.pen)
+    review.endEdit(stroke: pen)
+    let drawn = try #require(review.edits.annotatedImage)
+    review.undo()
+
+    review.beginEdit()
+    review.setCrop(CaptureCropGeometry.fullImage)
+    review.setCrop(rect)
+    review.endEdit(stroke: nil)
+    review.redo()
+    #expect(review.edits.annotatedImage?.dataProvider?.data == drawn.dataProvider?.data)
+
+    review.undo()
+    review.setCrop(CaptureCropGeometry.fullImage)
+    #expect(review.redoName == nil)
+    review.undo()
+    #expect(review.crop == rect)
+  }
+
+  private func stroke(_ tool: CaptureDrawingTool) -> CaptureStroke {
+    var builder = CaptureStrokeBuilder(
+      brush: CaptureBrush(tool: tool, ink: .red), imageSize: Fixture.size,
+      point: CGPoint(x: 20, y: 64), timestamp: 0
+    )
+    builder.finish(at: CGPoint(x: 100, y: 64), timestamp: 1)
+    return builder.stroke
   }
 
   @MainActor
   private final class Fixture {
+    static let size = CGSize(width: 128, height: 128)
     let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     let fileStore: FileStore
     let repository: CaptureHistoryRepository
@@ -219,13 +344,18 @@ struct CaptureReviewOwnershipTests {
       )
       let date = Date()
       let url = fileStore.makePreviewDestination(deviceID: device.id, capturedAt: date, kind: .image)
-      let png = try #require(Data(
-        base64Encoded: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aS1kAAAAASUVORK5CYII="
+      let context = try #require(CGContext(
+        data: nil, width: Int(Self.size.width), height: Int(Self.size.height), bitsPerComponent: 8, bytesPerRow: 0,
+        space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
       ))
+      context.setFillColor(CGColor(gray: 1, alpha: 0.5))
+      context.fill(CGRect(origin: .zero, size: Self.size))
+      let image = try #require(context.makeImage())
+      let png = try #require(NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]))
       try png.write(to: url)
       return CaptureMedia(
         device: device,
-        media: .image(url: url, capturedAt: date, display: DisplayInfo(size: CGSize(width: 1, height: 1), densityScale: 1))
+        media: .image(url: url, capturedAt: date, display: DisplayInfo(size: Self.size, densityScale: 1))
       )
     }
 

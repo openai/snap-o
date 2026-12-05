@@ -85,9 +85,10 @@ struct CaptureCropTests {
     #expect(view.crop == original)
   }
 
-  @Test(arguments: [true, false]) @MainActor
-  func commandDragExportsOnlyFromInsideCrop(startsInside: Bool) throws {
+  @Test(arguments: [true, false], [true, false]) @MainActor
+  func commandDragExportsOnlyFromInsideCrop(startsInside: Bool, isDrawing: Bool) throws {
     let view = makeView()
+    if isDrawing { view.brush = CaptureBrush(tool: .pen, ink: .red) }
     var requests = 0
     view.makeDragItem = { _ in requests += 1
       return nil
@@ -97,12 +98,63 @@ struct CaptureCropTests {
     #expect(requests == (startsInside ? 1 : 0))
   }
 
+  @Test @MainActor
+  func drawingAtAnEdgeUsesImageCoordinatesThroughMouseUp() throws {
+    let view = makeView()
+    view.crop = CaptureCropGeometry.fullImage
+    view.imageFrame = CGRect(x: 50, y: 50, width: 300, height: 300)
+    view.imageSize = CGSize(width: 900, height: 900)
+    view.brush = CaptureBrush(tool: .highlighter, ink: .yellow)
+    var strokes: [CaptureStroke] = []
+    view.endEdit = { if let stroke = $0 { strokes.append(stroke) } }
+    try view.mouseDown(with: event(.leftMouseDown, x: 50))
+    try view.mouseDragged(with: event(.leftMouseDragged, x: 75))
+    try view.mouseUp(with: event(.leftMouseUp, x: 150, y: 250))
+    #expect(strokes.count == 1)
+    let path = try #require(strokes.first).outline()
+    #expect(path.contains(CGPoint(x: 0, y: 450)))
+    #expect(path.contains(CGPoint(x: 300, y: 300)))
+    #expect(view.crop == CaptureCropGeometry.fullImage)
+  }
+
+  @Test(arguments: CaptureDrawingTool.allCases) @MainActor
+  func onlyThePenCommitsAStationaryClick(tool: CaptureDrawingTool) throws {
+    let view = makeView()
+    view.imageSize = view.bounds.size
+    view.brush = CaptureBrush(tool: tool, ink: .yellow)
+    var edits: [CaptureStroke?] = []
+    view.endEdit = { edits.append($0) }
+    try view.mouseDown(with: event(.leftMouseDown, x: 200))
+    try view.mouseUp(with: event(.leftMouseUp, x: 200))
+    #expect(edits.count == 1)
+    #expect(edits.compactMap(\.self).count == (tool == .pen ? 1 : 0))
+  }
+
+  @Test @MainActor
+  func escapeCancelsTheUnfinishedStroke() throws {
+    let view = makeView()
+    view.imageSize = view.bounds.size
+    view.brush = CaptureBrush(tool: .pen, ink: .blue)
+    let window = makeWindow(view)
+    defer { window.contentView = nil }
+    var edits: [CaptureStroke?] = []
+    view.endEdit = { edits.append($0) }
+    try view.mouseDown(with: event(.leftMouseDown, x: 200))
+    try view.mouseDragged(with: event(.leftMouseDragged, x: 220))
+    try NSApplication.shared.sendEvent(escape(in: window))
+    try view.mouseUp(with: event(.leftMouseUp, x: 235))
+    #expect(edits == [nil])
+    try view.mouseDown(with: event(.leftMouseDown, x: 200))
+    try view.mouseUp(with: event(.leftMouseUp, x: 235))
+    #expect(edits.compactMap(\.self).count == 1)
+  }
+
   @Test(arguments: [CGFloat(200), 98]) @MainActor
   func escapeCancelsOnlyTheActiveCropGesture(startX: CGFloat) throws {
     let view = makeView()
     let window = makeWindow(view)
     defer {
-      view.stopMonitoringEscape()
+      view.cancelGesture()
       window.contentView = nil
     }
     let original = view.crop
@@ -126,7 +178,7 @@ struct CaptureCropTests {
     let window = makeWindow(view)
     let other = makeWindow(NSView())
     defer {
-      view.stopMonitoringEscape()
+      view.cancelGesture()
       window.contentView = nil
       other.contentView = nil
     }
@@ -176,8 +228,8 @@ struct CaptureCropTests {
   }
 
   @MainActor
-  private func makeView() -> CaptureCropOverlay.CropView {
-    let view = CaptureCropOverlay.CropView(frame: CGRect(x: 0, y: 0, width: 400, height: 400))
+  private func makeView() -> CaptureEditOverlay.EditView {
+    let view = CaptureEditOverlay.EditView(frame: CGRect(x: 0, y: 0, width: 400, height: 400))
     view.imageFrame = view.bounds
     view.crop = CGRect(x: 0.25, y: 0.25, width: 0.5, height: 0.5)
     return view

@@ -7,8 +7,7 @@ struct ImageCaptureView: View {
   let url: URL
   var exportFilename: String?
   var onDelete: (() -> Void)?
-  var allowsFileDrag = true
-  var crop = CaptureCropGeometry.fullImage
+  var review: CaptureReviewState?
   var makeTempDragFile: () -> URL?
 
   @Environment(\.captureImageCopied)
@@ -16,9 +15,16 @@ struct ImageCaptureView: View {
   @State private var loader = ImageLoader()
   @FocusState private var isFocused: Bool
 
+  private var image: Image? {
+    if let review {
+      return review.displayImage.map { Image(decorative: $0, scale: 1) }
+    }
+    return loader.image(url: url).map(Image.init(nsImage:))
+  }
+
   var body: some View {
-    if let nsImage = loader.image(url: url) {
-      Image(nsImage: nsImage)
+    if let image {
+      image
         .resizable()
         .scaledToFill()
         .clipped()
@@ -26,13 +32,17 @@ struct ImageCaptureView: View {
         .focusable()
         .focusEffectDisabled()
         .focused($isFocused)
-        .focusedValue(\.captureImage, croppedImage(nsImage))
         .onTapGesture { isFocused = true }
-        .onExitCommand { isFocused = false }
+        .onExitCommand(perform: review == nil ? { isFocused = false } : nil)
         .contextMenu {
           Button("Copy Image") {
+            if let review {
+              try? review.copyImage()
+              return
+            }
+            guard let nsImage = loader.image(url: url) else { return }
             NSPasteboard.general.clearContents()
-            if NSPasteboard.general.writeObjects([croppedImage(nsImage)]) {
+            if NSPasteboard.general.writeObjects([nsImage]) {
               imageCopied()
             }
           }
@@ -43,9 +53,9 @@ struct ImageCaptureView: View {
           }
         }
         .accessibilityLabel("Screenshot")
-        .modifier(CaptureFileDrag(isEnabled: allowsFileDrag, provider: dragItemProvider))
+        .modifier(CaptureFileDrag(isEnabled: review == nil, provider: dragItemProvider))
         .onAppear { markPerfMilestones() }
-        .onChange(of: crop) { if !allowsFileDrag { isFocused = true } }
+        .onChange(of: review?.edits) { if review != nil { isFocused = true } }
     } else {
       Color.black
     }
@@ -61,7 +71,7 @@ struct ImageCaptureView: View {
     guard panel.runModal() == .OK, let destination = panel.url else { return }
 
     do {
-      try fileStore.saveImage(at: url, crop: crop, to: destination)
+      try fileStore.saveImage(at: url, edits: review?.edits ?? MediaEdits(), to: destination)
       SaveLocation.setLastDirectoryURL(destination.deletingLastPathComponent(), for: .image)
     } catch {
       let alert = NSAlert()
@@ -70,16 +80,6 @@ struct ImageCaptureView: View {
       alert.informativeText = error.localizedDescription
       alert.runModal()
     }
-  }
-
-  private func croppedImage(_ original: NSImage) -> NSImage {
-    guard crop != CaptureCropGeometry.fullImage,
-          let image = original.cgImage(forProposedRect: nil, context: nil, hints: nil),
-          let cropped = image.cropping(to: CaptureCropExporter.pixelRect(crop, size: CGSize(width: image.width, height: image.height)))
-    else {
-      return original
-    }
-    return NSImage(cgImage: cropped, size: CGSize(width: cropped.width, height: cropped.height))
   }
 
   private func dragItemProvider() -> NSItemProvider {

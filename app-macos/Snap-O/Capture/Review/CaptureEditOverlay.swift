@@ -1,46 +1,57 @@
 import AppKit
 import SwiftUI
 
-struct CaptureCropOverlay: NSViewRepresentable {
+struct CaptureEditOverlay: NSViewRepresentable {
+  let review: CaptureReviewState
   let imageFrame: CGRect
-  @Binding var crop: CGRect
+  let brush: CaptureBrush?
   let isEnabled: Bool
-  var allowsFileDrag = true
-  let makeDragItem: (CGRect) -> NSDraggingItem?
+  let allowsFileDrag: Bool
 
-  func makeNSView(context: Context) -> CropView {
-    CropView()
+  func makeNSView(context: Context) -> EditView {
+    EditView()
   }
 
-  func updateNSView(_ view: CropView, context: Context) {
+  func updateNSView(_ view: EditView, context: Context) {
     view.imageFrame = imageFrame
-    view.crop = crop
+    view.imageSize = review.currentCapture?.media.size ?? .zero
+    view.crop = review.crop
+    view.brush = brush
+    view.backdrop = brush?.tool == .highlighter ? review.displayImage : nil
     view.isEnabled = isEnabled
     view.allowsFileDrag = allowsFileDrag
-    view.cropChanged = { crop = $0 }
-    view.makeDragItem = makeDragItem
+    view.beginEdit = review.beginEdit
+    view.cropChanged = review.setCrop
+    view.endEdit = review.endEdit
+    view.makeDragItem = { try? review.makeDragItem(frame: $0) }
     view.needsDisplay = true
     view.window?.invalidateCursorRects(for: view)
   }
 
-  static func dismantleNSView(_ view: CropView, coordinator: ()) {
-    view.stopMonitoringEscape()
+  static func dismantleNSView(_ view: EditView, coordinator: ()) {
+    view.cancelGesture()
   }
 
-  final class CropView: NSView, NSDraggingSource {
+  final class EditView: NSView, NSDraggingSource {
     private static let handleOutlineWidth: CGFloat = 4
     private static let cornerArmLength: CGFloat = 24
     private static let sideHalfLength: CGFloat = 12
 
     var imageFrame = CGRect.zero
+    var imageSize = CGSize.zero
+    var brush: CaptureBrush?
+    var backdrop: CGImage?
     var crop = CaptureCropGeometry.fullImage {
       didSet { updateHandleOpacity() }
     }
 
     var isEnabled = true
     var allowsFileDrag = true
+    var beginEdit: (() -> Void)?
     var cropChanged: ((CGRect) -> Void)?
+    var endEdit: ((CaptureStroke?) -> Void)?
     var makeDragItem: ((CGRect) -> NSDraggingItem?)?
+    private var strokeBuilder: CaptureStrokeBuilder?
     private var origin: CGPoint?
     private var initialCrop = CaptureCropGeometry.fullImage
     private var activeHandle: CaptureCropHandle?
@@ -117,6 +128,10 @@ struct CaptureCropOverlay: NSViewRepresentable {
     override func resetCursorRects() {
       super.resetCursorRects()
       guard isEnabled else { return }
+      if brush != nil {
+        addCursorRect(cropFrame.intersection(bounds), cursor: .crosshair)
+        return
+      }
       for handle in CaptureCropHandle.allCases {
         for rect in handleRects(handle) {
           addCursorRect(rect.intersection(bounds), cursor: handle.resizeCursor)
@@ -130,59 +145,81 @@ struct CaptureCropOverlay: NSViewRepresentable {
         return nil
       }
       let local = convert(point, from: superview)
-      guard imageFrame.contains(local) || handle(at: local) != nil else { return nil }
-      if NSApp.currentEvent?.modifierFlags.contains(.command) == true {
-        return cropFrame.contains(local) ? self : nil
+      if brush == nil, NSApp.currentEvent?.modifierFlags.contains(.command) != true, handle(at: local) != nil {
+        return self
       }
-      if handle(at: local) != nil { return self }
       return cropFrame.contains(local) ? self : nil
     }
 
+    private func imagePoint(_ point: CGPoint) -> CGPoint {
+      CGPoint(
+        x: (point.x - imageFrame.minX) / imageFrame.width * imageSize.width,
+        y: (point.y - imageFrame.minY) / imageFrame.height * imageSize.height
+      )
+    }
+
     override func mouseDown(with event: NSEvent) {
-      stopMonitoringEscape()
+      cancelGesture()
+      guard isEnabled, imageFrame.width > 0, imageFrame.height > 0 else { return }
       let point = convert(event.locationInWindow, from: nil)
-      let handle = handle(at: point)
+      let handle = brush == nil ? handle(at: point) : nil
       isExporting = event.modifierFlags.contains(.command)
-        || (crop == CaptureCropGeometry.fullImage && handle == nil)
-      guard !isExporting || cropFrame.contains(point) else {
-        origin = nil
-        return
+        || (brush == nil && crop == CaptureCropGeometry.fullImage && handle == nil)
+      guard cropFrame.contains(point) || (!isExporting && handle != nil) else { return }
+      if let brush, !isExporting {
+        guard imageSize.width > 0, imageSize.height > 0 else { return }
+        strokeBuilder = CaptureStrokeBuilder(
+          brush: brush, imageSize: imageSize, point: imagePoint(point), timestamp: event.timestamp
+        )
+        needsDisplay = true
       }
       origin = point
       initialCrop = crop
       activeHandle = handle
-      if !isExporting { monitorEscape() }
+      if !isExporting {
+        beginEdit?()
+        monitorEscape()
+      }
     }
 
     private func monitorEscape() {
-      guard window != nil else { return }
+      guard let window else { return }
+      NotificationCenter.default.addObserver(
+        self, selector: #selector(cancelGesture), name: NSWindow.didResignKeyNotification, object: window
+      )
       escapeMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-        guard let self, let window, event.window === window, event.keyCode == 53 else { return event }
-        // A crop gesture consumes Escape before the review can offer to discard the capture.
-        crop = initialCrop
-        cropChanged?(crop)
-        origin = nil
-        activeHandle = nil
-        needsDisplay = true
-        window.invalidateCursorRects(for: self)
-        stopMonitoringEscape()
+        guard let self, let window = self.window, event.window === window, event.keyCode == 53 else { return event }
+        cancelGesture()
         return nil
       }
     }
 
     override func viewDidMoveToWindow() {
       super.viewDidMoveToWindow()
-      if window == nil { stopMonitoringEscape() }
+      if window == nil { cancelGesture() }
     }
 
-    func stopMonitoringEscape() {
-      if let escapeMonitor { NSEvent.removeMonitor(escapeMonitor) }
-      escapeMonitor = nil
+    @objc
+    func cancelGesture() {
+      guard origin != nil else { return }
+      if !isExporting, crop != initialCrop {
+        crop = initialCrop
+        cropChanged?(crop)
+      }
+      strokeBuilder = nil
+      finishGesture()
     }
 
     override func mouseDragged(with event: NSEvent) {
       guard let origin, imageFrame.width > 0, imageFrame.height > 0 else { return }
       let point = convert(event.locationInWindow, from: nil)
+      if strokeBuilder != nil {
+        if let changed = strokeBuilder?.append(imagePoint(point), timestamp: event.timestamp) {
+          let scale = CGAffineTransform(scaleX: imageFrame.width / imageSize.width, y: imageFrame.height / imageSize.height)
+          setNeedsDisplay(changed.applying(scale).offsetBy(dx: imageFrame.minX, dy: imageFrame.minY))
+        }
+        return
+      }
       if isExporting {
         guard allowsFileDrag else { return }
         guard hypot(point.x - origin.x, point.y - origin.y) >= 3 else { return }
@@ -214,10 +251,23 @@ struct CaptureCropOverlay: NSViewRepresentable {
     }
 
     override func mouseUp(with event: NSEvent) {
-      stopMonitoringEscape()
+      if imageFrame.width > 0, imageFrame.height > 0 {
+        let point = convert(event.locationInWindow, from: nil)
+        strokeBuilder?.finish(at: imagePoint(point), timestamp: event.timestamp)
+      }
+      finishGesture()
+    }
+
+    private func finishGesture() {
+      NotificationCenter.default.removeObserver(self, name: NSWindow.didResignKeyNotification, object: nil)
+      if let escapeMonitor { NSEvent.removeMonitor(escapeMonitor) }
+      escapeMonitor = nil
+      if origin != nil, !isExporting { endEdit?(strokeBuilder?.visibleStroke) }
+      strokeBuilder = nil
       origin = nil
       activeHandle = nil
       isExporting = false
+      needsDisplay = true
       window?.invalidateCursorRects(for: self)
     }
 
@@ -235,13 +285,13 @@ struct CaptureCropOverlay: NSViewRepresentable {
 
     func draggingSession(_ session: NSDraggingSession, endedAt screenPoint: NSPoint, operation: NSDragOperation) {
       dragWindow.restore()
-      origin = nil
-      activeHandle = nil
-      isExporting = false
-      window?.invalidateCursorRects(for: self)
+      finishGesture()
     }
 
     override func draw(_ dirtyRect: NSRect) {
+      if let stroke = strokeBuilder?.visibleStroke, let context = NSGraphicsContext.current?.cgContext {
+        stroke.draw(in: context, frame: imageFrame, backdrop: backdrop)
+      }
       let shade = NSBezierPath(rect: imageFrame)
       shade.append(NSBezierPath(rect: cropFrame))
       shade.windingRule = .evenOdd
@@ -249,6 +299,7 @@ struct CaptureCropOverlay: NSViewRepresentable {
       let veil = isDark ? NSColor.black.withAlphaComponent(0.25) : NSColor.white.withAlphaComponent(0.75)
       veil.setFill()
       shade.fill()
+      guard brush == nil else { return }
       for handle in CaptureCropHandle.allCases {
         let point = handlePoint(handle)
         let position = handle.position

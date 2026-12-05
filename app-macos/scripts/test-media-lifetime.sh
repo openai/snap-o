@@ -29,6 +29,8 @@ swiftc_with_test_dependencies -swift-version 6 -parse-as-library -D SNAPO_STANDA
   Snap-O/Capture/Operations/RecordingOptions.swift Snap-O/Device/Device.swift Snap-O/Device/ADB/ADBConnection.swift Snap-O/Models/Device+Formatting.swift Snap-O/Models/Media.swift Snap-O/Capture/Export/VideoFileClient.swift Snap-O/Utilities/Logging.swift \
   Snap-O/Capture/CaptureMedia.swift Snap-O/Capture/Export/CaptureExportRequest.swift Snap-O/Capture/Operations/CaptureOperation.swift \
   Snap-O/Capture/Review/CaptureCropGeometry.swift Snap-O/Capture/Review/CaptureTrimRange.swift \
+  Snap-O/Capture/Review/CaptureStroke.swift Snap-O/Capture/Review/CaptureEditHistory.swift \
+  Snap-O/Capture/Review/CaptureHighlightShader.swift \
   Snap-O/Capture/Export/CaptureCropExporter.swift Snap-O/Capture/Review/CaptureReviewDragExport.swift \
   Snap-O/Capture/Review/CaptureReviewState.swift Snap-O/Capture/Review/CaptureReviewPlayback.swift \
   Snap-O/Capture/Review/CaptureTrimSession.swift \

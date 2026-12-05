@@ -57,7 +57,7 @@ struct CaptureExportSandboxTests {
         to: cropped
       )
       try checkCrop(cropped)
-      try CaptureCropExporter.saveImage(at: source, crop: crop, to: image)
+      try CaptureCropExporter.saveImage(at: source, edits: MediaEdits(crop: crop), to: image)
       try checkCrop(image)
     }
 
@@ -75,7 +75,7 @@ struct CaptureExportSandboxTests {
     try checkBytes(uncropped, expected: original)
     let croppedBytes = try Data(contentsOf: image)
     do {
-      try CaptureCropExporter.saveImage(at: missing, crop: crop, to: image)
+      try CaptureCropExporter.saveImage(at: missing, edits: MediaEdits(crop: crop), to: image)
       fatalError("Missing image must fail to export")
     } catch {}
     try checkBytes(image, expected: croppedBytes)

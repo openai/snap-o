@@ -2,6 +2,22 @@ import AppKit
 import Foundation
 import Observation
 
+enum CaptureReviewTool: String, CaseIterable {
+  case pointer, pen, highlighter
+
+  var title: String {
+    rawValue.capitalized
+  }
+
+  var shortcut: String {
+    switch self {
+    case .pointer: "v"
+    case .pen: "d"
+    case .highlighter: "h"
+    }
+  }
+}
+
 /// Owns edits, readers, and accepted exports for one capture.
 @Observable
 @MainActor
@@ -11,6 +27,10 @@ final class CaptureReviewState {
   let playback: CaptureReviewPlayback
   let dragExport: CaptureReviewDragExport
   private(set) var edits = MediaEdits()
+  private var editHistory = CaptureEditHistory()
+  private var gestureStartCrop: CGRect?
+  private(set) var tool = CaptureReviewTool.pointer
+  @ObservationIgnored private var sourceImage: (url: URL, image: CGImage)?
   private(set) var isClosing = false
   private(set) var isSaving = false
   private(set) var errorMessage: String?
@@ -37,6 +57,7 @@ final class CaptureReviewState {
     self.history = history
     self.dragExport = dragExport
     self.playback = playback
+    if operation.kind == .screenshot { CaptureHighlightShader.prepare() }
   }
 
   var allowsReplacement: Bool {
@@ -62,7 +83,85 @@ final class CaptureReviewState {
 
   func setCrop(_ crop: CGRect) {
     guard !isClosing, !isSaving, currentCapture != nil else { return }
+    if canEditImage, gestureStartCrop == nil {
+      editHistory.recordCrop(from: edits.crop, to: crop)
+    }
     edits.crop = crop
+  }
+
+  private var canEditImage: Bool {
+    currentCapture?.media.isImage == true && !isClosing && !isSaving
+  }
+
+  @discardableResult
+  func selectTool(_ tool: CaptureReviewTool) -> Bool {
+    guard canEditImage, gestureStartCrop == nil else { return false }
+    self.tool = tool
+    return true
+  }
+
+  var displayImage: CGImage? {
+    edits.annotatedImage ?? (try? originalImage())
+  }
+
+  private func originalImage() throws -> CGImage {
+    guard case .image(let url, _) = currentCapture?.media else {
+      throw CocoaError(.fileReadNoSuchFile)
+    }
+    if let sourceImage, sourceImage.url == url { return sourceImage.image }
+    let image = try CaptureCropExporter.image(at: url)
+    sourceImage = (url, image)
+    return image
+  }
+
+  func handleToolKey(_ key: String, shift: Bool) -> Bool {
+    let letter = key.lowercased()
+    if shift {
+      guard letter == CaptureReviewTool.pen.shortcut else { return false }
+      return selectTool(tool == .highlighter ? .pen : .highlighter)
+    }
+    guard let target = CaptureReviewTool.allCases.first(where: { $0.shortcut == letter }) else { return false }
+    return selectTool(target)
+  }
+
+  var undoName: String? {
+    canEditImage && gestureStartCrop == nil ? editHistory.undoName : nil
+  }
+
+  var redoName: String? {
+    canEditImage && gestureStartCrop == nil ? editHistory.redoName : nil
+  }
+
+  func beginEdit() {
+    guard canEditImage else { return }
+    gestureStartCrop = crop
+  }
+
+  func endEdit(stroke: CaptureStroke?) {
+    guard let previous = gestureStartCrop else { return }
+    gestureStartCrop = nil
+    editHistory.recordCrop(from: previous, to: crop)
+    if let stroke, canEditImage {
+      applyEdit { try editHistory.record(stroke, in: &edits, original: originalImage) }
+    }
+  }
+
+  func undo() {
+    guard undoName != nil else { return }
+    applyEdit { try editHistory.undo(&edits, original: originalImage) }
+  }
+
+  func redo() {
+    guard redoName != nil else { return }
+    applyEdit { try editHistory.redo(&edits, original: originalImage) }
+  }
+
+  private func applyEdit(_ change: () throws -> Void) {
+    do {
+      try change()
+    } catch {
+      errorMessage = error.localizedDescription
+    }
   }
 
   func setTrim(_ range: CaptureTrimRange?) {
@@ -84,7 +183,7 @@ final class CaptureReviewState {
     do {
       let request = try exportRequest()
       guard request.capture.media.isImage, let url = request.capture.media.url else { return }
-      let image = try CaptureCropExporter.image(at: url, crop: request.crop)
+      let image = try CaptureCropExporter.image(at: url, edits: request.edits)
       pasteboard.clearContents()
       if pasteboard.writeObjects([NSImage(cgImage: image, size: CGSize(width: image.width, height: image.height))]) {
         imageCopyID = UUID()

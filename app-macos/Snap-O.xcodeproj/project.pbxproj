@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		DBB800072F71000100C0FFEE /* Snap-O/DeviceManager/EmulatorEditDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBB800062F71000100C0FFEE /* Snap-O/DeviceManager/EmulatorEditDraft.swift */; };
+		DC3C4548841DEA962860ACCA /* Snap-O/Capture/Review/CaptureStroke.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA20DA76728EB605B4600261 /* Snap-O/Capture/Review/CaptureStroke.swift */; };
 		DBB800022F71000100C0FFEE /* Snap-O/Device/Emulators/EmulatorConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBB800012F71000100C0FFEE /* Snap-O/Device/Emulators/EmulatorConfiguration.swift */; };
 		DBB800032F71000100C0FFEE /* Snap-O/Device/Emulators/EmulatorConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBB800012F71000100C0FFEE /* Snap-O/Device/Emulators/EmulatorConfiguration.swift */; };
 		02288FF1C74A76762433FA67 /* Snap-O/UI/PlaybackVisibility.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9790185B1E1B29271ACBC6C /* Snap-O/UI/PlaybackVisibility.swift */; };
@@ -54,6 +55,7 @@
 		6AFBA5D31D473FF53F59DADE /* Snap-O/Device/ADB/ADBService.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD47FBB5AA939895CE9C2746 /* Snap-O/Device/ADB/ADBService.swift */; };
 		6E04F3182A00AE10FD9E2042 /* Snap-O/Device/ToolManifest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 816DEDE70B14000C717842DE /* Snap-O/Device/ToolManifest.swift */; };
 		77B6C9F8D7F06D00C4AC41FD /* Snap-O/Device/DeviceTracking.swift in Sources */ = {isa = PBXBuildFile; fileRef = 88826C850A7BE0C1C7486667 /* Snap-O/Device/DeviceTracking.swift */; };
+		78D56556644A14424AF9E5EB /* Snap-O/Capture/Review/CaptureEditHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA8AD16858119733873B162A /* Snap-O/Capture/Review/CaptureEditHistory.swift */; };
 		81F50208F1A6976F485A62AD /* Snap-O/Capture/Review/CaptureTrimRange.swift in Sources */ = {isa = PBXBuildFile; fileRef = 527618F1D015DF5E8C623892 /* Snap-O/Capture/Review/CaptureTrimRange.swift */; };
 		84802AA85572DF002E93903C /* Snap-O/Capture/CaptureMedia.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6DE3CF72B8D1C4AEBF7F8B6 /* Snap-O/Capture/CaptureMedia.swift */; };
 		84AD1DF9792B6F7A800B0011 /* Snap-O/Capture/Review/CaptureReviewLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F04456AA0EC8093764210E3 /* Snap-O/Capture/Review/CaptureReviewLayout.swift */; };
@@ -96,6 +98,7 @@
 		AFD368F1469D647D6FB1B5B9 /* Snap-O/App/AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CA8405D91B58F4CAF42432F /* Snap-O/App/AppSettings.swift */; };
 		B2D3F61116BB1393F2E0D49F /* Snap-O/LivePreview/Input/ClipboardSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6AD0B3A3526F29A76AFB408 /* Snap-O/LivePreview/Input/ClipboardSync.swift */; };
 		B64BBA28AA5AFF008971D2D9 /* Snap-OIntegrationTests/Tools/ToolTestFixtures.swift in Sources */ = {isa = PBXBuildFile; fileRef = C176BFA5943920E94C3A1BD5 /* Snap-OIntegrationTests/Tools/ToolTestFixtures.swift */; };
+		B6A5EF8216B248E6914421D6 /* Snap-O/Capture/Review/CaptureHighlightShader.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4F6B7B66130461F83179171 /* Snap-O/Capture/Review/CaptureHighlightShader.swift */; };
 		B70100032F70000100C0FFEE /* GRPCCore in Frameworks */ = {isa = PBXBuildFile; productRef = B70100022F70000100C0FFEE /* GRPCCore */; };
 		B70200032F70000100C0FFEE /* GRPCNIOTransportHTTP2TransportServices in Frameworks */ = {isa = PBXBuildFile; productRef = B70200022F70000100C0FFEE /* GRPCNIOTransportHTTP2TransportServices */; };
 		B70300032F70000100C0FFEE /* SwiftProtobuf in Frameworks */ = {isa = PBXBuildFile; productRef = B70300022F70000100C0FFEE /* SwiftProtobuf */; };
@@ -237,6 +240,7 @@
 		9FC18FC6751A3F31EBDAF3BF /* Snap-O/Tools/ToolWebPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Snap-O/Tools/ToolWebPolicy.swift"; sourceTree = SOURCE_ROOT; };
 		A471E136E99C01AC20B9E101 /* Snap-O/Device/ADB/ADBShellV2Stream.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Snap-O/Device/ADB/ADBShellV2Stream.swift"; sourceTree = SOURCE_ROOT; };
 		A48100000000000000000001 /* Snap-O/LivePreview/Input/LivePreviewKeyPress.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Snap-O/LivePreview/Input/LivePreviewKeyPress.swift"; sourceTree = SOURCE_ROOT; };
+		A4F6B7B66130461F83179171 /* Snap-O/Capture/Review/CaptureHighlightShader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Snap-O/Capture/Review/CaptureHighlightShader.swift"; sourceTree = SOURCE_ROOT; };
 		A60000022F70000100C0FFEE /* Snap-O/Device/AndroidHostServiceProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Snap-O/Device/AndroidHostServiceProtocol.swift"; sourceTree = SOURCE_ROOT; };
 		A60000042F70000100C0FFEE /* AndroidHostService.xpc */ = {isa = PBXFileReference; explicitFileType = "wrapper.xpc-service"; includeInIndex = 0; path = AndroidHostService.xpc; sourceTree = BUILT_PRODUCTS_DIR; };
 		A81F7B7ABDE337D71DF2A072 /* Snap-O/Capture/Export/CaptureMediaExport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Snap-O/Capture/Export/CaptureMediaExport.swift"; sourceTree = SOURCE_ROOT; };
@@ -263,6 +267,7 @@
 		B6AD0B3A3526F29A76AFB408 /* Snap-O/LivePreview/Input/ClipboardSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Snap-O/LivePreview/Input/ClipboardSync.swift"; sourceTree = SOURCE_ROOT; };
 		B6AEFC74FA89674DA6CCF8C8 /* Snap-O/Capture/Operations/ADBRecordingFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Snap-O/Capture/Operations/ADBRecordingFile.swift"; sourceTree = SOURCE_ROOT; };
 		B9121A000000000000000002 /* Snap-O/Tools/ToolConnectionHealth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Snap-O/Tools/ToolConnectionHealth.swift"; sourceTree = SOURCE_ROOT; };
+		BA8AD16858119733873B162A /* Snap-O/Capture/Review/CaptureEditHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Snap-O/Capture/Review/CaptureEditHistory.swift"; sourceTree = SOURCE_ROOT; };
 		BFDE3E6B52F9D994F7FA2712 /* Snap-O/Device/Clipboard/ClipboardTransport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Snap-O/Device/Clipboard/ClipboardTransport.swift"; sourceTree = SOURCE_ROOT; };
 		C039F6179E36ECD4EB3C2DBD /* Snap-O/App/SnapOCommandCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Snap-O/App/SnapOCommandCoordinator.swift"; sourceTree = SOURCE_ROOT; };
 		C0555CA98BA104247716D0E2 /* Snap-O/Capture/Operations/CaptureCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Snap-O/Capture/Operations/CaptureCoordinator.swift"; sourceTree = SOURCE_ROOT; };
@@ -293,6 +298,7 @@
 		F17C61C647BF6CA077AB68A4 /* Snap-O/LivePreview/PreviewVideo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Snap-O/LivePreview/PreviewVideo.swift"; sourceTree = SOURCE_ROOT; };
 		F576FC0B32EC48B6C4EED725 /* Snap-O/Tools/ToolModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Snap-O/Tools/ToolModels.swift"; sourceTree = SOURCE_ROOT; };
 		F73EF67F4086318A6E64C812 /* AndroidHostService/EmulatorCommand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AndroidHostService/EmulatorCommand.swift; sourceTree = SOURCE_ROOT; };
+		FA20DA76728EB605B4600261 /* Snap-O/Capture/Review/CaptureStroke.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Snap-O/Capture/Review/CaptureStroke.swift"; sourceTree = SOURCE_ROOT; };
 		FB28313D7E375AD998C891C2 /* Snap-O/Device/DeviceDiscovery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Snap-O/Device/DeviceDiscovery.swift"; sourceTree = SOURCE_ROOT; };
 		FE2353E286207136EAC220A1 /* Snap-O/LivePreview/Rendering/LivePreviewFrameExporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Snap-O/LivePreview/Rendering/LivePreviewFrameExporter.swift"; sourceTree = SOURCE_ROOT; };
 		FEF47D30E8DBEDD7C7B9766E /* Snap-O/Device/AndroidHostServiceProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Snap-O/Device/AndroidHostServiceProtocol.swift"; sourceTree = SOURCE_ROOT; };
@@ -545,6 +551,9 @@
 				DCE35FD1900558E4CEE5037C /* Snap-O/History/CaptureHistoryEntry.swift */,
 				006BBE20874F0E47B3195714 /* Snap-O/History/CaptureHistoryGridSelection.swift */,
 				64DC1C35A1FE46F2FE3156DB /* Snap-O/Capture/Review/CaptureCropGeometry.swift */,
+				FA20DA76728EB605B4600261 /* Snap-O/Capture/Review/CaptureStroke.swift */,
+				A4F6B7B66130461F83179171 /* Snap-O/Capture/Review/CaptureHighlightShader.swift */,
+				BA8AD16858119733873B162A /* Snap-O/Capture/Review/CaptureEditHistory.swift */,
 				527618F1D015DF5E8C623892 /* Snap-O/Capture/Review/CaptureTrimRange.swift */,
 				DFC4AA34FEC10AFD17BD8CB8 /* Snap-O/Capture/Review/CaptureTrimSession.swift */,
 				2F04456AA0EC8093764210E3 /* Snap-O/Capture/Review/CaptureReviewLayout.swift */,
@@ -915,6 +924,9 @@
 				956EB3AC3F8FE66C2E1283CA /* Snap-O/History/CaptureHistoryEntry.swift in Sources */,
 				3ED86BE7D02579639837AA7C /* Snap-O/History/CaptureHistoryGridSelection.swift in Sources */,
 				43B973498581E042518D5316 /* Snap-O/Capture/Review/CaptureCropGeometry.swift in Sources */,
+				DC3C4548841DEA962860ACCA /* Snap-O/Capture/Review/CaptureStroke.swift in Sources */,
+				B6A5EF8216B248E6914421D6 /* Snap-O/Capture/Review/CaptureHighlightShader.swift in Sources */,
+				78D56556644A14424AF9E5EB /* Snap-O/Capture/Review/CaptureEditHistory.swift in Sources */,
 				81F50208F1A6976F485A62AD /* Snap-O/Capture/Review/CaptureTrimRange.swift in Sources */,
 				8DB745E39518033F5B7248DE /* Snap-O/Capture/Review/CaptureTrimSession.swift in Sources */,
 				84AD1DF9792B6F7A800B0011 /* Snap-O/Capture/Review/CaptureReviewLayout.swift in Sources */,
