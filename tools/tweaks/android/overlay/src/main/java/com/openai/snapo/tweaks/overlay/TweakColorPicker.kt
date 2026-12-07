@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
@@ -354,7 +353,6 @@ private fun ColorChannelRow(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ColorGradientSlider(
     label: String,
@@ -375,10 +373,9 @@ private fun ColorGradientSlider(
     )
 
     Slider(
-        value = value.coerceIn(valueRange),
+        state = rememberTweakSliderState(value, valueRange),
         onValueChange = onValueChange,
         modifier = modifier.semantics { contentDescription = "$label color channel" },
-        valueRange = valueRange,
         colors = sliderColors,
         interactionSource = interactionSource,
         thumb = {

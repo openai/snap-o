@@ -14,7 +14,7 @@ dependencies {
     implementation(libs.androidx.annotation)
 }
 
-val verifyNoComposeDependencies by tasks.registering {
+val verifyNoComposeDependencies = tasks.register("verifyNoComposeDependencies") {
     group = "verification"
     description = "Checks that the View bindings have no Compose dependencies."
     doLast {

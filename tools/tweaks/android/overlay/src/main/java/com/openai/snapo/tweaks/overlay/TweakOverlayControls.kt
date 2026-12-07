@@ -33,11 +33,11 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
@@ -774,7 +774,17 @@ internal fun isValidFloatingEditorValue(
         .compareTo(BigDecimal.ZERO) == 0
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun rememberTweakSliderState(
+    value: Float,
+    valueRange: ClosedFloatingPointRange<Float>,
+    steps: Int = 0,
+): SliderState {
+    val state = remember(steps, valueRange) { SliderState(value, steps, valueRange) }
+    state.value = value
+    return state
+}
+
 @Composable
 private fun TweakCompactSlider(
     value: Float,
@@ -791,14 +801,12 @@ private fun TweakCompactSlider(
     val fineStep = fineSliderScrubStep(valueRange, stepSize, trackWidthPx / density)
 
     Slider(
-        value = value,
+        state = rememberTweakSliderState(value, valueRange, steps),
         onValueChange = onValueChange,
         modifier = modifier
             .fillMaxWidth()
             .height(TweakOverlayLayout.fieldRowHeight)
             .padding(horizontal = ControlHorizontalPadding),
-        valueRange = valueRange,
-        steps = steps,
         interactionSource = interactionSource,
         thumb = {
             // Material reserves half the thumb width at each end for the rounded caps.

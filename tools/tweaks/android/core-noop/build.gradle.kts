@@ -16,7 +16,7 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
 }
 
-val verifyNoComposeDependencies by tasks.registering {
+val verifyNoComposeDependencies = tasks.register("verifyNoComposeDependencies") {
     group = "verification"
     description = "Checks that the core has no Compose dependencies."
     doLast {

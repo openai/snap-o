@@ -13,7 +13,9 @@ class AndroidLibraryConventionPlugin : Plugin<Project> {
 
         val extension = target.extensions.getByType<LibraryExtension>()
         extension.apply {
-            compileSdk = 36
+            compileSdk {
+                version = release(37) { minorApiLevel = 2 }
+            }
 
             defaultConfig {
                 minSdk = 24
