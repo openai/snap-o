@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		E3D762AAAACC44069D8BDA67 /* Snap-O/Capture/CaptureDeviceSelection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0FF50828F319449F8F472BCB /* Snap-O/Capture/CaptureDeviceSelection.swift */; };
 		DBB800072F71000100C0FFEE /* Snap-O/DeviceManager/EmulatorEditDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBB800062F71000100C0FFEE /* Snap-O/DeviceManager/EmulatorEditDraft.swift */; };
 		DC3C4548841DEA962860ACCA /* Snap-O/Capture/Review/CaptureStroke.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA20DA76728EB605B4600261 /* Snap-O/Capture/Review/CaptureStroke.swift */; };
 		DBB800022F71000100C0FFEE /* Snap-O/Device/Emulators/EmulatorConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBB800012F71000100C0FFEE /* Snap-O/Device/Emulators/EmulatorConfiguration.swift */; };
@@ -176,6 +177,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		0FF50828F319449F8F472BCB /* Snap-O/Capture/CaptureDeviceSelection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Snap-O/Capture/CaptureDeviceSelection.swift"; sourceTree = SOURCE_ROOT; };
 		DBB800062F71000100C0FFEE /* Snap-O/DeviceManager/EmulatorEditDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Snap-O/DeviceManager/EmulatorEditDraft.swift"; sourceTree = SOURCE_ROOT; };
 		DBB800012F71000100C0FFEE /* Snap-O/Device/Emulators/EmulatorConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Snap-O/Device/Emulators/EmulatorConfiguration.swift"; sourceTree = SOURCE_ROOT; };
 		006BBE20874F0E47B3195714 /* Snap-O/History/CaptureHistoryGridSelection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Snap-O/History/CaptureHistoryGridSelection.swift"; sourceTree = SOURCE_ROOT; };
@@ -558,6 +560,7 @@
 				DFC4AA34FEC10AFD17BD8CB8 /* Snap-O/Capture/Review/CaptureTrimSession.swift */,
 				2F04456AA0EC8093764210E3 /* Snap-O/Capture/Review/CaptureReviewLayout.swift */,
 				97CCE671C650700B969755CD /* Snap-O/Capture/Review/CaptureReviewEscapeAction.swift */,
+				0FF50828F319449F8F472BCB /* Snap-O/Capture/CaptureDeviceSelection.swift */,
 				A9790185B1E1B29271ACBC6C /* Snap-O/UI/PlaybackVisibility.swift */,
 				03507255994DAC409A14B8C0 /* Snap-O/Workspace/WorkspaceLayoutController.swift */,
 				C26A097635B342C6AE8C1661 /* Snap-O/Workspace/WorkspaceLayoutChange.swift */,
@@ -931,6 +934,7 @@
 				8DB745E39518033F5B7248DE /* Snap-O/Capture/Review/CaptureTrimSession.swift in Sources */,
 				84AD1DF9792B6F7A800B0011 /* Snap-O/Capture/Review/CaptureReviewLayout.swift in Sources */,
 				152C433C1DF2DACEDD9D2D7B /* Snap-O/Capture/Review/CaptureReviewEscapeAction.swift in Sources */,
+				E3D762AAAACC44069D8BDA67 /* Snap-O/Capture/CaptureDeviceSelection.swift in Sources */,
 				02288FF1C74A76762433FA67 /* Snap-O/UI/PlaybackVisibility.swift in Sources */,
 				598CC459B716F4A3BE0F9142 /* Snap-O/Workspace/WorkspaceLayoutController.swift in Sources */,
 				C26A097635B342C6AE8C1660 /* Snap-O/Workspace/WorkspaceLayoutChange.swift in Sources */,

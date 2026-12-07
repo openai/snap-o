@@ -71,8 +71,23 @@ final class CaptureReviewState {
     !isSaving && pendingDiscard == nil
   }
 
-  func reportDisconnectedDevice(_ device: Device) {
-    errorMessage = "“\(device.displayTitle)” disconnected. Choose a device from the picker."
+  func deferSwitch(_ action: DiscardAction) -> Bool {
+    guard !operation.isComplete || currentCapture != nil else { return false }
+    pendingDiscard = action
+    return true
+  }
+
+  func confirmDiscard(_ action: DiscardAction, devices: [Device]) -> Bool {
+    guard pendingDiscard == action else { return false }
+    pendingDiscard = nil
+    guard !isClosing, !isSaving else { return false }
+    if case .selectDevice(let device) = action {
+      guard let target = device.connection, target.isValid, devices.contains(where: { $0.connection == target }) else {
+        errorMessage = "“\(device.displayTitle)” disconnected. Choose a device from the picker."
+        return false
+      }
+    }
+    return true
   }
 
   var currentCapture: CaptureMedia? {

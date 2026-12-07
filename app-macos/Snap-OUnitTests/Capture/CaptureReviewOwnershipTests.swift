@@ -8,6 +8,84 @@ import Testing
 @Suite(.dependency(\.continuousClock, TestClock()))
 struct CaptureReviewOwnershipTests {
   @Test
+  func deviceShortcutsDuringReviewUseTheCapturedDevice() {
+    let first = connectedDevice("A")
+    let second = connectedDevice("B")
+    let captured = connectedDevice("C")
+    let devices = [first, second, captured]
+    let selection = CaptureDeviceSelection(capturedDevice: captured, previewID: first.id)
+    #expect(selection.next(in: devices) == first)
+    #expect(selection.previous(in: devices) == second)
+    #expect(!selection.hasAlternative(in: [captured]))
+
+    #expect(selection.hasAlternative(in: [first]))
+    #expect(selection.next(in: [first, second]) == first)
+    #expect(selection.previous(in: [first, second]) == second)
+  }
+
+  @Test(arguments: [false, true])
+  func disconnectedDestinationKeepsReviewAfterConfirmation(reconnected: Bool) async throws {
+    let fixture = Fixture()
+    defer { fixture.cleanup() }
+    fixture.operation.state = try .ready(fixture.image(0))
+    fixture.operation.isComplete = true
+    let review = fixture.review()
+    let capture = try review.exportRequest()
+    let destination = connectedDevice("B")
+    let action = CaptureReviewState.DiscardAction.selectDevice(destination)
+    try #require(review.deferSwitch(action))
+
+    let devices = reconnected ? [connectedDevice(destination.id)] : []
+    #expect(!review.confirmDiscard(action, devices: devices))
+    #expect(review.pendingDiscard == nil && review.errorMessage != nil)
+    #expect(!review.isClosing)
+    #expect(try review.exportRequest() == capture)
+    await review.close()
+  }
+
+  @Test(arguments: [CaptureKind.screenshot, .recording])
+  func cancellingDeviceSwitchPreservesEdits(kind: CaptureKind) async throws {
+    let fixture = Fixture()
+    defer { fixture.cleanup() }
+    fixture.operation.kind = kind
+    fixture.operation.isComplete = true
+    let review = fixture.review()
+    switch kind {
+    case .screenshot:
+      fixture.operation.state = try .ready(fixture.image(0))
+      review.selectTool(.pen)
+      review.beginEdit()
+      review.endEdit(stroke: stroke(.pen))
+      try #require(review.edits.annotatedImage != nil)
+    case .recording:
+      let url = fixture.root.appendingPathComponent("capture.mp4")
+      let metadata = MediaCommon(capturedAt: .distantPast, display: DisplayInfo(size: Fixture.size, densityScale: 1))
+      fixture.operation.state = .ready(CaptureMedia(device: fixture.operation.device, media: .video(url: url, data: metadata)))
+      let trim = CaptureTrimRange(start: 1, end: 2)
+      review.setTrim(trim)
+      try #require(review.trim == trim)
+    }
+    review.setCrop(CGRect(x: 0, y: 0, width: 0.5, height: 1))
+    let edited = try review.exportRequest()
+    let destination = connectedDevice("B")
+    let action = CaptureReviewState.DiscardAction.selectDevice(destination)
+    try #require(review.deferSwitch(action))
+    #expect(review.pendingDiscard == action)
+
+    review.pendingDiscard = nil
+    #expect(!review.confirmDiscard(action, devices: [destination]))
+    #expect(try review.exportRequest() == edited)
+    if kind == .screenshot {
+      #expect(review.tool == .pen)
+      review.undo()
+      #expect(review.edits.annotatedImage === edited.edits.annotatedImage)
+      review.undo()
+      #expect(review.edits.annotatedImage == nil)
+    }
+    await review.close()
+  }
+
+  @Test
   func pendingCaptureKeepsItsIdentity() async throws {
     let fixture = Fixture()
     defer { fixture.cleanup() }
@@ -303,6 +381,13 @@ struct CaptureReviewOwnershipTests {
     #expect(review.crop == rect)
   }
 
+  private func connectedDevice(_ id: String) -> Device {
+    Device(
+      id: id, model: id, androidVersion: "16", vendorModel: nil, manufacturer: nil, avdName: nil,
+      connection: DeviceTarget(serial: id, transportID: "1")
+    )
+  }
+
   private func stroke(_ tool: CaptureDrawingTool) -> CaptureStroke {
     var builder = CaptureStrokeBuilder(
       brush: CaptureBrush(tool: tool, ink: .red), imageSize: Fixture.size,
@@ -368,7 +453,7 @@ struct CaptureReviewOwnershipTests {
   @MainActor
   fileprivate final class Operation: CaptureOperation {
     let id = UUID()
-    let kind = CaptureKind.screenshot
+    var kind = CaptureKind.screenshot
     let device: Device
     var state: CaptureState = .pending
     var isComplete = false

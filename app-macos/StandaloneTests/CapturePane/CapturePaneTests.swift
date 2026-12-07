@@ -136,44 +136,19 @@ struct CapturePaneTests {
   }
 
   @Test(arguments: [CaptureKind.screenshot, .recording])
-  func switchingDevicesFromReviewRequiresConfirmation(kind: CaptureKind) async throws {
+  func reviewAttachesTheSelectedPreviewOnlyAfterConfirmation(kind: CaptureKind) async throws {
     let fixture = Fixture()
     let pane = fixture.pane()
     await fixture.start(pane)
-    let device = try #require(pane.currentPreview?.device)
-    let size = CGSize(width: 16, height: 16)
-    let metadata = MediaCommon(capturedAt: .distantPast, display: DisplayInfo(size: size, densityScale: 1))
     switch kind {
     case .screenshot:
       pane.takeScreenshot()
-      let screenshot = try #require(fixture.screenshots.value.first)
-      let url = fixture.store.makePreviewDestination(deviceID: device.id, capturedAt: metadata.capturedAt, kind: .image)
-      let whitePNG = try #require(Data(
-        base64Encoded: "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAAAAAA6mKC9AAAAD0lEQVR4nGP4jwYYRrYAAID5/wEokJxdAAAAAElFTkSuQmCC"
-      ))
-      try whitePNG.write(to: url)
-      screenshot.state = .ready(CaptureMedia(device: device, media: .image(url: url, data: metadata)))
-      screenshot.isComplete = true
-      let review = try #require(pane.review)
-      let mark = CaptureStrokeBuilder(brush: CaptureBrush(tool: .pen, ink: .red), imageSize: size, point: CGPoint(x: 4, y: 8), timestamp: 0)
-      review.selectTool(.pen)
-      review.beginEdit()
-      review.endEdit(stroke: mark.stroke)
-      try #require(review.edits.annotatedImage != nil)
     case .recording:
       pane.startRecording()
-      let recording = try #require(pane.recording)
       pane.stopRecording()
-      let url = fixture.root.appendingPathComponent("capture.mp4")
-      recording.state = .ready(CaptureMedia(device: device, media: .video(url: url, data: metadata)))
-      recording.isComplete = true
-      pane.review?.setTrim(CaptureTrimRange(start: 1, end: 2))
     }
     let review = try #require(pane.review)
-    review.setCrop(CGRect(x: 0, y: 0, width: 0.5, height: 1))
-    let edited = try review.exportRequest()
     #expect(pane.previews.map(\.device.id) == ["A", "B"])
-    #expect(pane.hasAlternativeMedia())
     _ = try await pane.livePreviewScreenshot(for: "A")
     _ = try await pane.livePreviewScreenshot(for: "B")
     pane.selectDevice(id: "A")
@@ -181,7 +156,6 @@ struct CapturePaneTests {
 
     pane.selectDevice(id: "B")
     let destination = try #require(review.pendingDiscard)
-    #expect(pane.review === review && !review.isClosing)
     #expect(pane.selectedDeviceID == "A" && pane.currentPreview == nil)
     #expect(fixture.previews.attachments.map(\.target.serial) == ["A"])
     #expect(AppSettings.shared.lastViewedDeviceID == nil)
@@ -189,65 +163,24 @@ struct CapturePaneTests {
     review.pendingDiscard = nil
     pane.confirmDiscard(destination, from: review)
     #expect(pane.review === review && pane.selectedDeviceID == "A")
-    #expect(try review.exportRequest() == edited)
-    if kind == .screenshot {
-      #expect(review.tool == .pen)
-      review.undo()
-      #expect(review.edits.annotatedImage === edited.edits.annotatedImage)
-      review.undo()
-      #expect(review.edits.annotatedImage == nil)
-    }
+
+    pane.selectPreviousMedia()
+    #expect(review.pendingDiscard == destination)
+    let devices = try #require(fixture.devices.inventory.connected)
+    fixture.devices.inventory.connected = [devices[0]]
+    pane.confirmDiscard(destination, from: review)
+    #expect(pane.review === review && !review.isClosing)
     #expect(AppSettings.shared.lastViewedDeviceID == nil)
 
-    pane.selectDevice(id: "B")
+    review.clearError()
+    fixture.devices.inventory.connected = [devices[1]]
+    #expect(pane.hasAlternativeMedia())
+    pane.selectNextMedia()
     try pane.confirmDiscard(#require(review.pendingDiscard), from: review)
     #expect(pane.review == nil && review.isClosing)
     #expect(pane.currentPreview?.device.id == "B")
     #expect(AppSettings.shared.lastViewedDeviceID == "B")
     #expect(fixture.previews.attachments.map(\.target.serial) == ["A", "B"])
-    await pane.close()
-    await fixture.close()
-  }
-
-  @Test
-  func deviceShortcutsDuringReviewUseTheCapturedDevice() async throws {
-    let fixture = Fixture(deviceIDs: ["A", "B", "C"])
-    let pane = fixture.pane()
-    await fixture.start(pane)
-    pane.selectDevice(id: "C")
-    pane.takeScreenshot()
-    let review = try #require(pane.review)
-    let devices = try #require(fixture.devices.inventory.connected)
-    pane.selectNextMedia()
-    #expect(review.pendingDiscard == .selectDevice(devices[0]))
-    review.pendingDiscard = nil
-    pane.selectPreviousMedia()
-    #expect(review.pendingDiscard == .selectDevice(devices[1]))
-    review.pendingDiscard = nil
-
-    fixture.devices.inventory.connected = [devices[0]]
-    #expect(pane.hasAlternativeMedia())
-    pane.selectNextMedia()
-    try pane.confirmDiscard(#require(review.pendingDiscard), from: review)
-    #expect(pane.currentPreview?.device.id == "A")
-    await pane.close()
-    await fixture.close()
-  }
-
-  @Test
-  func disconnectedDestinationKeepsReviewAfterConfirmation() async throws {
-    let fixture = Fixture()
-    let pane = fixture.pane()
-    await fixture.start(pane)
-    pane.takeScreenshot()
-    let review = try #require(pane.review)
-    pane.selectDevice(id: "B")
-    let destination = try #require(review.pendingDiscard)
-    fixture.devices.inventory.connected?.removeAll { $0.id == "B" }
-    pane.confirmDiscard(destination, from: review)
-    #expect(pane.review === review && !review.isClosing)
-    #expect(review.pendingDiscard == nil && review.errorMessage != nil)
-    #expect(AppSettings.shared.lastViewedDeviceID == nil)
     await pane.close()
     await fixture.close()
   }
