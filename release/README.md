@@ -72,6 +72,14 @@ python3 -m unittest discover -s release/tests -p 'test_*.py' -v
 
 For changes to the authoring packages, also follow [authoring package preparation](authoring.md). This validates the Gradle plugin with its bundled host SDK, and independent Example tool without uploading packages.
 
+### Test Android library consumers
+
+Android CI stages the release AARs once. Six independent apps use those files on two stacks. The baseline uses Gradle 9.1.0, AGP 9.0.0, Kotlin 2.2.10, and SDK 36. The current stack uses the demo apps’ tools and dependency versions. Both build debug and minified release APKs. JVM tests exercise the network adapters, JSON serialization, overlay controls, and no-op behavior.
+
+Install JDK 17, Android SDK platforms 36 and 37.2, and Gradle 9.1.0. Run `python3 release/consumers/check.py` from the root. Use `--baseline-gradle /path/to/gradle` to set the path to Gradle 9.1.0.
+
+The job summary shows which versions change when an app adds Snap-O. It also compares each compile and runtime classpath with the release in [reference.json](consumers/reference.json). If the results differ, review `release/consumers/build/reference.json`. To accept the changes, copy that file to `release/consumers/reference.json`. Explain which apps need newer dependencies and why. Once the release reaches Maven Central, update the reference version and clear the recorded changes.
+
 ## Update the version and tag
 
 Use a clean checkout based on current `main`. Update `VERSION` and `.codex-plugin/plugin.json` together:

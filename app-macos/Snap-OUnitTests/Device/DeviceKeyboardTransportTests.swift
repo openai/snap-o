@@ -23,7 +23,7 @@ struct DeviceKeyboardTransportTests {
   }
 
   @Test
-  func rejectsOldHelperBeforeSendingInput() async throws {
+  func rejectsOldHelperBeforeSendingInput() async {
     let connection = ScriptedADBConnection(reads: [.data(TestDeviceHelper.identity + Data([0, 0, 0, 1]))])
     let client = ADBClient(discoveryTimeout: .seconds(1)) { connection }
     await #expect(throws: ADBError.self) {

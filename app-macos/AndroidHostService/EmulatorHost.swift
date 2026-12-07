@@ -211,7 +211,7 @@ final class EmulatorHost {
     for name in names.split(whereSeparator: \.isNewline).map(String.init) {
       guard !name.isEmpty,
             name.unicodeScalars
-            .allSatisfy({ CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.-").contains($0) })
+              .allSatisfy({ CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.-").contains($0) })
       else { continue }
       let ini = properties(at: avdHome.appendingPathComponent(name + ".ini"))
       let path = ini["path"].map { URL(fileURLWithPath: $0) }

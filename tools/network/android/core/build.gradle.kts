@@ -28,11 +28,11 @@ snapoTool {
 
 dependencies {
     implementation(project(":tool-core"))
-    api(libs.kotlinx.coroutines.core)
-    api(libs.serialization.core)
+    api(published.kotlinx.coroutines.core)
+    api(published.serialization.core)
 
-    implementation(libs.androidx.core.ktx)
-    implementation(libs.serialization.json)
+    implementation(published.androidx.core.ktx)
+    implementation(published.serialization.json)
     testImplementation(libs.junit4)
 }
 

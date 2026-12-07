@@ -1,4 +1,4 @@
-import type { JSX } from "preact";
+import type { JSX, TargetedKeyboardEvent, TargetedMouseEvent } from "preact";
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { NetworkClient } from "../../../network/client";
 import { recordId, type ToolRecord } from "../../../network/cdp";
@@ -112,7 +112,7 @@ export function RecordList({
     setMenu(null);
     listRef.current?.focus({ preventScroll: true });
   };
-  const handleKeyDown = (event: JSX.TargetedKeyboardEvent<HTMLDivElement>) => {
+  const handleKeyDown = (event: TargetedKeyboardEvent<HTMLDivElement>) => {
     if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
     if (event.key === "ContextMenu" || (event.key === "F10" && event.shiftKey)) {
       if (openActiveContextMenu()) {
@@ -155,7 +155,7 @@ export function RecordList({
     updateScrollState();
   };
   const handleContextMenu = useCallback(
-    (record: ToolRecord, event: JSX.TargetedMouseEvent<HTMLButtonElement>) => {
+    (record: ToolRecord, event: TargetedMouseEvent<HTMLButtonElement>) => {
       event.preventDefault();
       event.stopPropagation();
       openContextMenu(record, event.clientX, event.clientY, false);
@@ -242,7 +242,7 @@ function RecordRow({
   record: ToolRecord;
   selected: boolean;
   onSelect(id: string): void;
-  onContextMenu(record: ToolRecord, event: JSX.TargetedMouseEvent<HTMLButtonElement>): void;
+  onContextMenu(record: ToolRecord, event: TargetedMouseEvent<HTMLButtonElement>): void;
 }): JSX.Element {
   return useMemo(() => {
     const path = splitUrl(record.url);

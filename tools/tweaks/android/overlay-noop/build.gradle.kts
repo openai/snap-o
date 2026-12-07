@@ -16,6 +16,6 @@ android {
 }
 
 dependencies {
-    api(libs.androidx.compose.runtime)
-    api(libs.androidx.compose.ui)
+    api(published.androidx.compose.runtime)
+    api(published.androidx.compose.ui)
 }

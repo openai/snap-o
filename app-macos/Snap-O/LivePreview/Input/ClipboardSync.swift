@@ -110,8 +110,7 @@ final class ClipboardSync {
   }
 
   func receive(_ text: String) {
-    guard isActive, maySynchronize() else { return }
-    guard state.shouldReceive(text, hostChangeCount: pasteboard.changeCount) else { return }
+    guard isActive, maySynchronize(), state.shouldReceive(text, hostChangeCount: pasteboard.changeCount) else { return }
     pasteboard.replaceText(text)
     state.received(text, changeCount: pasteboard.changeCount)
   }

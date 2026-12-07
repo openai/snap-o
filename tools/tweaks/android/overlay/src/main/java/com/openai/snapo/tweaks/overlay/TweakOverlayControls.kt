@@ -33,7 +33,6 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -52,7 +51,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
@@ -230,7 +231,7 @@ private fun TweakNumericControl(
             horizontalArrangement = Arrangement.spacedBy(InlineFieldSpacing),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            slider(Modifier.weight(1f).semantics { contentDescription = tweak.name })
+            slider(Modifier.weight(1f))
             editor(
                 Modifier
                     .width(editorWidth)
@@ -624,6 +625,7 @@ private fun TweakIntegerSlider(
     val value = tweak.value.value as SnapOTweakValue.Integer
 
     TweakCompactSlider(
+        label = tweak.name,
         value = value.value.toFloat().coerceIn(min.toFloat(), snapper.effectiveMaximum.toFloat()),
         onValueChange = { updated ->
             SnapOTweaks.update(tweak.name, value.copy(value = snapper.snap(updated)))
@@ -651,6 +653,7 @@ private fun TweakFloatingSlider(
     val value = tweak.value.value as SnapOTweakValue.Floating
 
     TweakCompactSlider(
+        label = tweak.name,
         value = value.value.coerceIn(min, snapper.effectiveMaximum),
         onValueChange = { updated ->
             val snapped = snapper.snap(updated)
@@ -774,9 +777,45 @@ internal fun isValidFloatingEditorValue(
         .compareTo(BigDecimal.ZERO) == 0
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun TweakSlider(
+    label: String,
+    value: Float,
+    onValueChange: (Float) -> Unit,
+    valueRange: ClosedFloatingPointRange<Float>,
+    thumbSize: Dp,
+    modifier: Modifier = Modifier,
+    steps: Int = 0,
+    interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
+    thumb: @Composable (Modifier) -> Unit,
+    track: @Composable (Modifier, Float) -> Unit,
+) {
+    val span = valueRange.endInclusive - valueRange.start
+    val fraction = if (span > 0f) ((value - valueRange.start) / span).coerceIn(0f, 1f) else 0f
+    Box(modifier, contentAlignment = Alignment.Center) {
+        // Material 3 changed the custom thumb and track overloads in 1.5. The value
+        // overload handles gestures, keyboard input and accessibility on both versions.
+        Slider(
+            value = value,
+            onValueChange = onValueChange,
+            valueRange = valueRange,
+            steps = steps,
+            interactionSource = interactionSource,
+            modifier = Modifier
+                .fillMaxWidth()
+                // Align the 4 dp Material thumb's travel with the custom thumb.
+                .padding(horizontal = (thumbSize - 4.dp) / 2)
+                .semantics { contentDescription = label }
+                .drawWithContent {},
+        )
+        track(Modifier.fillMaxWidth().padding(horizontal = thumbSize / 2), fraction)
+        thumb(Modifier.align(BiasAlignment(2 * fraction - 1, 0f)).size(thumbSize))
+    }
+}
+
 @Composable
 private fun TweakCompactSlider(
+    label: String,
     value: Float,
     onValueChange: (Float) -> Unit,
     valueRange: ClosedFloatingPointRange<Float>,
@@ -790,30 +829,31 @@ private fun TweakCompactSlider(
     var trackWidthPx by remember { mutableIntStateOf(0) }
     val fineStep = fineSliderScrubStep(valueRange, stepSize, trackWidthPx / density)
 
-    Slider(
+    TweakSlider(
+        label = label,
         value = value,
         onValueChange = onValueChange,
+        valueRange = valueRange,
+        steps = steps,
+        thumbSize = SliderTrackHeight,
         modifier = modifier
             .fillMaxWidth()
             .height(TweakOverlayLayout.fieldRowHeight)
             .padding(horizontal = ControlHorizontalPadding),
-        valueRange = valueRange,
-        steps = steps,
         interactionSource = interactionSource,
-        thumb = {
-            // Material reserves half the thumb width at each end for the rounded caps.
+        thumb = { thumbModifier ->
             Spacer(
-                Modifier.size(SliderTrackHeight)
+                thumbModifier
                     .scrubByStep(fineStep, value, valueRange, interactionSource, onValueChange)
                     .indication(interactionSource, ripple(bounded = false, radius = 16.dp)),
             )
         },
-        track = { state ->
-            Canvas(Modifier.fillMaxWidth().height(SliderTrackHeight).onSizeChanged { trackWidthPx = it.width }) {
+        track = { trackModifier, fraction ->
+            Canvas(trackModifier.height(SliderTrackHeight).onSizeChanged { trackWidthPx = it.width }) {
                 val startX = if (layoutDirection == LayoutDirection.Rtl) size.width else 0f
                 val start = Offset(startX, center.y)
                 val end = Offset(size.width - startX, center.y)
-                val selected = lerp(start, end, state.coercedValueAsFraction)
+                val selected = lerp(start, end, fraction)
                 drawLine(colors.outline, start, end, size.height, StrokeCap.Round)
                 drawLine(colors.foreground, start, selected, size.height, StrokeCap.Round)
                 // A zero-length line has no end cap when the slider is at its minimum.

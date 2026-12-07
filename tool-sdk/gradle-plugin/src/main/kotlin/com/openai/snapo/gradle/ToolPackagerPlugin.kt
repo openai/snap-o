@@ -20,7 +20,9 @@ import org.gradle.kotlin.dsl.named
 import org.gradle.kotlin.dsl.register
 import org.gradle.kotlin.dsl.withType
 import org.gradle.process.ExecSpec
+import org.gradle.work.DisableCachingByDefault
 
+@DisableCachingByDefault(because = "Frontend build scripts can read files and environment variables outside the declared inputs")
 abstract class ToolBuildTask : NpmTask() {
     @get:OutputDirectory abstract val outputDirectory: DirectoryProperty
 }
@@ -32,9 +34,9 @@ class ToolPackagerPlugin : Plugin<Project> {
 
         pluginManager.apply(NodePlugin::class.java)
         val node = extensions.getByType<NodeExtension>().apply {
-            version.set("22.23.2")
+            version.set("26.14.0")
             download.set(true)
-            npmVersion.convention(download.map { managed -> if (managed) "11.9.0" else "" })
+            npmVersion.convention(download.map { managed -> if (managed) "12.2.3" else "" })
             nodeProjectDir.set(tool.frontendDirectory)
             npmInstallCommand.set("ci")
             enableTaskRules.set(false)

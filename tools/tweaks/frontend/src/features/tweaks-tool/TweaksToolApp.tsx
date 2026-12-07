@@ -1,4 +1,4 @@
-import type { JSX } from "preact";
+import type { JSX, CSSProperties, TargetedKeyboardEvent } from "preact";
 import { BezierEditor } from "./BezierEditor";
 import { ChevronDown, RotateCcw } from "lucide-preact";
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
@@ -641,7 +641,7 @@ function TweakEnumField({
   tweak: TweakValueDescriptor;
   onChange(tweak: TweakValueDescriptor, value: TweakValue): void;
 }): JSX.Element {
-  const [listboxStyle, setListboxStyle] = useState<JSX.CSSProperties | null>(null);
+  const [listboxStyle, setListboxStyle] = useState<CSSProperties | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const listboxId = useId();
@@ -688,7 +688,7 @@ function TweakEnumField({
     });
   };
 
-  const navigate = (event: JSX.TargetedKeyboardEvent<HTMLDivElement>) => {
+  const navigate = (event: TargetedKeyboardEvent<HTMLDivElement>) => {
     if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key) || options.length === 0) return;
 
     event.preventDefault();
@@ -746,7 +746,7 @@ export function TweakEnumListbox({
   onClose
 }: {
   id: string;
-  style?: JSX.CSSProperties;
+  style?: CSSProperties;
   tweak: TweakValueDescriptor;
   onChange(tweak: TweakValueDescriptor, value: TweakValue): void;
   onClose(): void;

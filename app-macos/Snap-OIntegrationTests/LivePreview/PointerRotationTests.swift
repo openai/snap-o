@@ -1,8 +1,8 @@
 import Foundation
+import Testing
 #if canImport(Snap_O) && !SNAPO_STANDALONE_TESTS
 @testable import Snap_O
 #endif
-import Testing
 
 @Suite(.timeLimit(.minutes(1)))
 struct PointerRotationTests {

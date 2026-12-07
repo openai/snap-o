@@ -3,10 +3,10 @@ import Dependencies
 import DependenciesTestSupport
 import Foundation
 import Observation
+import Testing
 #if !SNAPO_STANDALONE_TESTS
 @testable import Snap_O
 #endif
-import Testing
 
 @Suite(.timeLimit(.minutes(1)))
 @MainActor

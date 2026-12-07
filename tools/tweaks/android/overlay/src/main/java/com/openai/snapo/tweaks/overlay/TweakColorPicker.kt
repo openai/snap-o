@@ -2,7 +2,6 @@ package com.openai.snapo.tweaks.overlay
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,9 +12,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -354,7 +350,6 @@ private fun ColorChannelRow(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ColorGradientSlider(
     label: String,
@@ -367,30 +362,22 @@ private fun ColorGradientSlider(
     modifier: Modifier = Modifier,
 ) {
     val colors = TweakOverlayColors.current
-    val interactionSource = remember { MutableInteractionSource() }
-    val sliderColors = SliderDefaults.colors(
-        thumbColor = thumbColor,
-        activeTrackColor = Color.Transparent,
-        inactiveTrackColor = Color.Transparent,
-    )
-
-    Slider(
-        value = value.coerceIn(valueRange),
+    TweakSlider(
+        label = "$label color channel",
+        value = value,
         onValueChange = onValueChange,
-        modifier = modifier.semantics { contentDescription = "$label color channel" },
         valueRange = valueRange,
-        colors = sliderColors,
-        interactionSource = interactionSource,
-        thumb = {
-            Canvas(Modifier.size(14.dp)) {
+        thumbSize = 14.dp,
+        modifier = modifier,
+        thumb = { thumbModifier ->
+            Canvas(thumbModifier) {
                 drawCircle(colors.surface)
                 drawCircle(thumbColor.copy(alpha = 1f), radius = size.minDimension / 2 - 2.dp.toPx())
             }
         },
-        track = {
+        track = { trackModifier, _ ->
             Canvas(
-                modifier = Modifier
-                    .fillMaxWidth()
+                modifier = trackModifier
                     .height(10.dp)
                     .roundedOutline(colors.outline, radius = 5.dp, width = 0.5.dp),
             ) {

@@ -5,7 +5,7 @@ Edit these sources instead of editing HTML on `gh-pages`.
 
 ## Build and preview
 
-Use Python 3.10 or later. From the repository root:
+Use Python 3.11 or later and run the following commands from the repository root.
 
 ```bash
 python3 -m venv docs/.venv

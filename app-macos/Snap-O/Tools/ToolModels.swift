@@ -242,10 +242,10 @@ struct ToolToolbar: Decodable {
           !actions.contains(where: { $0.type == .search && $0.position == .end }),
           actions.count(where: { $0.type == .search }) <= 1,
           actions
-          .allSatisfy({
-            !$0.id.isEmpty && !$0.label.isEmpty && $0.id.count <= 100 && $0.label.count <= 200 && ($0.value?.utf8.count ?? 0) <= 4096
-              && (0 ... Int(UInt32.max)).contains($0.inputRevision ?? 0)
-              && ($0.type != .button || $0.icon != nil) }) else {
+            .allSatisfy({
+              !$0.id.isEmpty && !$0.label.isEmpty && $0.id.count <= 100 && $0.label.count <= 200 && ($0.value?.utf8.count ?? 0) <= 4096
+                && (0 ... Int(UInt32.max)).contains($0.inputRevision ?? 0)
+                && ($0.type != .button || $0.icon != nil) }) else {
       throw ToolError.invalidBridgeMessage
     }
   }

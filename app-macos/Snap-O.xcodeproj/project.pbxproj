@@ -1499,7 +1499,7 @@
 			repositoryURL = "https://github.com/sparkle-project/Sparkle";
 			requirement = {
 				kind = exactVersion;
-				version = 2.10.0;
+				version = 2.10.1;
 			};
 		};
 		B70100012F70000100C0FFEE /* XCRemoteSwiftPackageReference "grpc-swift-2" */ = {
@@ -1507,7 +1507,7 @@
 			repositoryURL = "https://github.com/grpc/grpc-swift-2.git";
 			requirement = {
 				kind = exactVersion;
-				version = 2.4.3;
+				version = 2.4.4;
 			};
 		};
 		B70200012F70000100C0FFEE /* XCRemoteSwiftPackageReference "grpc-swift-nio-transport" */ = {
@@ -1515,7 +1515,7 @@
 			repositoryURL = "https://github.com/grpc/grpc-swift-nio-transport.git";
 			requirement = {
 				kind = exactVersion;
-				version = 2.10.0;
+				version = 2.13.3;
 			};
 		};
 		B70300012F70000100C0FFEE /* XCRemoteSwiftPackageReference "swift-protobuf" */ = {
@@ -1523,7 +1523,7 @@
 			repositoryURL = "https://github.com/apple/swift-protobuf.git";
 			requirement = {
 				kind = exactVersion;
-				version = 1.38.1;
+				version = 1.42.1;
 			};
 		};
 		C10C00012F70000100C0FFEE /* XCRemoteSwiftPackageReference "swift-clocks" */ = {
@@ -1539,7 +1539,7 @@
 			repositoryURL = "https://github.com/pointfreeco/swift-dependencies";
 			requirement = {
 				kind = upToNextMajorVersion;
-				minimumVersion = 1.17.1;
+				minimumVersion = 1.17.2;
 			};
 		};
 		D20000012F70000100C0FFEE /* XCRemoteSwiftPackageReference "ZIPFoundation" */ = {
@@ -1547,7 +1547,7 @@
 			repositoryURL = "https://github.com/weichsel/ZIPFoundation.git";
 			requirement = {
 				kind = upToNextMajorVersion;
-				minimumVersion = 0.9.20;
+				minimumVersion = 0.9.21;
 			};
 		};
 		F40000012F70000100C0FFEE /* XCRemoteSwiftPackageReference "swift-nio" */ = {
@@ -1555,7 +1555,7 @@
 			repositoryURL = "https://github.com/apple/swift-nio.git";
 			requirement = {
 				kind = exactVersion;
-				version = 2.100.0;
+				version = 2.105.3;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */

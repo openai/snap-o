@@ -155,7 +155,7 @@ struct ResumingPreviewView: View {
     ZStack {
       Image(decorative: frame, scale: 1)
         .resizable()
-        .aspectRatio(contentMode: .fit)
+        .scaledToFit()
         .blur(radius: 10, opaque: true)
         .clipShape(Rectangle())
       Image("Aperture")

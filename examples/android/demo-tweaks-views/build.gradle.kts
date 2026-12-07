@@ -24,7 +24,7 @@ dependencies {
     releaseImplementation(project(":tweaks-core-noop"))
 }
 
-val verifyNoComposeRuntime by tasks.registering {
+val verifyNoComposeRuntime = tasks.register("verifyNoComposeRuntime") {
     group = "verification"
     description = "Checks that the libraries and sample have no Compose runtime or UI."
     dependsOn(

@@ -31,7 +31,9 @@ Thank you for considering contributing to Snap-O! We welcome improvements, bug f
 | `release/` | Release checks and authoring validation |
 | `skills/` | Codex plugin skills |
 
-Open the repository root in Android Studio. Gradle downloads Node.js and uses its bundled npm to build the tool frontends. No local Node installation is needed for Android builds. Run `./gradlew` from the repository root; published Android artifact names are independent of folder names.
+Install JDK 17 and Android SDK platforms 36 and 37.2. The published libraries, independent tool example, and device helpers use platform 36. The demo apps use platform 37.2. Open the repository root in Android Studio or run `./gradlew` there. Gradle downloads Node.js and npm to build the tool frontends. Each Android library has its own published artifact name.
+
+Update build tools and demo dependencies in `gradle/libs.versions.toml`. Use `gradle/published.versions.toml` for the oldest dependency versions we test with published Android libraries. Raise a version there when a library needs a fix or a new API. To see how an update affects apps that use Snap-O, run the [consumer check](release/README.md#test-android-library-consumers).
 
 ### macOS source layout
 
@@ -141,7 +143,7 @@ mise run format
 mise run lint
 ```
 
-To update the pinned tools intentionally, bump the versions in `app-macos/mise.toml` and rerun `mise install` plus `mise run lint`.
+To update the tools, change their versions in `app-macos/mise.toml`. Run `mise lock` in `app-macos/` to refresh the checksums in `mise.lock`. Run `mise install` and `mise run lint` with the new versions.
 
 ## Documentation
 
