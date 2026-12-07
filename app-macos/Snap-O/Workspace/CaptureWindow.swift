@@ -137,33 +137,37 @@ struct CaptureWindow: View {
 
   private var captureDeviceLabel: (name: String, server: String?)? {
     if let request = controller.deviceOpenRequest {
-      switch request {
-      case .serial(let serial, let server, let serverID):
-        if let serverID {
-          return deviceLabel(for: DeviceID(serverID: serverID, serial: serial).storedValue)
-        }
-        let matches = deviceManager.linkServers().filter { $0.value.isEnabled && server.matches($0.value.server) }
-        if matches.count == 1, let match = matches.first {
-          return deviceLabel(for: DeviceID(serverID: match.key, serial: serial).storedValue)
-        }
-        switch server {
-        case .local:
-          return deviceLabel(for: serial)
-        case .ssh(let destination, let port, let adbPort):
-          let address = SSHConfiguration(destination: destination, port: port, adbPort: adbPort).displayAddress
-          return (serial, address)
-        }
-      case .device(let id):
-        return deviceLabel(for: id.storedValue)
-      case .avd(let name, _):
-        return (deviceManager.emulators.first { $0.avdName == name }?.title ?? name, nil)
-      }
+      return deviceLabel(for: request)
     }
     if controller.isLivePreviewActive, controller.hasDevices, let serial = controller.loadingPreviewDeviceID {
       return deviceLabel(for: serial)
     }
     guard let title = controller.currentCaptureDeviceTitle else { return nil }
     return labelWithServer(title, deviceID: controller.selectedDeviceID)
+  }
+
+  private func deviceLabel(for request: DeviceOpenRequest) -> (name: String, server: String?) {
+    switch request {
+    case .serial(let serial, let server, let serverID):
+      if let serverID {
+        return deviceLabel(for: DeviceID(serverID: serverID, serial: serial).storedValue)
+      }
+      let matches = deviceManager.linkServers().filter { $0.value.isEnabled && server.matches($0.value.server) }
+      if matches.count == 1, let match = matches.first {
+        return deviceLabel(for: DeviceID(serverID: match.key, serial: serial).storedValue)
+      }
+      switch server {
+      case .local:
+        return deviceLabel(for: serial)
+      case .ssh(let destination, let port, let adbPort):
+        let address = SSHConfiguration(destination: destination, port: port, adbPort: adbPort).displayAddress
+        return (serial, address)
+      }
+    case .device(let id):
+      return deviceLabel(for: id.storedValue)
+    case .avd(let name, _):
+      return (deviceManager.emulators.first { $0.avdName == name }?.title ?? name, nil)
+    }
   }
 
   private func deviceLabel(for storedID: String) -> (name: String, server: String?) {
@@ -183,13 +187,23 @@ struct CaptureWindow: View {
     return [label.name, label.server].compactMap(\.self).joined(separator: " ")
   }
 
+  private func destinationName(for action: CaptureReviewState.DiscardAction?) -> String? {
+    let label: (name: String, server: String?)
+    switch action {
+    case nil, .returnToLive: return nil
+    case .selectDevice(let device): label = labelWithServer(device.displayTitle, deviceID: device.id)
+    case .openDevice(let request): label = deviceLabel(for: request)
+    }
+    return [label.name, label.server].compactMap(\.self).joined(separator: " · ")
+  }
+
   private func capturePaneTitle(for layout: WorkspaceLayout) -> CapturePaneTitle? {
     guard layout.showsCapture else { return nil }
     let label = captureDeviceLabel
     return CapturePaneTitle(
       title: label?.name ?? "Devices",
       serverName: label?.server,
-      devicePicker: controller.isLivePreviewActive ? devicePicker : nil
+      devicePicker: controller.bugReportRecording == nil ? devicePicker : nil
     ) {
       openWindow(id: "device-manager")
     }
@@ -378,7 +392,11 @@ struct CaptureWindow: View {
       if controller.deviceOpenRequest != nil {
         deviceOpenView.frame(maxWidth: .infinity, maxHeight: .infinity)
       } else if let review = controller.review {
-        CaptureReviewView(review: review) { controller.returnToLive(from: review) }
+        CaptureReviewView(review: review, destinationName: destinationName(for: review.pendingDiscard)) {
+          controller.confirmDiscard($0, from: review)
+        } returnToLive: {
+          controller.returnToLive(from: review)
+        }
       } else {
         CaptureSurfaceView(aspectRatio: controller.displayInfoForSizing?.aspectRatio) {
           captureContent(controller: controller)
@@ -413,8 +431,8 @@ struct CaptureWindow: View {
 
   private var devicePicker: LiveDevicePicker {
     LiveDevicePicker(
-      previews: controller.previews, selectedDeviceID: controller.currentPreview?.device.id,
-      attachment: controller.currentPreview.flatMap { controller.livePreviewAttachment(for: $0.device.id) },
+      previews: controller.previews, selectedDeviceID: controller.deviceOpenRequest == nil ? controller.selectedDeviceID : nil,
+      attachment: controller.displayedPreview,
       loadSnapshot: controller.livePreviewScreenshot,
       serverName: { deviceManager.remoteServerLabel(for: $0.identity) },
       selectDevice: controller.selectDevice

@@ -46,8 +46,8 @@ struct CapturePaneTitle: View {
       WindowDragGesture().updating($isDraggingWindow) { _, isDragging, _ in isDragging = true }
     )
     .onHover { isPickerHovered = $0 }
-    .help("Switch live preview device")
-    .accessibilityLabel("Switch live preview device")
+    .help("Switch device")
+    .accessibilityLabel("Switch device")
     .accessibilityValue(fullName)
     .popover(isPresented: $isPickerPresented, arrowEdge: .bottom) {
       VStack(spacing: 0) {

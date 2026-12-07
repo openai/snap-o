@@ -38,7 +38,7 @@ swiftc_with_test_dependencies -swift-version 6 -parse-as-library -D SNAPO_STANDA
   Snap-O/LivePreview/Rendering/LivePreviewFrameExporter.swift \
   Snap-O/History/CaptureHistoryEntry.swift Snap-O/History/CaptureHistoryRepository.swift Snap-O/History/CaptureHistory.swift \
   Snap-OIntegrationTests/AsyncTestSupport.swift StandaloneTests/Support/TestGate.swift \
-  Snap-O/Capture/CapturePaneSession.swift \
+  Snap-O/Capture/CapturePaneSession.swift Snap-O/Capture/CaptureDeviceSelection.swift \
   Snap-O/Workspace/CaptureWindowSession.swift Snap-O/Workspace/WorkspaceLayoutController.swift Snap-O/App/CaptureWorkspaces.swift \
   Snap-O/Capture/CaptureServices.swift Snap-O/LivePreview/LivePreviewDevice.swift \
   Snap-O/Device/ADBServerState.swift Snap-O/Models/DeviceOpenRequest.swift \

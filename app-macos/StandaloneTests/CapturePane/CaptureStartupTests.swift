@@ -12,7 +12,7 @@ extension CapturePaneTests {
     let operation: (any CaptureOperation)? = recording ? pane.recording : pane.review?.operation
     #expect(operation?.device.id == "B")
     #expect(fixture.recordings.value.count + fixture.screenshots.value.count == 1)
-    #expect(!pane.hasAlternativeMedia())
+    #expect(pane.hasAlternativeMedia() == !recording)
     await pane.close()
     await fixture.close()
   }

@@ -135,15 +135,72 @@ struct CapturePaneTests {
     await fixture.close()
   }
 
-  @Test
-  func openingDeviceFromReviewDoesNotStartThePreviousPreview() async throws {
+  @Test(arguments: [CaptureKind.screenshot, .recording])
+  func reviewAttachesTheSelectedPreviewOnlyAfterConfirmation(kind: CaptureKind) async throws {
     let fixture = Fixture()
     let pane = fixture.pane()
     await fixture.start(pane)
+    switch kind {
+    case .screenshot:
+      pane.takeScreenshot()
+    case .recording:
+      pane.startRecording()
+      pane.stopRecording()
+    }
+    let review = try #require(pane.review)
+    #expect(pane.previews.map(\.device.id) == ["A", "B"])
+    _ = try await pane.livePreviewScreenshot(for: "A")
+    _ = try await pane.livePreviewScreenshot(for: "B")
+    pane.selectDevice(id: "A")
+    #expect(review.pendingDiscard == nil)
+
+    pane.selectDevice(id: "B")
+    let destination = try #require(review.pendingDiscard)
+    #expect(pane.selectedDeviceID == "A" && pane.currentPreview == nil)
+    #expect(fixture.previews.attachments.map(\.target.serial) == ["A"])
+    #expect(AppSettings.shared.lastViewedDeviceID == nil)
+
+    review.pendingDiscard = nil
+    pane.confirmDiscard(destination, from: review)
+    #expect(pane.review === review && pane.selectedDeviceID == "A")
+
+    pane.selectPreviousMedia()
+    #expect(review.pendingDiscard == destination)
+    let devices = try #require(fixture.devices.inventory.connected)
+    fixture.devices.inventory.connected = [devices[0]]
+    pane.confirmDiscard(destination, from: review)
+    #expect(pane.review === review && !review.isClosing)
+    #expect(AppSettings.shared.lastViewedDeviceID == nil)
+
+    review.clearError()
+    fixture.devices.inventory.connected = [devices[1]]
+    #expect(pane.hasAlternativeMedia())
+    pane.selectNextMedia()
+    try pane.confirmDiscard(#require(review.pendingDiscard), from: review)
+    #expect(pane.review == nil && review.isClosing)
+    #expect(pane.currentPreview?.device.id == "B")
+    #expect(AppSettings.shared.lastViewedDeviceID == "B")
+    #expect(fixture.previews.attachments.map(\.target.serial) == ["A", "B"])
+    await pane.close()
+    await fixture.close()
+  }
+
+  @Test(arguments: [DeviceOpenRequest.serial("B"), .device(DeviceID(storedValue: "B"))])
+  func openingDeviceFromReviewWaitsForConfirmation(request: DeviceOpenRequest) async throws {
+    let fixture = Fixture()
+    fixture.devices.resolveRequest = { actual, _ in
+      #expect(actual == request)
+      return "B"
+    }
+    let pane = fixture.pane()
+    await fixture.start(pane)
     pane.takeScreenshot()
+    let review = try #require(pane.review)
     let previousCount = fixture.previews.attachments.count
-    pane.openDevice(.serial("B"))
-    try await waitForState { pane.deviceOpenRequest == nil }
+    pane.openDevice(request)
+    #expect(pane.deviceOpenRequest == nil && pane.review === review)
+    try pane.confirmDiscard(#require(review.pendingDiscard), from: review)
+    try await waitForState { pane.currentPreview?.device.id == "B" }
     #expect(fixture.previews.attachments.dropFirst(previousCount).map(\.target.serial) == ["B"])
     await pane.close()
     await fixture.close()
@@ -511,6 +568,7 @@ struct CapturePaneTests {
     pane.takeScreenshot()
     let review = try #require(pane.review)
     pane.openDevice(.avd("Test emulator", start: true))
+    try pane.confirmDiscard(#require(review.pendingDiscard), from: review)
     try await waitForState { pane.deviceOpenError != nil }
     pane.openDevice(nil)
     #expect(pane.deviceOpenRequest == nil && pane.deviceOpenError == nil && pane.deviceOpenStatus == nil)
@@ -588,6 +646,9 @@ struct CapturePaneTests {
     let review = try #require(pane.review)
     let save = Task { try await review.saveToHistory(name: "Pending batch") }
     try await waitForState { review.isSaving }
+    pane.selectDevice(id: "B")
+    pane.openDevice(.serial("B"))
+    #expect(review.pendingDiscard == nil && pane.deviceOpenRequest == nil)
     pane.takeScreenshot()
     pane.startRecording()
     pane.returnToLive(from: review)
@@ -618,9 +679,14 @@ struct CapturePaneTests {
     await fixture.start(pane)
     pane.takeScreenshot()
     let old = try #require(pane.review)
+    pane.selectDevice(id: "B")
+    let destination = try #require(old.pendingDiscard)
+    old.pendingDiscard = nil
     pane.takeScreenshot()
     let current = try #require(pane.review)
     pane.returnToLive(from: old)
+    pane.selectDevice(id: "B")
+    pane.confirmDiscard(destination, from: old)
     #expect(pane.review === current)
     await pane.close()
     await fixture.close()

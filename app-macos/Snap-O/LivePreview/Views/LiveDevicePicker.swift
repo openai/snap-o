@@ -50,11 +50,11 @@ private struct DevicePickerRow: View {
     let size = CGSize(width: height * aspect, height: height)
     let shape = RoundedRectangle(cornerRadius: 4)
     Button {
-      selectDevice(preview.device.id)
       dismiss()
+      selectDevice(preview.device.id)
     } label: {
       HStack(spacing: 10) {
-        LivePreviewThumbnailView(attachment: attachment, isSelected: isSelected, size: size) {
+        LivePreviewThumbnailView(attachment: attachment, isSelected: isSelected && attachment != nil, size: size) {
           try await loadSnapshot(preview.device.id)
         }
         .frame(width: size.width, height: size.height)

@@ -2,9 +2,10 @@ import SwiftUI
 
 struct CaptureReviewView: View {
   @Bindable var review: CaptureReviewState
+  let destinationName: String?
+  let confirmDiscard: (CaptureReviewState.DiscardAction) -> Void
   let returnToLive: () -> Void
   @State private var isNaming = false
-  @State private var isConfirmingDiscard = false
   @State private var trimFieldsValid = true
   @AppStorage("screenshotPenInk")
   private var penInk = CaptureInk.red
@@ -13,6 +14,15 @@ struct CaptureReviewView: View {
 
   private var isScreenshot: Bool {
     review.currentCapture?.media.isImage == true
+  }
+
+  private var isConfirmingDiscard: Bool {
+    review.pendingDiscard != nil
+  }
+
+  private var discardTitle: String {
+    if let destinationName { return "Switch to \(destinationName)?" }
+    return "Discard \(mediaName)?"
   }
 
   private var brush: CaptureBrush? {
@@ -48,12 +58,23 @@ struct CaptureReviewView: View {
     .background(CaptureSheetAnchor(isPresented: isNaming || isConfirmingDiscard))
     .captureReviewKeyboard(onToolKey: handleToolKey, onExit: handleEscape)
     .focusedValue(\.screenshotReview, isScreenshot && !isNaming && !isConfirmingDiscard ? review : nil)
-    .alert("Discard \(mediaName)?", isPresented: $isConfirmingDiscard) {
+    .alert(discardTitle, isPresented: Binding(
+      get: { isConfirmingDiscard },
+      set: { if !$0 { review.pendingDiscard = nil } }
+    ), presenting: review.pendingDiscard) { action in
       Button("Keep Editing", role: .cancel) {}
-      Button("Discard", role: .destructive, action: returnToLive)
-        .keyboardShortcut(.defaultAction)
-    } message: {
-      Text("This will return to Live Preview without saving to Capture History.")
+      if action == .returnToLive {
+        Button("Discard", role: .destructive) { confirmDiscard(action) }
+          .keyboardShortcut(.defaultAction)
+      } else {
+        Button("Discard and Switch", role: .destructive) { confirmDiscard(action) }
+      }
+    } message: { action in
+      if action == .returnToLive {
+        Text("This will return to Live Preview without saving to Capture History.")
+      } else {
+        Text("This will discard your unsaved \(mediaName.lowercased()).")
+      }
     }
     .sheet(isPresented: $isNaming) {
       CaptureSaveSheet { name in
@@ -225,6 +246,7 @@ struct CaptureReviewView: View {
   }
 
   private func handleEscape() {
+    guard !isConfirmingDiscard else { return }
     switch CaptureReviewEscapeAction(
       isNaming: isNaming, isSaving: review.isSaving, isClosing: review.isClosing,
       hasError: review.errorMessage != nil, isTrimming: review.playback.isTrimming, isDrawing: review.tool != .pointer
@@ -236,7 +258,7 @@ struct CaptureReviewView: View {
     case .stopDrawing:
       review.selectTool(.pointer)
     case .confirmDiscard:
-      isConfirmingDiscard = true
+      review.pendingDiscard = .returnToLive
     }
   }
 }
