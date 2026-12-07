@@ -8,13 +8,13 @@
     "build": "tsc --noEmit && vite build"
   },
   "dependencies": {
-    "preact": "10.29.8",
+    "preact": "11.2.0",
     "@snap-o/tool-host": "file:.gradle/tool-host"
   },
   "devDependencies": {
     "@preact/preset-vite": "2.10.6",
-    "typescript": "5.9.3",
-    "vite": "8.3.1"
+    "typescript": "7.0.2",
+    "vite": "8.4.1"
   },
   "engines": {
     "node": ">=22.12.0"

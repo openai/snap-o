@@ -33,7 +33,7 @@ interface CustomHighlightApi {
   highlights: CustomHighlightRegistry;
 }
 
-export function useSearchHighlights(rootRef: RefObject<HTMLElement>, searchText: string): void {
+export function useSearchHighlights(rootRef: RefObject<HTMLElement | null>, searchText: string): void {
   useLayoutEffect(() => {
     const api = customHighlightApi();
     if (api == null) return;

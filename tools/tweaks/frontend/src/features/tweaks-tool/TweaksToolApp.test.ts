@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { createElement, render, type JSX, type VNode } from "preact";
+import { createElement, render, type VNode, type TargetedMouseEvent, type TargetedPointerEvent } from "preact";
 import { act } from "preact/test-utils";
 import { renderToStaticMarkup } from "preact-render-to-string";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -171,8 +171,8 @@ describe("enumerated tweak values", () => {
       onClose: () => events.push("close")
     });
 
-    option.props.onPointerDown({ button: 0, preventDefault } as unknown as JSX.TargetedPointerEvent<HTMLButtonElement>);
-    option.props.onClick({ detail: 1 } as JSX.TargetedMouseEvent<HTMLButtonElement>);
+    option.props.onPointerDown({ button: 0, preventDefault } as unknown as TargetedPointerEvent<HTMLButtonElement>);
+    option.props.onClick({ detail: 1 } as TargetedMouseEvent<HTMLButtonElement>);
 
     expect(preventDefault).toHaveBeenCalledOnce();
     expect(events).toEqual(["change:Dark", "close"]);
@@ -184,7 +184,7 @@ describe("enumerated tweak values", () => {
     const preventDefault = vi.fn();
     const option = enumListboxOption(1, { onChange, onClose });
 
-    option.props.onPointerDown({ button: 2, preventDefault } as unknown as JSX.TargetedPointerEvent<HTMLButtonElement>);
+    option.props.onPointerDown({ button: 2, preventDefault } as unknown as TargetedPointerEvent<HTMLButtonElement>);
 
     expect(preventDefault).not.toHaveBeenCalled();
     expect(onChange).not.toHaveBeenCalled();
@@ -197,10 +197,10 @@ describe("enumerated tweak values", () => {
     const current = enumListboxOption(0, { onChange, onClose });
     const changed = enumListboxOption(1, { onChange, onClose });
 
-    current.props.onClick({ detail: 0 } as JSX.TargetedMouseEvent<HTMLButtonElement>);
+    current.props.onClick({ detail: 0 } as TargetedMouseEvent<HTMLButtonElement>);
     expect(onChange).not.toHaveBeenCalled();
 
-    changed.props.onClick({ detail: 0 } as JSX.TargetedMouseEvent<HTMLButtonElement>);
+    changed.props.onClick({ detail: 0 } as TargetedMouseEvent<HTMLButtonElement>);
 
     expect(onChange).toHaveBeenCalledExactlyOnceWith(enumTweak(), "Dark");
     expect(onClose).toHaveBeenCalledTimes(2);
@@ -568,8 +568,8 @@ function enumListboxOption(
     onClose(): void;
   }
 ): VNode<{
-  onPointerDown(event: JSX.TargetedPointerEvent<HTMLButtonElement>): void;
-  onClick(event: JSX.TargetedMouseEvent<HTMLButtonElement>): void;
+  onPointerDown(event: TargetedPointerEvent<HTMLButtonElement>): void;
+  onClick(event: TargetedMouseEvent<HTMLButtonElement>): void;
 }> {
   const listbox = TweakEnumListbox({
     id: "appearance-theme-options",
