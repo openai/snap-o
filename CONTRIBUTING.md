@@ -31,7 +31,7 @@ Thank you for considering contributing to Snap-O! We welcome improvements, bug f
 | `release/` | Release checks and authoring validation |
 | `skills/` | Codex plugin skills |
 
-Open the repository root in Android Studio. Gradle downloads Node.js and uses its bundled npm to build the tool frontends. No local Node installation is needed for Android builds. Run `./gradlew` from the repository root; published Android artifact names are independent of folder names.
+Install JDK 17 and Android SDK platform 37.2 for the main Android build. The independent tool example and device helpers use platform 36. Open the repository root in Android Studio or run `./gradlew` there. Gradle downloads Node.js and npm to build the tool frontends. Each Android library has its own published artifact name.
 
 ### macOS source layout
 

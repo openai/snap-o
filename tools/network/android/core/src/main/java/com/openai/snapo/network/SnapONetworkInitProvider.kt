@@ -11,7 +11,6 @@ import android.database.Cursor
 import android.net.Uri
 import android.os.Bundle
 import android.os.Process
-import androidx.core.content.ContentProviderCompat
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
@@ -30,7 +29,7 @@ import kotlin.time.Duration.Companion.milliseconds
 class SnapONetworkInitProvider : ContentProvider() {
 
     override fun onCreate(): Boolean {
-        val ctx = ContentProviderCompat.requireContext(this)
+        val ctx = checkNotNull(context) { "The network provider needs a context" }
         val meta = try {
             val pm = ctx.packageManager
             val provider = javaClass.name
@@ -40,7 +39,7 @@ class SnapONetworkInitProvider : ContentProvider() {
             null
         }
 
-        if (!shouldInitProvider(meta)) {
+        if (!shouldInitProvider(ctx, meta)) {
             return false
         }
 
@@ -57,9 +56,7 @@ class SnapONetworkInitProvider : ContentProvider() {
         return true
     }
 
-    private fun shouldInitProvider(meta: Bundle?): Boolean {
-        val context = ContentProviderCompat.requireContext(this)
-
+    private fun shouldInitProvider(context: Context, meta: Bundle?): Boolean {
         val autoInit = meta?.getBoolean("snapo.auto_init", true) ?: true
         if (!autoInit) {
             return false
