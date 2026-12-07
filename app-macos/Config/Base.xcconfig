@@ -3,6 +3,11 @@
 
 #include "../../VERSION"
 
+DEAD_CODE_STRIPPING = YES
+STRING_CATALOG_GENERATE_SYMBOLS = YES
+
+ARCHS[config=Release] = arm64
+
 CODE_SIGN_STYLE = Automatic
 DEVELOPMENT_TEAM = $(SNAPO_DEVELOPMENT_TEAM)
 // Debug and Local builds can use AndroidHostService with ad-hoc signing.
