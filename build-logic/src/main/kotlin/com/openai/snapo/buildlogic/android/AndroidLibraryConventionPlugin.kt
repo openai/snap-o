@@ -19,6 +19,7 @@ class AndroidLibraryConventionPlugin : Plugin<Project> {
 
             defaultConfig {
                 minSdk = 24
+                aarMetadata.minCompileSdk = 36
             }
 
             buildTypes {
