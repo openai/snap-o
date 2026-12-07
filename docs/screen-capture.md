@@ -187,7 +187,7 @@ On an emulator, **Device** records the virtual microphone. To feed the computer 
 
 ## Edit a capture {#review-and-crop}
 
-New screenshots and recordings stay in review until you save or discard them. The title bar shows the captured device during review. The device picker returns when you go back to Live Preview.
+New screenshots and recordings stay in review until you save or discard them. Click the device name in the title bar to choose another device during review. You can also use `⌘[` or `⌘]`. Snap-O asks before discarding your capture. Choose **Keep Editing** to cancel or **Discard and Switch** to open the selected device.
 
 Drag an edge or corner of the crop boundary to resize it. Once cropped, drag inside the boundary to move the crop.
 

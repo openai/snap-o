@@ -20,7 +20,7 @@ struct DevicePickerLayoutTests {
   }
 
   @Test
-  func titleSwitchesBetweenEmptyPickerAndReviewLabel() {
+  func titleSwitchesBetweenEmptyPickerAndStaticLabel() {
     NSApplication.shared.accessibilitySetValue(true, forAttribute: NSAccessibility.Attribute(rawValue: "AXEnhancedUserInterface"))
     let emptyPicker = LiveDevicePicker(
       previews: [], selectedDeviceID: nil, attachment: nil,
