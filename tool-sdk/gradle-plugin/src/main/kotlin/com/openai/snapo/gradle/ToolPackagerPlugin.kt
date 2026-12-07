@@ -20,7 +20,9 @@ import org.gradle.kotlin.dsl.named
 import org.gradle.kotlin.dsl.register
 import org.gradle.kotlin.dsl.withType
 import org.gradle.process.ExecSpec
+import org.gradle.work.DisableCachingByDefault
 
+@DisableCachingByDefault(because = "Frontend build scripts can read files and environment variables outside the declared inputs")
 abstract class ToolBuildTask : NpmTask() {
     @get:OutputDirectory abstract val outputDirectory: DirectoryProperty
 }
