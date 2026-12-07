@@ -1,12 +1,6 @@
-[plugins]
-# Pin the executable asdf installer independently from the SwiftFormat release.
-"asdf:swiftformat" = "https://github.com/mise-plugins/mise-swiftformat.git#f958ffabfe286d5f350e712cc55441cc9587483c"
-
 [tools]
-# SwiftFormat 0.61.x installs as an app bundle through mise's default macOS backend,
-# which does not expose a CLI binary for shims. Use the asdf backend for the CLI install.
-"asdf:swiftformat" = "0.61.1"
-swiftlint = "0.63.2"
+"github:nicklockwood/SwiftFormat" = { version = "0.64.8", asset_pattern = "swiftformat.zip" }
+swiftlint = "0.65.1"
 
 [tasks]
 format = "swiftformat . --config .swiftformat"

@@ -137,9 +137,8 @@ final class LivePreviewThumbnailDisplayView: NSView {
       renderer.flush()
       lastPixelBuffer = nil
     }
-    guard pixelBuffer !== lastPixelBuffer else { return }
-    guard renderer.isReadyForMoreMediaData else { return }
-    guard let sample = Self.sampleBuffer(for: pixelBuffer) else { return }
+    guard pixelBuffer !== lastPixelBuffer, renderer.isReadyForMoreMediaData,
+          let sample = Self.sampleBuffer(for: pixelBuffer) else { return }
     // Share the main preview's decoded pixels; the picker never consumes its H.264 stream.
     renderer.enqueue(sample)
     displayLayer.isHidden = false

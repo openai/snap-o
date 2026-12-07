@@ -276,11 +276,8 @@ actor ToolHTTPService {
 
   private func connect(reference: ToolServerReference) {
     let key = reference.key
-    guard !Task.isCancelled, !isStopped, connections[key] == nil, retryAfter[key] == nil else {
-      return
-    }
-
-    guard let app = knownApps[key], app.isVisible, app.target.isValid else { return }
+    guard !Task.isCancelled, !isStopped, connections[key] == nil, retryAfter[key] == nil, let app = knownApps[key], app.isVisible,
+          app.target.isValid else { return }
     connections[key] = Connection(id: UUID(), reference: reference, target: app.target, health: ToolConnectionHealth(clock: clock))
     checkHealth(for: key)
   }
@@ -359,9 +356,8 @@ actor ToolHTTPService {
   }
 
   private func checkHealth(for key: String) {
-    guard let app = knownApps[key], app.isVisible, !app.metadata.isLegacy else { return }
-    guard let connection = connections[key], connection.healthTask == nil else { return }
-    guard connection.health.needsProbe else { return }
+    guard let app = knownApps[key], app.isVisible, !app.metadata.isLegacy, let connection = connections[key], connection.healthTask == nil,
+          connection.health.needsProbe else { return }
     connections[key]?.healthTask = startWork { [weak self] in
       await self?.loadHealth(for: key, connectionID: connection.id)
     }

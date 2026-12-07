@@ -141,7 +141,7 @@ mise run format
 mise run lint
 ```
 
-To update the pinned tools intentionally, bump the versions in `app-macos/mise.toml` and rerun `mise install` plus `mise run lint`.
+To update the tools, change their versions in `app-macos/mise.toml`. Run `mise lock` in `app-macos/` to refresh the checksums in `mise.lock`. Run `mise install` and `mise run lint` with the new versions.
 
 ## Documentation
 

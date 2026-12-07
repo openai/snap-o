@@ -271,8 +271,8 @@ public struct ADBClient: Sendable {
         var prepared = false
         do {
           while !Task.isCancelled {
-            guard let payload = try reader.readLengthPrefixedPayload() else { break }
-            guard let payloadString = String(bytes: payload, encoding: .utf8) else { break }
+            guard let payload = try reader.readLengthPrefixedPayload(),
+                  let payloadString = String(bytes: payload, encoding: .utf8) else { break }
             if !prepared, let transportID = DeviceDiscovery.firstTransportID(inDevicesList: payloadString) {
               reader = try server.prepareTracking(transportID: transportID, replacing: reader)
               prepared = true

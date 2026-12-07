@@ -184,8 +184,10 @@ struct CaptureHistoryStack: View {
     .accessibilityAddTraits(isSelected ? [.isSelected] : [])
     .accessibilityAction(named: "Select", select)
     .accessibilityAction(named: "Open", open)
-    .help([entry.frontItem?.deviceName, entry.capturedAt.formatted(date: .abbreviated, time: .shortened)]
-      .compactMap(\.self).joined(separator: " · "))
+    .help(
+      [entry.frontItem?.deviceName, entry.capturedAt.formatted(date: .abbreviated, time: .shortened)]
+        .compactMap(\.self).joined(separator: " · ")
+    )
     .contextMenu {
       Button("Rename") { isRenaming = true }
       Divider()

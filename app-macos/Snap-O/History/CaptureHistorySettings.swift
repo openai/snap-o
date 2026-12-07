@@ -37,9 +37,11 @@ struct CaptureHistorySettings: View {
       }
       Text("Oldest captures are removed when either limit is reached. All devices in a capture are removed together.")
         .font(.callout).foregroundStyle(.secondary)
-      Text("Captures in use are protected from automatic cleanup. "
-        + "A new capture larger than the limit is kept for 24 hours. Use Save As to keep a permanent copy.")
-        .font(.callout).foregroundStyle(.secondary)
+      Text(
+        "Captures in use are protected from automatic cleanup. "
+          + "A new capture larger than the limit is kept for 24 hours. Use Save As to keep a permanent copy."
+      )
+      .font(.callout).foregroundStyle(.secondary)
       HStack {
         Button("Clear History…", role: .destructive) { confirmsClear = true }
           .disabled(history.entries.isEmpty)

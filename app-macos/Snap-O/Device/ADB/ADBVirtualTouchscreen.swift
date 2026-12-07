@@ -332,9 +332,9 @@ enum UInputTouchscreenProtocol {
 
   static func displayRotation(from output: String) -> ADBDisplayRotation? {
     guard let viewport = output.split(separator: "\n").first(where: {
-      $0.contains("Viewport INTERNAL: displayId=0")
-    }),
-      let marker = viewport.range(of: "orientation=") else { return nil }
+            $0.contains("Viewport INTERNAL: displayId=0")
+          }),
+          let marker = viewport.range(of: "orientation=") else { return nil }
     let suffix = viewport[marker.upperBound...]
     guard let value = suffix.first?.wholeNumberValue else { return nil }
     return ADBDisplayRotation(rawValue: value)

@@ -12,8 +12,10 @@ actor CaptureHistoryRepository {
   private var observers: [UUID: AsyncStream<CaptureHistorySnapshot>.Continuation] = [:]
   private let manager = FileManager.default
 
-  init(root: URL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-    .appendingPathComponent("Snap-O/Capture History", isDirectory: true)) {
+  init(
+    root: URL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+      .appendingPathComponent("Snap-O/Capture History", isDirectory: true)
+  ) {
     self.root = root
   }
 

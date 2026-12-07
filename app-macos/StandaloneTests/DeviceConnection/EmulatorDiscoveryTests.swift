@@ -96,8 +96,10 @@ struct EmulatorDiscoveryTests {
   private static func restartedServerDiscardsBootResult() async throws {
     // The boot check succeeds, then the old server cannot prove the final list.
     // Even a replacement with the same serial and transport ID must remain starting.
-    let server = ScriptedADBServer(discovery(row) + boot(guardReply: "FAIL" + payload("server ended")) +
-      finalList(row) + [[.reply("host:devices-l", "OKAY" + payload(row))]])
+    let server = ScriptedADBServer(
+      discovery(row) + boot(guardReply: "FAIL" + payload("server ended")) +
+        finalList(row) + [[.reply("host:devices-l", "OKAY" + payload(row))]]
+    )
     let connections = try await server.client.emulatorConnections()
     server.finish()
     precondition(connections.count == 1 && connections[0].state == .starting)

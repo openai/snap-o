@@ -346,7 +346,7 @@ struct MediaLifetimeTests {
   }
 
   @Test
-  func failedRetentionReleasesExportBeforeShutdown() async throws {
+  func failedRetentionReleasesExportBeforeShutdown() async {
     let fixture = Fixture()
     defer { fixture.cleanup() }
     let source = fixture.root.appendingPathComponent("missing.png")

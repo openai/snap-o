@@ -8,7 +8,7 @@ import Testing
 @Suite(.dependency(\.continuousClock, TestClock()))
 struct ADBRecordingTests {
   @Test
-  func oldSessionCleanupCannotConnectToReplacement() async throws {
+  func oldSessionCleanupCannotConnectToReplacement() async {
     let target = DeviceTarget(serial: "reused-serial", transportID: "7")
     let session = RecordingSession(
       deviceID: target.serial, remotePath: "/recording.mp4", pid: 42, startedAt: Date(), target: target,

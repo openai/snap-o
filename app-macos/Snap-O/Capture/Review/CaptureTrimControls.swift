@@ -201,10 +201,12 @@ private struct CaptureTrimTimeline: View {
       .frame(width: geometry.size.width, height: geometry.size.height, alignment: .leading)
       .coordinateSpace(name: "captureTrimTimeline")
       .contentShape(Rectangle())
-      .gesture(DragGesture(minimumDistance: 0, coordinateSpace: .named("captureTrimTimeline")).onChanged { value in
-        playback.setScrubbing(true)
-        playback.seek(to: (value.location.x - handleWidth) / width * playback.duration)
-      }.onEnded { _ in playback.setScrubbing(false) })
+      .gesture(
+        DragGesture(minimumDistance: 0, coordinateSpace: .named("captureTrimTimeline")).onChanged { value in
+          playback.setScrubbing(true)
+          playback.seek(to: (value.location.x - handleWidth) / width * playback.duration)
+        }.onEnded { _ in playback.setScrubbing(false) }
+      )
       .accessibilityElement(children: .contain)
       .accessibilityLabel("Trim range")
       .onKeyPress(.space) {

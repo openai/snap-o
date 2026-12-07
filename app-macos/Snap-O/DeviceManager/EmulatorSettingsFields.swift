@@ -135,9 +135,11 @@ struct EmulatorSettingsFields: View {
       }
       .labelsHidden()
       .buttonSizing(.flexible)
-      .help(settings.coldBoot
-        ? "Starts Android from power-off each time. Installed apps and data persist."
-        : "Resumes the previous session when a saved snapshot is available.")
+      .help(
+        settings.coldBoot
+          ? "Starts Android from power-off each time. Installed apps and data persist."
+          : "Resumes the previous session when a saved snapshot is available."
+      )
     }
   }
 

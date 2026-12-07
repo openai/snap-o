@@ -148,16 +148,20 @@ private final class SSHADBTunnel: @unchecked Sendable {
     try lock.withLock {
       guard !closed else { throw CancellationError() }
       guard process.isRunning else {
-        throw NSError(domain: "SnapO.SSH", code: 2, userInfo: [NSLocalizedDescriptionKey:
-            "SSH connection failed. " + (String(data: diagnostics, encoding: .utf8) ?? "")])
+        throw NSError(domain: "SnapO.SSH", code: 2, userInfo: [
+          NSLocalizedDescriptionKey:
+            "SSH connection failed. " + (String(data: diagnostics, encoding: .utf8) ?? "")
+        ])
       }
     }
   }
 
   private func failure(_ message: String) -> Error {
     lock.withLock {
-      NSError(domain: "SnapO.SSH", code: 3, userInfo: [NSLocalizedDescriptionKey:
-          message + " " + (String(data: diagnostics, encoding: .utf8) ?? "")])
+      NSError(domain: "SnapO.SSH", code: 3, userInfo: [
+        NSLocalizedDescriptionKey:
+          message + " " + (String(data: diagnostics, encoding: .utf8) ?? "")
+      ])
     }
   }
 

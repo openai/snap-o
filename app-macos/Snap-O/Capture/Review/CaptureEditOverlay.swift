@@ -102,12 +102,16 @@ struct CaptureEditOverlay: NSViewRepresentable {
       let center = handlePoint(handle)
       let position = handle.position
       if position.x == 0.5 {
-        return [CGRect(x: center.x - Self.sideHalfLength, y: center.y, width: Self.sideHalfLength * 2, height: 0)
-          .insetBy(dx: -10, dy: -10)]
+        return [
+          CGRect(x: center.x - Self.sideHalfLength, y: center.y, width: Self.sideHalfLength * 2, height: 0)
+            .insetBy(dx: -10, dy: -10)
+        ]
       }
       if position.y == 0.5 {
-        return [CGRect(x: center.x, y: center.y - Self.sideHalfLength, width: 0, height: Self.sideHalfLength * 2)
-          .insetBy(dx: -10, dy: -10)]
+        return [
+          CGRect(x: center.x, y: center.y - Self.sideHalfLength, width: 0, height: Self.sideHalfLength * 2)
+            .insetBy(dx: -10, dy: -10)
+        ]
       }
       return [
         CGRect(
@@ -221,8 +225,7 @@ struct CaptureEditOverlay: NSViewRepresentable {
         return
       }
       if isExporting {
-        guard allowsFileDrag else { return }
-        guard hypot(point.x - origin.x, point.y - origin.y) >= 3 else { return }
+        guard allowsFileDrag, hypot(point.x - origin.x, point.y - origin.y) >= 3 else { return }
         self.origin = nil
         guard let item = makeDragItem?(cropFrame) else {
           NSSound.beep()
