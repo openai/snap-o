@@ -13,13 +13,10 @@ class AndroidLibraryConventionPlugin : Plugin<Project> {
 
         val extension = target.extensions.getByType<LibraryExtension>()
         extension.apply {
-            compileSdk {
-                version = release(37) { minorApiLevel = 2 }
-            }
+            compileSdk = 36
 
             defaultConfig {
                 minSdk = 24
-                aarMetadata.minCompileSdk = 36
             }
 
             buildTypes {

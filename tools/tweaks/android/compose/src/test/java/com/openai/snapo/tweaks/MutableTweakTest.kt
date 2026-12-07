@@ -1,7 +1,7 @@
 package com.openai.snapo.tweaks
 
 import androidx.compose.runtime.MutableState
-import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.junit4.createComposeRule
 import com.openai.snapo.tweaks.internal.TweakRegistry
 import com.openai.snapo.tweaks.internal.TweaksRuntimePolicy
 import org.junit.After

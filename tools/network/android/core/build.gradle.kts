@@ -28,12 +28,11 @@ snapoTool {
 
 dependencies {
     implementation(project(":tool-core"))
-    api(libs.kotlinx.coroutines.core)
-    // AGP 9's built-in Kotlin compiler can read the 1.11 API. JSON supplies the current runtime.
-    api(libs.serialization.api)
+    api(published.kotlinx.coroutines.core)
+    api(published.serialization.core)
 
-    implementation(libs.androidx.annotation)
-    implementation(libs.serialization.json)
+    implementation(published.androidx.core.ktx)
+    implementation(published.serialization.json)
     testImplementation(libs.junit4)
 }
 

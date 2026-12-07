@@ -9,9 +9,9 @@ description = "View bindings for Snap-O tweak values."
 android { namespace = "com.openai.snapo.tweaks.views" }
 
 dependencies {
-    api(libs.kotlinx.coroutines.core)
-    implementation(libs.kotlinx.coroutines.android)
-    implementation(libs.androidx.annotation)
+    api(published.kotlinx.coroutines.core)
+    implementation(published.kotlinx.coroutines.android)
+    implementation(published.androidx.annotation)
 }
 
 val verifyNoComposeDependencies = tasks.register("verifyNoComposeDependencies") {

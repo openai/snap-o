@@ -21,9 +21,9 @@ class MavenPublishConventionPlugin : Plugin<Project> {
             target.pluginManager.apply("com.vanniktech.maven.publish")
 
             // AGP 9's built-in Kotlin 2.2 compiler can read metadata through version 2.3.
-            val libraries = target.extensions.getByType<VersionCatalogsExtension>().named("libs")
+            val libraries = target.extensions.getByType<VersionCatalogsExtension>().named("published")
             target.extensions.configure<KotlinAndroidExtension> {
-                coreLibrariesVersion = libraries.findVersion("publishedKotlin").get().requiredVersion
+                coreLibrariesVersion = libraries.findVersion("kotlin").get().requiredVersion
                 compilerOptions.languageVersion.set(KotlinVersion.fromVersion(coreLibrariesVersion.substringBeforeLast('.')))
             }
 

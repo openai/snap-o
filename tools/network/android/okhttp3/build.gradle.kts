@@ -12,8 +12,8 @@ android {
 
 dependencies {
     implementation(project(":network"))
-    api(libs.okhttp3.okhttp)
-    api(libs.kotlinx.coroutines.core)
+    api(published.okhttp3.okhttp)
+    api(published.kotlinx.coroutines.core)
     testImplementation(libs.junit4)
-    testImplementation(libs.okhttp3.mockwebserver3)
+    testImplementation(published.okhttp3.mockwebserver3)
 }
