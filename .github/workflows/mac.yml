@@ -82,6 +82,7 @@ jobs:
           key: mac-swift-v1-${{ runner.os }}-${{ runner.arch }}-${{ env.XCODE_VERSION }}-${{ hashFiles('app-macos/**/Package.resolved') }}-${{ github.sha }}
           restore-keys: |
             mac-swift-v1-${{ runner.os }}-${{ runner.arch }}-${{ env.XCODE_VERSION }}-${{ hashFiles('app-macos/**/Package.resolved') }}-
+            mac-swift-v1-${{ runner.os }}-${{ runner.arch }}-${{ env.XCODE_VERSION }}-
       - name: Build macOS tests
         id: build-tests
         timeout-minutes: 8
