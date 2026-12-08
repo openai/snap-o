@@ -53,7 +53,7 @@ Use the OkHttp interceptor for OkHttp directly or through Ktor's OkHttp engine.
 
 ``` { .toml title="gradle/libs.versions.toml" data-emphasis-lines="2,5,6" }
 [versions]
-snapo = "15.3.0"
+snapo = "16.0.0"
 
 [libraries]
 snapo-network-okhttp3 = { module = "com.openai.snapo:network-okhttp3", version.ref = "snapo" }
@@ -73,8 +73,8 @@ dependencies {
 
 ``` { .kotlin title="app/build.gradle.kts" data-emphasis-lines="2,3" }
 dependencies {
-    debugImplementation("com.openai.snapo:network-okhttp3:15.3.0")
-    releaseImplementation("com.openai.snapo:network-okhttp3-noop:15.3.0")
+    debugImplementation("com.openai.snapo:network-okhttp3:16.0.0")
+    releaseImplementation("com.openai.snapo:network-okhttp3-noop:16.0.0")
 }
 ```
 
@@ -95,7 +95,7 @@ Use the HttpURLConnection interceptor on Android 7.0 (API 24) or newer.
 
 ``` { .toml title="gradle/libs.versions.toml" data-emphasis-lines="2,5,6" }
 [versions]
-snapo = "15.3.0"
+snapo = "16.0.0"
 
 [libraries]
 snapo-network-httpurlconnection = { module = "com.openai.snapo:network-httpurlconnection", version.ref = "snapo" }
@@ -115,8 +115,8 @@ dependencies {
 
 ``` { .kotlin title="app/build.gradle.kts" data-emphasis-lines="2,3" }
 dependencies {
-    debugImplementation("com.openai.snapo:network-httpurlconnection:15.3.0")
-    releaseImplementation("com.openai.snapo:network-httpurlconnection-noop:15.3.0")
+    debugImplementation("com.openai.snapo:network-httpurlconnection:16.0.0")
+    releaseImplementation("com.openai.snapo:network-httpurlconnection-noop:16.0.0")
 }
 ```
 
@@ -260,7 +260,7 @@ For a gzip-compressed request body, Network Inspector and `snapo-network show` p
 
 The request list follows new calls at the bottom, or at the top when sorted newest-first. Scroll away from that edge to pause, then return to resume. While paused, the list keeps the same request in view as calls arrive or sorting changes. Your selected request stays selected.
 
-Right-click an HTTP request and choose **Copy as cURL** to copy its method, headers, and captured body. The command preserves binary bodies and text beginning with `@`. With Android Network 15.3.0, cURL treats brackets and braces in the copied URL as literal characters.
+Right-click an HTTP request and choose **Copy as cURL** to copy its method, headers, and captured body. The command preserves binary bodies and text beginning with `@`. With Android Network 15.3.0 or later, cURL treats brackets and braces in the copied URL as literal characters.
 
 ### Intercept requests {#python-overrides}
 
@@ -320,7 +320,7 @@ The [Network Inspector skill](https://github.com/openai/snap-o/tree/main/skills/
 - Update the Snap-O desktop app and Android dependency together if a protocol mismatch appears.
 - The replay buffer retains up to five minutes, 10,000 events, or 16 MiB of total event data, whichever limit is reached first.
 - Individual request and response bodies are captured up to 5 MiB by default. Larger bodies are truncated.
-- Android Network 15.3.0 skips a server-sent event that exceeds 1,048,576 UTF-16 code units. Capture resumes after the next blank line. Event numbers include skipped events.
+- Android Network 15.3.0 and later skip a server-sent event that exceeds 1,048,576 UTF-16 code units. Capture resumes after the next blank line. Event numbers include skipped events.
 
 ## Advanced setup {#advanced data-step="6"}
 
