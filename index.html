@@ -4,11 +4,11 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Snap-O</title>
-    <meta name="description" content="Snap-O is a fast, tidy macOS app for Android inspection: capture screenshots and recordings, and inspect network traffic.">
+    <meta name="description" content="Capture your Android screen, inspect network requests, and tweak your app’s UI from your Mac.">
 
     <meta property="og:title" content="Snap-O">
 
-    <meta property="og:description" content="Capture screenshots and recordings, and inspect Android app network traffic on macOS.">
+    <meta property="og:description" content="Capture your Android screen, inspect network requests, and tweak your app’s UI from your Mac.">
 
     <meta property="og:type" content="website">
 
@@ -19,42 +19,36 @@
     <link rel="stylesheet" href="assets/theme.css">
     <link rel="stylesheet" href="assets/robot.css">
     <link rel="stylesheet" href="assets/index.css">
+    <link rel="stylesheet" href="assets/setup.css">
   </head>
   <body class="page-home">
 
-    <div class="space-scene" aria-hidden="true">
-      <div class="stars"></div>
-      <div class="space-planet">
-        <img src="assets/space-planet.webp" alt="" width="1254" height="1254">
-      </div>
-    </div>
-
-
-
+<div class="hero-sky" aria-hidden="true">
+  <div class="star-field"></div>
+  <div class="planet-frame"></div>
+</div>
 <main id="main">
   <section class="hero">
     <div class="wrap hero-grid">
       <div class="hero-copy">
         <h1 id="snap-o">Snap-O</h1>
-        <p class="subtitle">Android Inspection System</p>
 
-<p class="lead">A fast, tidy macOS app for Android developers: capture screenshots and recordings, and inspect network traffic from Android devices and emulators.</p>
+<p class="lead">Inspect live network requests, capture your Android screen, and try UI changes without rebuilding.</p>
 
 
         <div class="cta">
-
-          <a class="btn primary" href="https://github.com/openai/snap-o/releases/latest">Download for macOS</a>
-
-          <a class="secondary-link" href="https://github.com/openai/snap-o">View on GitHub</a>
-
+          <a class="btn primary" href="https://github.com/openai/snap-o/releases/latest/download/Snap-O.dmg">Download for macOS</a>
+          <button class="btn secondary" type="button" data-setup="install" aria-haspopup="dialog" hidden>Set up with Codex</button>
+          <a class="repo-link" href="https://github.com/openai/snap-o" aria-label="View Snap-O on GitHub" title="View Snap-O on GitHub"></a>
         </div>
-        <p class="note">Requires macOS 26+ and Android Platform Tools (<code>adb</code>).</p>
+        <p class="note">macOS 26 or later on Apple silicon</p>
       </div>
       <div class="robot-orbit">
-        <img class="space-rocket" src="assets/space-rocket.webp" alt="" width="200" height="200" aria-hidden="true">
-        <button class="robot-flight " type="button" aria-label="Make Snap-O do a backflip" title="Make Snap-O do a backflip">
 
-  <img class="space-robot" src="assets/space-robot.webp" alt="" width="550" height="550" fetchpriority="high" draggable="false">
+<button class="robot-flight" type="button"
+        aria-label="Make Snap-O do a backflip" title="Make Snap-O do a backflip" disabled>
+
+  <img class="space-robot" src="assets/space-robot.webp" alt="" width="1200" height="1200" fetchpriority="high" draggable="false">
 
 </button>
       </div>
@@ -63,42 +57,60 @@
   <div class="section section-features">
     <div class="wrap">
 
-      <section class="product-section">
+      <section class="product-section" id="network-inspector">
         <h2 class="product-title">Network inspector</h2>
-        <div><p class="product-copy">Inspect HTTP and HTTPS requests, Server-Sent Events (SSE), and WebSocket messages. Edit or mock HTTP responses with Python handlers.</p><a class="section-link" href="network-inspector.html">Set up Network</a></div>
+        <div><p class="product-copy">Add Network to your debug build to see requests as they happen. Check the timing, read the JSON, or try a different response.</p><a class="section-link" href="network-inspector.html">Set up Network</a></div>
       </section>
 
-      <section class="product-section">
+      <section class="product-section" id="screen-capture">
         <h2 class="product-title">Screen capture</h2>
-        <div><p class="product-copy">Crop screenshots and trim recordings before sharing them. Save the captures you want to keep in Capture History, and inspect recordings frame by frame.</p><a class="section-link" href="screen-capture.html">Screen capture guide</a></div>
+        <div><p class="product-copy">Connect a phone or start an emulator. Drag a screenshot into your pull request, or record a walkthrough and trim the ends.</p><a class="section-link" href="screen-capture.html">Screen capture guide</a></div>
       </section>
 
-      <section class="product-section">
+      <section class="product-section" id="tweaks">
         <h2 class="product-title">Tweaks</h2>
-        <div><p class="product-copy">Adjust values from Compose and other Kotlin code. Change app-owned settings and run actions through the Tool pane, an optional on-device panel, the REST API, or an agent.</p><a class="section-link" href="tweaks.html">Set up Tweaks</a></div>
+        <div><p class="product-copy">Try a larger title or a snappier animation without rebuilding. Reset the value, or keep the change in your code.</p><a class="section-link" href="tweaks.html">Set up Tweaks</a></div>
       </section>
 
-      <section class="product-section">
-        <h2 class="product-title">Build your own tools</h2>
-        <div><p class="product-copy">Bundle app-specific debugging tools with your Android app. Define HTTP routes and live events, then display a web frontend in Snap-O's Tool pane.</p><a class="section-link" href="plugins.html">Build a tool</a></div>
+      <section class="product-section" id="custom-tools">
+        <h2 class="product-title">Custom tools</h2>
+        <div><p class="product-copy">Build debugging tools for yourself or your team. You decide what they do and how they look in Snap-O.</p><a class="section-link" href="plugins.html">Build a tool</a></div>
       </section>
 
     </div>
   </div>
 </main>
 
+
+    <dialog id="setup" aria-labelledby="setup-title">
+  <form method="dialog">
+    <h2 id="setup-title">Set up with Codex</h2>
+    <button class="dismiss" type="submit">Close</button>
+  </form>
+  <label for="setup-tool">What would you like to do?</label>
+  <select id="setup-tool" autofocus>
+    <option value="install">Install Snap-O</option>
+    <option value="network">Inspect network requests</option>
+    <option value="capture">Capture my Android screen</option>
+    <option value="tweaks">Adjust my app with Tweaks</option>
+  </select>
+  <p id="setup-help"></p>
+  <p id="setup-prompt" tabindex="0"></p>
+  <button class="copy-prompt" type="button">Copy prompt</button>
+  <span role="status"></span>
+</dialog>
+    <script src="assets/setup.js" defer></script>
+
     <footer>
       <div class="wrap footer-row">
-
-        <p class="footer-copy">© <span id="year"></span> OpenAI</p>
-        <p class="footer-copy">Apache 2.0</p>
-
+        <span>© <span id="year"></span> OpenAI</span>
+        <span>Apache 2.0</span>
       </div>
     </footer>
-    <script>window.Prism = { manual: true };</script>
+    <script>document.getElementById("year").textContent = new Date().getFullYear();</script>
 
-    <script src="assets/guide.js"></script>
-    <script src="assets/robot.js?v=clockwise-1" defer></script>
     <script src="assets/planet.js" defer></script>
+    <script src="assets/orbit.js" type="module"></script>
+
   </body>
 </html>

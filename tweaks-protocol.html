@@ -11,18 +11,17 @@
 
     <link rel="stylesheet" href="assets/robot.css">
     <link rel="stylesheet" href="assets/guide.css"><link rel="stylesheet" href="assets/tweaks-protocol.css">
+
   </head>
   <body class="page-guide">
 
 
-
-    <button class="robot-flight guide-robot" type="button" aria-label="Make Snap-O do a backflip" title="Make Snap-O do a backflip">
+<button class="robot-flight guide-robot" type="button"
+        aria-label="Make Snap-O do a backflip" title="Make Snap-O do a backflip">
 
   <img class="space-robot" src="assets/space-robot-small.webp" alt="" width="224" height="224" loading="lazy" draggable="false">
 
 </button>
-
-
 <main>
   <section class="guide-hero">
     <div class="wrap">
@@ -34,18 +33,46 @@
           <a href="index.html">Snap-O</a>
 
           <span aria-hidden="true">-</span>
-          <a href="tweaks.html">Tweaks Guide</a>
+          <a href="tweaks.html">Tweaks</a>
 
         </nav>
 
         <h1 id="tweaks-protocol">Tweaks Protocol</h1>
 
-<p class="lead">Read registered Android values, change or reset them, invoke app-owned actions, and subscribe to updates through the Snap-O Tweaks HTTP and event-stream protocol.</p>
+<p class="lead">Use the Tweaks API to read and change values in your app, trigger actions, or follow updates as they happen.</p>
 
       </div>
+
+
     </div>
   </section>
   <div class="wrap guide-layout">
+    <details class="guide-contents">
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <ul>
+
+          <li><a href="#overview">Protocol overview</a></li>
+
+          <li><a href="#get-app">App discovery</a></li>
+
+          <li><a href="#get-app-icon">App icons</a></li>
+
+          <li><a href="#get-tweaks">GET /tweaks</a></li>
+
+          <li><a href="#adjusted-tweaks">Adjusted history</a></li>
+
+          <li><a href="#patch-tweaks">PATCH /tweaks</a></li>
+
+          <li><a href="#tweak-actions">POST /tweaks/action</a></li>
+
+          <li><a href="#tweak-events">GET /tweaks/events</a></li>
+
+          <li><a href="#errors">Error responses</a></li>
+
+        </ul>
+      </nav>
+    </details>
     <article>
 
       <section class="guide-section" id="overview">
@@ -482,25 +509,24 @@ data: {"tweaks":[{"name":"Typography/Font size","type":"int","default":36,"value
   </div>
 </main>
 
+
     <footer>
       <div class="wrap footer-row">
-
         <span>© <span id="year"></span> OpenAI</span>
         <span>Apache 2.0</span>
-
       </div>
     </footer>
+    <script>document.getElementById("year").textContent = new Date().getFullYear();</script>
+
     <script>window.Prism = { manual: true };</script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/prism.min.js" defer></script>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/prism.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/components/prism-json.min.js" defer></script>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/components/prism-json.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/components/prism-http.min.js" defer></script>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/components/prism-http.min.js"></script>
-
-
-    <script src="assets/guide.js"></script>
-    <script src="assets/robot.js?v=clockwise-1" defer></script>
+    <script src="assets/guide.js" defer></script>
+    <script src="assets/robot.js" defer></script>
 
   </body>
 </html>

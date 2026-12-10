@@ -11,18 +11,17 @@
 
     <link rel="stylesheet" href="assets/robot.css">
     <link rel="stylesheet" href="assets/guide.css"><link rel="stylesheet" href="assets/tweaks.css">
+    <link rel="stylesheet" href="assets/setup.css">
   </head>
   <body class="page-guide">
 
 
-
-    <button class="robot-flight guide-robot" type="button" aria-label="Make Snap-O do a backflip" title="Make Snap-O do a backflip">
+<button class="robot-flight guide-robot" type="button"
+        aria-label="Make Snap-O do a backflip" title="Make Snap-O do a backflip">
 
   <img class="space-robot" src="assets/space-robot-small.webp" alt="" width="224" height="224" loading="lazy" draggable="false">
 
 </button>
-
-
 <main>
   <section class="guide-hero">
     <div class="wrap">
@@ -30,40 +29,83 @@
 
         <a class="back-link" href="index.html">Snap-O</a>
 
-        <h1 id="tweaks-guide">Tweaks Guide</h1>
+        <h1 id="tweaks-guide">Tweaks</h1>
 
-<p class="lead">Expose values, app-owned settings, and actions from Compose, Views, ViewModels, and other Kotlin code. Interact with them through Snap-O’s Tool pane, an optional on-device panel, the REST API, or an agent.</p>
+<p class="lead">Drag a slider to try a new font size while your app runs. Click the reset arrow to go back.</p>
 
       </div>
+
+
+
+      <a class="tool-preview" href="assets/tweaks-pane.jpg" aria-label="Open full screenshot. The Typography controls show a font size of 42 and a reset button next to the slider.">
+        <picture>
+          <source media="(max-width: 640px)" srcset="assets/tweaks-typography.jpg"
+                  width="396" height="244">
+          <img src="assets/tweaks-pane.jpg" width="792" height="248" alt="The Typography controls show a font size of 42 and a reset button next to the slider.">
+        </picture>
+      </a>
+
+
+      <div class="guide-actions">
+        <button type="button" data-setup="tweaks" aria-haspopup="dialog" hidden>Set up with Codex</button>
+        <div class="guide-links">
+
+          <a href="#install">Compose</a>
+
+          <a href="#without-compose">Views and Kotlin</a>
+
+        </div>
+      </div>
+
     </div>
   </section>
   <div class="wrap guide-layout">
+    <details class="guide-contents">
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <ul>
+
+          <li><a href="#install">Add Tweaks to Compose</a></li>
+
+          <li><a href="#without-compose">Use Tweaks with Views or Kotlin</a></li>
+
+          <li><a href="#expose-values">Try a font size in Compose</a></li>
+
+          <li><a href="#app-owned-settings">Delegate to app-owned settings</a></li>
+
+          <li><a href="#groups-and-lifecycle">Group tweaks by section (optional)</a></li>
+
+          <li><a href="#interact">Interact with tweaks</a></li>
+
+          <li><a href="#apply-tweaks">Apply tweaks to your codebase</a></li>
+
+          <li><a href="#floating-overlay">Optional floating panel</a></li>
+
+          <li><a href="#troubleshoot">Troubleshooting</a></li>
+
+        </ul>
+      </nav>
+    </details>
     <article>
 
-      <section class="guide-section" id="maven-central">
+      <section class="guide-section" id="install">
         <div class="section-heading">
           <span class="step" aria-hidden="true">1</span>
-          <h2>Use Maven Central</h2>
+          <h2>Add Tweaks to Compose</h2>
         </div>
         <div class="section-body">
-<p class="prose">Snap-O publishes its Android libraries to <a href="https://central.sonatype.com/namespace/com.openai.snapo">Maven Central</a>. Most Android projects already include <code>mavenCentral()</code>; add it to your dependency sources if yours does not.</p>
+<p class="prose">Use <code>tweaks</code> in debug builds and <code>tweaks-noop</code> in release builds. The same Compose code works in both. If you use Views or plain Kotlin, <a href="#without-compose">start with <code>tweaks-core</code></a> instead.</p>
+<p class="prose">The overlay is optional. Leave out both overlay dependencies if you only want to edit values on your Mac.</p>
+<details id="maven-central"><summary>Need to add Maven Central?</summary><div class="details-body">
+
+<p class="prose">Most projects already have <code>mavenCentral()</code>. If yours doesn’t, add it to the repositories in your settings file. Snap-O publishes the <a href="https://central.sonatype.com/namespace/com.openai.snapo">Android libraries on Maven Central</a>.</p>
 <div class="code-block"><div class="code-head"><span>settings.gradle.kts</span><button class="copy-button" type="button">Copy</button></div><pre><code class="syntax-code" data-emphasis-lines="4" data-language="kotlin">dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
     }
 }</code></pre></div>
-</div>
-      </section>
-
-      <section class="guide-section" id="install">
-        <div class="section-heading">
-          <span class="step" aria-hidden="true">2</span>
-          <h2>Add the Android dependencies</h2>
-        </div>
-        <div class="section-body">
-<p class="prose">Add the real Tweaks implementation to debug builds and the matching no-op implementation to release builds. Both expose the same Compose functions without shipping the live registry or server in release. Ordinary Compose tweaks keep writable local state initialized from their defaults. App-owned Compose tweaks read and write their source without registering or observing it. Actions are not registered or invoked. The no-op artifacts remain the recommended release setup.</p>
-<p class="prose">The overlay dependencies are optional. Add both only if you want an on-device floating panel. Their matching public APIs let the same app-root code compile in debug and release.</p>
+</div></details>
 <div aria-label="Tweaks dependency format" class="dependency-format-tabs" role="tablist"><button aria-controls="tweaks-catalog-panel" aria-selected="true" class="dependency-format-tab" id="tweaks-catalog-tab" role="tab" tabindex="0" type="button">Version catalog</button><button aria-controls="tweaks-direct-panel" aria-selected="false" class="dependency-format-tab" id="tweaks-direct-tab" role="tab" tabindex="-1" type="button">Direct dependency</button></div>
 <div aria-labelledby="tweaks-catalog-tab" class="dependency-format-panel" id="tweaks-catalog-panel" role="tabpanel">
 <div class="code-block"><div class="code-head"><span>gradle/libs.versions.toml</span><button class="copy-button" type="button">Copy</button></div><pre><code class="syntax-code" data-emphasis-lines="2,5,6,8,9,10" data-language="toml">[versions]
@@ -97,7 +139,7 @@ snapo-tweaks-overlay-noop = { module = "com.openai.snapo:tweaks-overlay-noop", v
 </div>
 
 <p class="prose">Add the Tweaks dependencies to each Android module that calls the <code>tweak(...)</code> function. In a multi-module app, a shared Gradle convention plugin can apply the debug and release pair consistently. Only the module that installs the optional overlay needs its additional overlay dependencies.</p>
-<p class="notice">If a real Tweaks artifact is included in a nondebuggable app, its Compose functions behave like the no-op implementation: ordinary tweaks keep writable local state, and app-owned tweaks read and write their source. The server does not start and the floating overlay stays hidden unless you explicitly enable Tweaks for that app.</p>
+<p class="notice">The no-op library keeps ordinary tweaks in local state and lets app-owned tweaks read and write their source. It doesn’t register actions or start a server. In a nondebuggable app, the live library follows the same rules and hides the overlay unless you explicitly enable Tweaks.</p>
 <details><summary>Enable Tweaks in release builds</summary><div class="details-body">
 
 <p class="prose">Only when you intentionally include the real Tweaks artifacts in a release build, add this metadata directly to your application's <code>&lt;application&gt;</code> element. It enables the Tweaks server and, if installed and enabled, the on-device overlay.</p>
@@ -116,7 +158,7 @@ snapo-tweaks-overlay-noop = { module = "com.openai.snapo:tweaks-overlay-noop", v
       <section class="guide-section" id="without-compose">
         <div class="section-heading">
 
-          <h2>Use tweaks without Compose</h2>
+          <h2>Use Tweaks with Views or Kotlin</h2>
         </div>
         <div class="section-body">
 <p class="prose">Use <code>tweaks-core</code> in Views, ViewModels, services, and ordinary Kotlin classes. It has no Compose dependency and shares the registry with the Compose API. Use matching versions for all Snap-O artifacts. Existing Compose apps keep using <code>tweaks</code> and <code>tweaks-noop</code>; these bring in <code>tweaks-core</code> and <code>tweaks-core-noop</code> transitively. Add the core dependencies directly only when using tweaks without Compose.</p>
@@ -157,16 +199,15 @@ binding.close()</code></pre></div>
 
       <section class="guide-section" id="expose-values">
         <div class="section-heading">
-          <span class="step" aria-hidden="true">3</span>
-          <h2>Expose values from Compose</h2>
+          <span class="step" aria-hidden="true">2</span>
+          <h2>Try a font size in Compose</h2>
         </div>
         <div class="section-body">
-<p class="prose">Replace a fixed UI value with a tweak at the place that consumes it. Snap-O registers the control while that composable is in composition and returns observable <code>MutableState&lt;T&gt;</code> that updates as you edit its value. Ordinary tweaks support integers, floating-point numbers, booleans, strings, colors, and enums. The libraries also support <a href="#bezier-curves">Bézier curves</a>.</p>
+<p class="prose">Pick a <code>Text</code> in your app. Replace its fixed font size with a tweak, keeping the current size as the default. Here, the text starts at 36 sp.</p>
 <div class="code-block"><div class="code-head"><span>Kotlin · typography</span><button class="copy-button" type="button">Copy</button></div><pre><code class="syntax-code" data-language="kotlin">import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.openai.snapo.tweaks.tweak
@@ -174,7 +215,7 @@ import com.openai.snapo.tweaks.tweak
 @Composable
 fun TypographyPreview() {
     val text by tweak(
-        stringResource(R.string.preview_text),
+        "Make it feel right.",
         name = "Typography/Preview text",
     )
 
@@ -185,6 +226,8 @@ fun TypographyPreview() {
         color = tweak(Color(0xFF18212F), "Colors/Text").value,
     )
 }</code></pre></div>
+<p class="notice">Open the screen with your text, then <a href="#app-inspector">open Tweaks</a>. Under <strong>Typography</strong>, drag <strong>Font size</strong> from 36 to 42. The text grows right away. The reset arrow takes it back to 36.</p>
+<p class="prose">A control stays visible while its composable is in composition. Each call to <code>tweak</code> returns a <code>MutableState&lt;T&gt;</code> that updates as you edit the value. You can also try <a href="#bezier-curves">Bézier curves</a>.</p>
 <h3 id="compose-function-reference">Compose function reference</h3>
 <p class="prose">Import <code>com.openai.snapo.tweaks.tweak</code> and call the overload matching your default value from composition. Every overload returns <code>MutableState&lt;T&gt;</code>. Use <code>val value by tweak(...)</code> to read it, or <code>var value by tweak(...)</code> to read and write it. Import <code>androidx.compose.runtime.setValue</code> for writable delegates. Numeric ranges and increments are optional. Enum options follow declaration order and use each constant’s name. For strings, name the <code>name</code> argument to distinguish it from the default value.</p>
 <div class="code-block"><div class="code-head"><span>com.openai.snapo.tweaks · Kotlin</span><button class="copy-button" type="button">Copy</button></div><pre><code class="syntax-code" data-language="kotlin">@Composable
@@ -305,7 +348,7 @@ See the <a href="tweaks-protocol.html#bezier-curves">protocol reference</a> for 
 
       <section class="guide-section" id="app-owned-settings">
         <div class="section-heading">
-          <span class="step" aria-hidden="true">4</span>
+          <span class="step" aria-hidden="true">3</span>
           <h2>Delegate to app-owned settings</h2>
         </div>
         <div class="section-body">
@@ -404,7 +447,7 @@ fun MotionPreview() {
 
       <section class="guide-section" id="groups-and-lifecycle">
         <div class="section-heading">
-          <span class="step" aria-hidden="true">5</span>
+          <span class="step" aria-hidden="true">4</span>
           <h2>Group tweaks by section (optional)</h2>
         </div>
         <div class="section-body">
@@ -458,11 +501,11 @@ fun MotionSection(isExpanded: Boolean) {
 
       <section class="guide-section" id="interact">
         <div class="section-heading">
-          <span class="step" aria-hidden="true">6</span>
+          <span class="step" aria-hidden="true">5</span>
           <h2>Interact with tweaks</h2>
         </div>
         <div class="section-body">
-<p class="prose">Once the enabled app exposes a tweak, choose the interaction that fits your workflow: inspect the app on your Mac, use an optional panel on the device, call the REST API, or let an agent work with the same live values.</p>
+<p class="prose">You can edit tweaks on your Mac, on your device, or through the CLI or REST API.</p>
 <h3 id="app-inspector">Tool pane</h3>
 <p class="prose">Snap-O’s Tool pane shows one picker row per running app process, with shortcuts for Network and Tweaks when available. The Tweaks tool shows controls registered by the app’s active owners, including Compose and <code>TweakScope</code>.</p>
 <ol class="verify-list">
@@ -484,7 +527,7 @@ fun MotionSection(isExpanded: Boolean) {
 <p class="prose">Use <code>snapo-tweaks</code> to read and change your app’s values from the terminal. It works on macOS and Linux without the Mac app running.</p>
 <details><summary>Install the command-line tool</summary><div class="details-body">
 
-<p class="prose">You'll need Python 3, Android Platform Tools, and Tweaks enabled in your Android app.</p>
+<p class="prose">You’ll need Python 3, <a href="screen-capture.html#platform-tools"><code>adb</code></a>, and Tweaks enabled in your app.</p>
 <p class="prose">On macOS, the tool comes with Snap-O. Run this to make it available in your terminal:</p>
 <div class="code-block"><div class="code-head"><span>bash</span><button class="copy-button" type="button">Copy</button></div><pre><code class="syntax-code" data-language="bash">export PATH="/Applications/Snap-O.app/Contents/MacOS:$PATH"</code></pre></div>
 <p class="prose">On Linux, or on macOS without Snap-O, download it directly:</p>
@@ -512,13 +555,13 @@ snapo-tweaks action 'Motion/Toggle animation' -s SERIAL -n SOCKET</code></pre></
 <p class="prose">Run <code>snapo-tweaks --help</code> for more commands, or add <code>--help</code> to any command for its options.</p>
 </div></details>
 <h3 id="agents">Codex skill</h3>
-<p class="prose">The <a href="https://github.com/openai/snap-o/tree/main/skills/snap-o-tweaks">Tweaks skill</a> lives in <code>skills/snap-o-tweaks</code>. It includes the CLI and instructions for reading, changing, and resetting your app’s tweaks.</p>
+<p class="prose">The <a href="https://github.com/openai/snap-o/tree/main/skills/snap-o-tweaks">Tweaks skill</a> includes the CLI. With your screen open, try asking Codex “Which tweaks have I changed on this screen?”</p>
 </div>
       </section>
 
       <section class="guide-section" id="apply-tweaks">
         <div class="section-heading">
-          <span class="step" aria-hidden="true">7</span>
+          <span class="step" aria-hidden="true">6</span>
           <h2>Apply tweaks to your codebase</h2>
         </div>
         <div class="section-body">
@@ -531,8 +574,8 @@ snapo-tweaks action 'Motion/Toggle animation' -s SERIAL -n SOCKET</code></pre></
 
       <section class="guide-section" id="floating-overlay">
         <div class="section-heading">
-          <span class="step" aria-hidden="true">8</span>
-          <h2>Optional: add an on-device floating panel</h2>
+          <span class="step" aria-hidden="true">7</span>
+          <h2>Add an optional on-device panel</h2>
         </div>
         <div class="section-body">
 <p class="prose">The optional overlay provides <code>SnapOTweakOverlay</code> for apps that also want to edit live tweaks on the device. Place it after your app content in a fullscreen <code>Box</code>. Snap-O owns and persists the developer setting, and the overlay automatically discovers tweaks from active owners. Its matching no-op artifact draws nothing in release, so this code belongs in your shared source set.</p>
@@ -588,7 +631,7 @@ fun ProfileScreen() {
 
       <section class="guide-section" id="troubleshoot">
         <div class="section-heading">
-          <span class="step" aria-hidden="true">9</span>
+          <span class="step" aria-hidden="true">8</span>
           <h2>Troubleshooting</h2>
         </div>
         <div class="section-body">
@@ -611,13 +654,11 @@ fun ProfileScreen() {
       <nav>
         <ol class="quick-jump-list">
 
-          <li><a class="quick-jump-link" href="#maven-central">Use Maven Central</a></li>
+          <li><a class="quick-jump-link" href="#install">Add Tweaks to Compose</a></li>
 
-          <li><a class="quick-jump-link" href="#install">Add the Android dependencies</a></li>
+          <li><a class="quick-jump-link" href="#without-compose">Use Tweaks with Views or Kotlin</a></li>
 
-          <li><a class="quick-jump-link" href="#without-compose">Use tweaks without Compose</a></li>
-
-          <li><a class="quick-jump-link" href="#expose-values">Expose values from Compose</a></li>
+          <li><a class="quick-jump-link" href="#expose-values">Try a font size in Compose</a></li>
 
           <li><a class="quick-jump-link" href="#app-owned-settings">Delegate to app-owned settings</a></li>
 
@@ -637,27 +678,45 @@ fun ProfileScreen() {
   </div>
 </main>
 
+
+    <dialog id="setup" aria-labelledby="setup-title">
+  <form method="dialog">
+    <h2 id="setup-title">Set up with Codex</h2>
+    <button class="dismiss" type="submit">Close</button>
+  </form>
+  <label for="setup-tool">What would you like to do?</label>
+  <select id="setup-tool" autofocus>
+    <option value="install">Install Snap-O</option>
+    <option value="network">Inspect network requests</option>
+    <option value="capture">Capture my Android screen</option>
+    <option value="tweaks">Adjust my app with Tweaks</option>
+  </select>
+  <p id="setup-help"></p>
+  <p id="setup-prompt" tabindex="0"></p>
+  <button class="copy-prompt" type="button">Copy prompt</button>
+  <span role="status"></span>
+</dialog>
+    <script src="assets/setup.js" defer></script>
+
     <footer>
       <div class="wrap footer-row">
-
         <span>© <span id="year"></span> OpenAI</span>
         <span>Apache 2.0</span>
-
       </div>
     </footer>
+    <script>document.getElementById("year").textContent = new Date().getFullYear();</script>
+
     <script>window.Prism = { manual: true };</script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/prism.min.js" defer></script>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/prism.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/components/prism-bash.min.js" defer></script>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/components/prism-bash.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/components/prism-kotlin.min.js" defer></script>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/components/prism-kotlin.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/components/prism-toml.min.js" defer></script>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/components/prism-toml.min.js"></script>
-
-
-    <script src="assets/guide.js"></script>
-    <script src="assets/robot.js?v=clockwise-1" defer></script>
+    <script src="assets/guide.js" defer></script>
+    <script src="assets/robot.js" defer></script>
 
   </body>
 </html>

@@ -11,18 +11,17 @@
 
     <link rel="stylesheet" href="assets/robot.css">
     <link rel="stylesheet" href="assets/guide.css"><link rel="stylesheet" href="assets/network-inspector.css">
+    <link rel="stylesheet" href="assets/setup.css">
   </head>
   <body class="page-guide">
 
 
-
-    <button class="robot-flight guide-robot" type="button" aria-label="Make Snap-O do a backflip" title="Make Snap-O do a backflip">
+<button class="robot-flight guide-robot" type="button"
+        aria-label="Make Snap-O do a backflip" title="Make Snap-O do a backflip">
 
   <img class="space-robot" src="assets/space-robot-small.webp" alt="" width="224" height="224" loading="lazy" draggable="false">
 
 </button>
-
-
 <main>
   <section class="guide-hero">
     <div class="wrap">
@@ -30,44 +29,82 @@
 
         <a class="back-link" href="index.html">Snap-O</a>
 
-        <h1 id="network-guide">Network Guide</h1>
+        <h1 id="network-guide">Network inspector</h1>
 
-<p class="lead">Capture network requests from an Android app with Snap-O, including response bodies, Server-Sent Events, and WebSocket messages. Works with OkHttp, Ktor's OkHttp engine, and HttpURLConnection.</p>
-<p class="prose" style="margin-top: 18px">To edit API responses or return mock data with Python handlers, see <a href="network-intercept.html">Network Interception</a>.</p>
+<p class="lead">Pick a request to see what your app sent, what came back, and how long it took.</p>
 
       </div>
+
+
+
+      <a class="tool-preview" href="assets/network-pane.jpg" aria-label="Open full screenshot. A GET request to /api/tasks returned 200 OK in 84 ms. The response contains one pending task.">
+        <picture>
+          <source media="(max-width: 640px)" srcset="assets/network-response.jpg"
+                  width="400" height="374">
+          <img src="assets/network-pane.jpg" width="792" height="374" alt="A GET request to /api/tasks returned 200 OK in 84 ms. The response contains one pending task.">
+        </picture>
+      </a>
+
+
+      <div class="guide-actions">
+        <button type="button" data-setup="network" aria-haspopup="dialog" hidden>Set up with Codex</button>
+        <div class="guide-links">
+
+          <a href="#install">Add the library</a>
+
+          <a href="#verify">Inspect a request</a>
+
+        </div>
+      </div>
+
     </div>
   </section>
   <div class="wrap guide-layout">
+    <details class="guide-contents">
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <ul>
+
+          <li><a href="#install">Add the Network library</a></li>
+
+          <li><a href="#connect">Add request interceptors</a></li>
+
+          <li><a href="#verify">Inspect your first request</a></li>
+
+          <li><a href="#cli">Command line</a></li>
+
+          <li><a href="#agents">Codex skill</a></li>
+
+          <li><a href="#troubleshoot">Troubleshooting</a></li>
+
+          <li><a href="#advanced">Advanced setup</a></li>
+
+        </ul>
+      </nav>
+    </details>
     <article>
 
-      <section class="guide-section" id="maven-central">
+      <section class="guide-section" id="install">
         <div class="section-heading">
           <span class="step" aria-hidden="true">1</span>
-          <h2>Use Maven Central</h2>
+          <h2>Add the Network library</h2>
         </div>
         <div class="section-body">
-<p class="prose">Snap-O publishes Android libraries version 3.1.1 and newer to <a href="https://central.sonatype.com/namespace/com.openai.snapo">Maven Central</a>. Most Android projects already include <code>mavenCentral()</code>; add it to your dependency sources if yours does not.</p>
+<p class="prose">Choose the library for your app’s HTTP client. Use the live version in debug builds and its no-op counterpart in release builds. Both have the same API, so your client code can stay the same.</p>
+<details id="maven-central"><summary>Need to add Maven Central?</summary><div class="details-body">
+
+<p class="prose">Most projects already have <code>mavenCentral()</code>. If yours doesn’t, add it to the repositories in your settings file. Snap-O publishes the <a href="https://central.sonatype.com/namespace/com.openai.snapo">Android libraries on Maven Central</a>.</p>
 <div class="code-block"><div class="code-head"><span>settings.gradle.kts</span><button class="copy-button" type="button">Copy</button></div><pre><code class="syntax-code" data-emphasis-lines="4" data-language="kotlin">dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
     }
 }</code></pre></div>
-</div>
-      </section>
-
-      <section class="guide-section" id="install">
-        <div class="section-heading">
-          <span class="step" aria-hidden="true">2</span>
-          <h2>Add the Android dependency</h2>
-        </div>
-        <div class="section-body">
-<p class="prose">Choose the dependency that matches your network client. Use the real interceptor in debug builds and its no-op counterpart in release builds. The no-op artifact preserves the same API while passing traffic through without starting the Snap-O server.</p>
+</div></details>
 <div class="dependency-options">
 <details><summary>OkHttp or Ktor</summary><div class="details-body">
 
-<p class="prose">Use the OkHttp interceptor for OkHttp directly or through Ktor's OkHttp engine.</p>
+<p class="prose">This works with OkHttp and Ktor’s OkHttp engine.</p>
 <div aria-label="OkHttp dependency format" class="dependency-format-tabs" role="tablist"><button aria-controls="okhttp-catalog-panel" aria-selected="true" class="dependency-format-tab" id="okhttp-catalog-tab" role="tab" tabindex="0" type="button">Version catalog</button><button aria-controls="okhttp-direct-panel" aria-selected="false" class="dependency-format-tab" id="okhttp-direct-tab" role="tab" tabindex="-1" type="button">Direct dependency</button></div>
 <div aria-labelledby="okhttp-catalog-tab" class="dependency-format-panel" id="okhttp-catalog-panel" role="tabpanel">
 <div class="code-block"><div class="code-head"><span>gradle/libs.versions.toml</span><button class="copy-button" type="button">Copy</button></div><pre><code class="syntax-code" data-emphasis-lines="2,5,6" data-language="toml">[versions]
@@ -119,11 +156,11 @@ snapo-network-httpurlconnection-noop = { module = "com.openai.snapo:network-http
 
       <section class="guide-section" id="connect">
         <div class="section-heading">
-          <span class="step" aria-hidden="true">3</span>
+          <span class="step" aria-hidden="true">2</span>
           <h2>Add request interceptors</h2>
         </div>
         <div class="section-body">
-<p class="prose">Add the interceptor once when the client is created. Requests made by that client can then be captured and made available to Snap-O. WebSockets require the wrapped factory shown below.</p>
+<p class="prose">Add the interceptor once, where your app builds its client. Snap-O will show requests from that client. For WebSockets, use the wrapped factory below.</p>
 <h3 id="okhttp">OkHttp</h3>
 <div class="code-block"><div class="code-head"><span>Kotlin</span><button class="copy-button" type="button">Copy</button></div><pre><code class="syntax-code" data-language="kotlin">import com.openai.snapo.network.okhttp3.SnapOOkHttpInterceptor
 
@@ -197,17 +234,17 @@ val client = HttpClient(OkHttp) {
 
       <section class="guide-section" id="verify">
         <div class="section-heading">
-          <span class="step" aria-hidden="true">4</span>
-          <h2>Verify the connection</h2>
+          <span class="step" aria-hidden="true">3</span>
+          <h2>Inspect your first request</h2>
         </div>
         <div class="section-body">
 <ol class="verify-list">
-<li><span>Install and launch the debug build on an authorized Android device or emulator.</span></li>
-<li><span>Open Snap-O on macOS and select the connected device.</span></li>
-<li><span>Open <strong>Tools → Show Tool Pane</strong>, use the toolbar tool button, or press <strong>⌘⌥I</strong>.</span></li>
-<li><span>Find the app process in the picker and click its <strong>Network</strong> icon, then trigger a request in the Android app.</span></li>
-<li><span>Open the request to inspect headers, bodies, timing, SSE, or WebSocket messages.</span></li>
+<li><span>Run your debug build on a phone or emulator and select it in Snap-O.</span></li>
+<li><span>Press <code>⌘⌥I</code> to open <strong>Tools → Show Tool Pane</strong>. Click <strong>Network</strong> next to your app.</span></li>
+<li><span>In your app, open a screen that loads data or pull to refresh.</span></li>
+<li><span>Select the new request. You’ll see its URL, status, and timing at the top. Expand <strong>Response Body</strong> to see the data your app received.</span></li>
 </ol>
+<p class="prose">Nothing showing up? Check that the screen uses <a href="#connect">the client you connected</a>, then <a href="#troubleshoot">try these checks</a>.</p>
 <p class="notice">Each running app process has one picker row, with shortcuts for its available tools. At startup, Snap-O restores your last app and tool when available, or selects another available app. During a session, it keeps captured requests visible through disconnects and reconnects when the selected app returns.</p>
 <p class="prose">If the selected Android app stops, click <strong>Open app</strong> on the waiting screen when available, or launch it on your device.</p>
 <h3 id="filter-traffic">Filter traffic</h3>
@@ -231,7 +268,7 @@ val client = HttpClient(OkHttp) {
 <p class="prose">Use <code>snapo-network</code> to read requests and responses from your terminal. It works on macOS and Linux without the Mac app running.</p>
 <details><summary>Install the command-line tool</summary><div class="details-body">
 
-<p class="prose">You'll need Python 3, Android Platform Tools, and Network enabled in your Android app.</p>
+<p class="prose">You’ll need Python 3, <a href="screen-capture.html#platform-tools"><code>adb</code></a>, and Network enabled in your app.</p>
 <p class="prose">On macOS, the tool comes with Snap-O. Run this to make it available in your terminal:</p>
 <div class="code-block"><div class="code-head"><span>bash</span><button class="copy-button" type="button">Copy</button></div><pre><code class="syntax-code" data-language="bash">export PATH="/Applications/Snap-O.app/Contents/MacOS:$PATH"</code></pre></div>
 <p class="prose">On Linux, or on macOS without Snap-O, download it directly:</p>
@@ -256,13 +293,13 @@ snapo-network show -s SERIAL -n SOCKET -r REQUEST_ID --json</code></pre></div>
           <h2>Codex skill</h2>
         </div>
         <div class="section-body">
-<p class="prose">The <a href="https://github.com/openai/snap-o/tree/main/skills/snap-o-network-inspector">Network Inspector skill</a> lives in <code>skills/snap-o-network-inspector</code>. It includes the CLI and instructions for inspecting traffic and changing or mocking responses.</p>
+<p class="prose">The <a href="https://github.com/openai/snap-o/tree/main/skills/snap-o-network-inspector">Network Inspector skill</a> includes the CLI. Once your app is connected, try asking Codex “Which request failed when I refreshed this screen?”</p>
 </div>
       </section>
 
       <section class="guide-section" id="troubleshoot">
         <div class="section-heading">
-          <span class="step" aria-hidden="true">5</span>
+          <span class="step" aria-hidden="true">4</span>
           <h2>Troubleshooting</h2>
         </div>
         <div class="section-body">
@@ -281,7 +318,7 @@ snapo-network show -s SERIAL -n SOCKET -r REQUEST_ID --json</code></pre></div>
 
       <section class="guide-section" id="advanced">
         <div class="section-heading">
-          <span class="step" aria-hidden="true">6</span>
+          <span class="step" aria-hidden="true">5</span>
           <h2>Advanced setup</h2>
         </div>
         <div class="section-body">
@@ -375,13 +412,11 @@ NetworkInspector.initialize(
       <nav>
         <ol class="quick-jump-list">
 
-          <li><a class="quick-jump-link" href="#maven-central">Use Maven Central</a></li>
-
-          <li><a class="quick-jump-link" href="#install">Add the Android dependency</a></li>
+          <li><a class="quick-jump-link" href="#install">Add the Network library</a></li>
 
           <li><a class="quick-jump-link" href="#connect">Add request interceptors</a></li>
 
-          <li><a class="quick-jump-link" href="#verify">Verify the connection</a></li>
+          <li><a class="quick-jump-link" href="#verify">Inspect your first request</a></li>
 
           <li><a class="quick-jump-link" href="#cli">Command line</a></li>
 
@@ -397,27 +432,45 @@ NetworkInspector.initialize(
   </div>
 </main>
 
+
+    <dialog id="setup" aria-labelledby="setup-title">
+  <form method="dialog">
+    <h2 id="setup-title">Set up with Codex</h2>
+    <button class="dismiss" type="submit">Close</button>
+  </form>
+  <label for="setup-tool">What would you like to do?</label>
+  <select id="setup-tool" autofocus>
+    <option value="install">Install Snap-O</option>
+    <option value="network">Inspect network requests</option>
+    <option value="capture">Capture my Android screen</option>
+    <option value="tweaks">Adjust my app with Tweaks</option>
+  </select>
+  <p id="setup-help"></p>
+  <p id="setup-prompt" tabindex="0"></p>
+  <button class="copy-prompt" type="button">Copy prompt</button>
+  <span role="status"></span>
+</dialog>
+    <script src="assets/setup.js" defer></script>
+
     <footer>
       <div class="wrap footer-row">
-
         <span>© <span id="year"></span> OpenAI</span>
         <span>Apache 2.0</span>
-
       </div>
     </footer>
+    <script>document.getElementById("year").textContent = new Date().getFullYear();</script>
+
     <script>window.Prism = { manual: true };</script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/prism.min.js" defer></script>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/prism.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/components/prism-bash.min.js" defer></script>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/components/prism-bash.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/components/prism-kotlin.min.js" defer></script>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/components/prism-kotlin.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/components/prism-toml.min.js" defer></script>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/components/prism-toml.min.js"></script>
-
-
-    <script src="assets/guide.js"></script>
-    <script src="assets/robot.js?v=clockwise-1" defer></script>
+    <script src="assets/guide.js" defer></script>
+    <script src="assets/robot.js" defer></script>
 
   </body>
 </html>
