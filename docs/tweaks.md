@@ -14,16 +14,35 @@ languages:
 breadcrumbs:
 - label: Snap-O
   href: index.html
+setup: tweaks
+guide_links:
+- label: Compose
+  section: install
+- label: Views and Kotlin
+  section: without-compose
+preview:
+  image: tweaks-pane.jpg
+  width: 792
+  height: 248
+  narrow: {image: tweaks-typography.jpg, width: 396, height: 244}
+  alt: The Typography controls show a font size of 42 and a reset button next to the slider.
 ---
 
-# Tweaks Guide
+# Tweaks {#tweaks-guide}
 
-Expose values, app-owned settings, and actions from Compose, Views, ViewModels, and other Kotlin code. Interact with them through Snap-O’s Tool pane, an optional on-device panel, the REST API, or an agent.
+Drag a slider to try a new font size while your app runs. Click the reset arrow to go back.
 {.lead}
 
-## Use Maven Central {#maven-central data-step="1"}
+## Add Tweaks to Compose {#install data-step="1"}
 
-Snap-O publishes its Android libraries to [Maven Central](https://central.sonatype.com/namespace/com.openai.snapo). Most Android projects already include `mavenCentral()`; add it to your dependency sources if yours does not.
+Use `tweaks` in debug builds and `tweaks-noop` in release builds. The same Compose code works in both. If you use Views or plain Kotlin, [start with `tweaks-core`](#without-compose) instead.
+
+The overlay is optional. Leave out both overlay dependencies if you only want to edit values on your Mac.
+
+<details id="maven-central" markdown="1">
+<summary>Need to add Maven Central?</summary>
+
+Most projects already have `mavenCentral()`. If yours doesn’t, add it to the repositories in your settings file. Snap-O publishes the [Android libraries on Maven Central](https://central.sonatype.com/namespace/com.openai.snapo).
 
 ``` { .kotlin title="settings.gradle.kts" data-emphasis-lines="4" }
 dependencyResolutionManagement {
@@ -34,11 +53,7 @@ dependencyResolutionManagement {
 }
 ```
 
-## Add the Android dependencies {#install data-step="2"}
-
-Add the real Tweaks implementation to debug builds and the matching no-op implementation to release builds. Both expose the same Compose functions without shipping the live registry or server in release. Ordinary Compose tweaks keep writable local state initialized from their defaults. App-owned Compose tweaks read and write their source without registering or observing it. Actions are not registered or invoked. The no-op artifacts remain the recommended release setup.
-
-The overlay dependencies are optional. Add both only if you want an on-device floating panel. Their matching public APIs let the same app-root code compile in debug and release.
+</details>
 
 <div class="dependency-tabs" data-label="Tweaks dependency format" markdown="1">
 
@@ -89,7 +104,7 @@ dependencies {
 
 Add the Tweaks dependencies to each Android module that calls the `tweak(...)` function. In a multi-module app, a shared Gradle convention plugin can apply the debug and release pair consistently. Only the module that installs the optional overlay needs its additional overlay dependencies.
 
-If a real Tweaks artifact is included in a nondebuggable app, its Compose functions behave like the no-op implementation: ordinary tweaks keep writable local state, and app-owned tweaks read and write their source. The server does not start and the floating overlay stays hidden unless you explicitly enable Tweaks for that app.
+The no-op library keeps ordinary tweaks in local state and lets app-owned tweaks read and write their source. It doesn’t register actions or start a server. In a nondebuggable app, the live library follows the same rules and hides the overlay unless you explicitly enable Tweaks.
 {.notice}
 
 <details markdown="1">
@@ -111,7 +126,7 @@ This setting applies only to Tweaks. `snapo.network.allow_release` controls Netw
 
 </details>
 
-## Use tweaks without Compose {#without-compose}
+## Use Tweaks with Views or Kotlin {#without-compose}
 
 Use `tweaks-core` in Views, ViewModels, services, and ordinary Kotlin classes. It has no Compose dependency and shares the registry with the Compose API. Use matching versions for all Snap-O artifacts. Existing Compose apps keep using `tweaks` and `tweaks-noop`; these bring in `tweaks-core` and `tweaks-core-noop` transitively. Add the core dependencies directly only when using tweaks without Compose.
 
@@ -163,16 +178,15 @@ Register app-owned sources and close scopes containing them on main. Ordinary de
 
 `tweaks-core-noop` has no registry or tool server. Ordinary values stay at their defaults and actions never run. App-owned sources still follow application changes without Snap-O writing or resetting them; close the scope to stop observation. Do not combine a live core with its no-op replacement in one variant.
 
-## Expose values from Compose {#expose-values data-step="3"}
+## Try a font size in Compose {#expose-values data-step="2"}
 
-Replace a fixed UI value with a tweak at the place that consumes it. Snap-O registers the control while that composable is in composition and returns observable `MutableState<T>` that updates as you edit its value. Ordinary tweaks support integers, floating-point numbers, booleans, strings, colors, and enums. The libraries also support [Bézier curves](#bezier-curves).
+Pick a `Text` in your app. Replace its fixed font size with a tweak, keeping the current size as the default. Here, the text starts at 36 sp.
 
 ``` { .kotlin title="Kotlin · typography" }
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.openai.snapo.tweaks.tweak
@@ -180,7 +194,7 @@ import com.openai.snapo.tweaks.tweak
 @Composable
 fun TypographyPreview() {
     val text by tweak(
-        stringResource(R.string.preview_text),
+        "Make it feel right.",
         name = "Typography/Preview text",
     )
 
@@ -192,6 +206,11 @@ fun TypographyPreview() {
     )
 }
 ```
+
+Open the screen with your text, then [open Tweaks](#app-inspector). Under **Typography**, drag **Font size** from 36 to 42. The text grows right away. The reset arrow takes it back to 36.
+{.notice}
+
+A control stays visible while its composable is in composition. Each call to `tweak` returns a `MutableState<T>` that updates as you edit the value. You can also try [Bézier curves](#bezier-curves).
 
 ### Compose function reference
 
@@ -334,7 +353,7 @@ In the Tool pane, focused handles support arrow keys; hold Shift for larger step
 Each edit replaces the complete curve. Reset restores the whole default curve or calls the app-owned source's reset.
 See the [protocol reference](tweaks-protocol.md#bezier-curves) for JSON updates.
 
-## Delegate to app-owned settings {#app-owned-settings data-step="4"}
+## Delegate to app-owned settings {#app-owned-settings data-step="3"}
 
 Snap-O normally owns a tweak’s value. To expose a value already owned by your app instead, implement `TweakSource<T>` and call `tweak(source, name)` from composition. The source can own a boolean, integer, floating-point number, string, color, enum, or Bézier curve. Enum sources expose every constant in declaration order, using its exact name.
 
@@ -447,7 +466,7 @@ fun MotionPreview() {
 
 Actions are parameterless, run on the Android main thread, and remain available only while their owner is active. A composable stays in composition or its `TweakScope` stays open. Register each action name once at its owner; multiple active owners create a visible conflict and prevent invocation. See [Invoke an app-owned action](tweaks-protocol.md#tweak-actions) for the corresponding REST endpoint.
 
-## Group tweaks by section (optional) {#groups-and-lifecycle data-step="5"}
+## Group tweaks by section (optional) {#groups-and-lifecycle data-step="4"}
 
 Tweaks work without sections. When grouping would make a screen easier to inspect, use a slash-separated name to place a control in a visible tool section. For example, `Typography/Font size` appears under **Typography**, and `Motion/Duration` appears under **Motion**.
 
@@ -502,9 +521,9 @@ Controls appear only while their composables are in composition. In the example,
 
 In the Compose sample, `Motion/State` is a writable enum tweak. **Tap to animate** changes it directly, and the dropdown follows the animation state. Selecting `A` or `B` in Snap-O also animates the marker. Reset returns it to state `A`.
 
-## Interact with tweaks {#interact data-step="6"}
+## Interact with tweaks {#interact data-step="5"}
 
-Once the enabled app exposes a tweak, choose the interaction that fits your workflow: inspect the app on your Mac, use an optional panel on the device, call the REST API, or let an agent work with the same live values.
+You can edit tweaks on your Mac, on your device, or through the CLI or REST API.
 
 ### Tool pane {#app-inspector}
 
@@ -539,7 +558,7 @@ Use `snapo-tweaks` to read and change your app’s values from the terminal. It 
 <details markdown="1">
 <summary>Install the command-line tool</summary>
 
-You'll need Python 3, Android Platform Tools, and Tweaks enabled in your Android app.
+You’ll need Python 3, [`adb`](screen-capture.md#platform-tools), and Tweaks enabled in your app.
 
 On macOS, the tool comes with Snap-O. Run this to make it available in your terminal:
 
@@ -598,9 +617,9 @@ Run `snapo-tweaks --help` for more commands, or add `--help` to any command for 
 
 ### Codex skill {#agents}
 
-The [Tweaks skill](https://github.com/openai/snap-o/tree/main/skills/snap-o-tweaks) lives in `skills/snap-o-tweaks`. It includes the CLI and instructions for reading, changing, and resetting your app’s tweaks.
+The [Tweaks skill](https://github.com/openai/snap-o/tree/main/skills/snap-o-tweaks) includes the CLI. With your screen open, try asking Codex “Which tweaks have I changed on this screen?”
 
-## Apply tweaks to your codebase {#apply-tweaks data-step="7"}
+## Apply tweaks to your codebase {#apply-tweaks data-step="6"}
 
 Once you are happy with the adjustments you made in your app, ask an AI agent, such as Codex, to apply them to your codebase:
 
@@ -611,7 +630,7 @@ The agent can read the latest tweaked values from your running app and update th
 
 Adjustment history also includes ordinary and app-owned values from owners that have since been released. An agent can request `GET /tweaks?include=adjusted` to recover those read-only snapshots while the app process remains alive. Inactive values cannot be edited or reset until their controls return; app-owned snapshots do not retain or restore their original source. See [Include previously adjusted tweaks](tweaks-protocol.md#adjusted-tweaks) for the response format.
 
-## Optional: add an on-device floating panel {#floating-overlay data-step="8" data-nav="Optional floating panel"}
+## Add an optional on-device panel {#floating-overlay data-step="7" data-nav="Optional floating panel"}
 
 The optional overlay provides `SnapOTweakOverlay` for apps that also want to edit live tweaks on the device. Place it after your app content in a fullscreen `Box`. Snap-O owns and persists the developer setting, and the overlay automatically discovers tweaks from active owners. Its matching no-op artifact draws nothing in release, so this code belongs in your shared source set.
 
@@ -673,7 +692,7 @@ Tap a slider’s value to enter an exact number, or tap its track to jump to a v
 **Visibility follows registered tweaks.** The button appears only when the real overlay is installed, the Tweaks runtime is enabled, `SnapOTweakOverlaySettings.isEnabled` is `true` and at least one tweak has an active owner. The setting defaults to off and survives app restarts. As screens and sections appear or disappear, the panel updates automatically. The no-op overlay never appears, and its setting remains disabled. No manually supplied values, update callback, or build-specific root layout is required.
 {.notice}
 
-## Troubleshooting {#troubleshoot data-step="9"}
+## Troubleshooting {#troubleshoot data-step="8"}
 
 - Confirm the installed app contains the live `tweaks` or `tweaks-core` artifact for its API.
 - For a nondebuggable app, set `snapo.tweaks.allow_release` to `true` in its `<application>` metadata.
