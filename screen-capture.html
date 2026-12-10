@@ -11,18 +11,17 @@
 
     <link rel="stylesheet" href="assets/robot.css">
     <link rel="stylesheet" href="assets/guide.css"><link rel="stylesheet" href="assets/network-inspector.css"><link rel="stylesheet" href="assets/screen-capture.css">
+    <link rel="stylesheet" href="assets/setup.css">
   </head>
   <body class="page-guide">
 
 
-
-    <button class="robot-flight guide-robot" type="button" aria-label="Make Snap-O do a backflip" title="Make Snap-O do a backflip">
+<button class="robot-flight guide-robot" type="button"
+        aria-label="Make Snap-O do a backflip" title="Make Snap-O do a backflip">
 
   <img class="space-robot" src="assets/space-robot-small.webp" alt="" width="224" height="224" loading="lazy" draggable="false">
 
 </button>
-
-
 <main>
   <section class="guide-hero">
     <div class="wrap">
@@ -32,13 +31,79 @@
 
         <h1 id="screen-capture">Screen capture</h1>
 
-<p class="lead">Capture a screenshot or recording of the selected Android device, then crop or trim it before sharing. Save captures you want to keep in Capture History.</p>
+<p class="lead">Grab a screenshot or record a quick walkthrough. You don’t need to change your Android app.</p>
 
       </div>
+
+
+      <div class="guide-actions">
+        <button type="button" data-setup="capture" aria-haspopup="dialog" hidden>Set up with Codex</button>
+        <div class="guide-links">
+
+          <a href="#take-a-screenshot">Take a screenshot</a>
+
+          <a href="#record-the-screen">Record the screen</a>
+
+        </div>
+      </div>
+
     </div>
   </section>
   <div class="wrap guide-layout">
+    <details class="guide-contents">
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <ul>
+
+          <li><a href="#take-a-screenshot">Take a screenshot</a></li>
+
+          <li><a href="#live-preview">Live Preview</a></li>
+
+          <li><a href="#device-and-emulator-controls">Device and emulator controls</a></li>
+
+          <li><a href="#keyboard-input">Keyboard input</a></li>
+
+          <li><a href="#clipboard-sync">Clipboard sync</a></li>
+
+          <li><a href="#send-files-and-install-apks">Send files and install APKs</a></li>
+
+          <li><a href="#device-manager">Device Manager</a></li>
+
+          <li><a href="#record-the-screen">Record the screen</a></li>
+
+          <li><a href="#review-and-crop">Edit a capture</a></li>
+
+          <li><a href="#drag-and-drop">Drag & drop, and sharing</a></li>
+
+          <li><a href="#capture-history">Capture History</a></li>
+
+          <li><a href="#keyboard-shortcuts">Keyboard shortcuts</a></li>
+
+        </ul>
+      </nav>
+    </details>
     <article>
+
+      <section class="guide-section" id="take-a-screenshot">
+        <div class="section-heading">
+
+          <h2>Take a screenshot</h2>
+        </div>
+        <div class="section-body">
+<ol class="verify-list">
+<li><span>Connect your phone with USB debugging on, or <a href="#device-manager">start an emulator</a>.</span></li>
+<li><span>Open Snap-O and select your device. Once you see it in Live Preview, press <code>⇧⌘S</code>.</span></li>
+<li><span>Press <code>D</code> to draw or <code>H</code> to highlight. Click the checkmark and choose <strong>Save</strong> to keep it in Snap-O, or press <code>⌘S</code> to save a file.</span></li>
+</ol>
+<p class="notice">Just need a quick screenshot? Hold Command and drag the image from Live Preview into another app. You’ll also find a copy in <a href="#capture-history">Capture History</a>.</p>
+<p class="prose">Save your screenshot before starting another capture. To <a href="#record-the-screen">record the screen</a>, press <code>⇧⌘V</code> to start and again to stop.</p>
+<details id="platform-tools"><summary>Device missing from the list?</summary><div class="details-body">
+
+<p class="prose">If you use Android Studio, you probably have Android SDK Platform-Tools already. Check whether <code>adb devices</code> lists your phone or emulator. If it says <strong>unauthorized</strong>, unlock your phone and accept the USB debugging prompt.</p>
+<p class="prose">If your shell can’t find <code>adb</code>, check the <code>platform-tools</code> folder in your Android SDK. You can install missing tools in Android Studio’s <strong>SDK Manager → SDK Tools</strong> or run <code>brew install android-platform-tools</code>.</p>
+</div></details>
+</div>
+      </section>
 
       <section class="guide-section" id="live-preview">
         <div class="section-heading">
@@ -54,7 +119,7 @@
 <p class="prose">Drag the top or bottom edge of the Capture window to adjust its height. Double-click any edge to fit the window to the available space. Use the macOS <strong>Fill</strong> command to expand the window across the desktop. In Fill, full screen, and Split View, the preview stays centered and keeps its aspect ratio.</p>
 <p class="prose">You can open an emulator preview while Android is still booting. The emulator screen can appear before Android is ready for input. Snap-O retries display discovery and emulator control discovery automatically. Rotation and supported display or posture controls become available without reopening the preview.</p>
 <p class="prose">Hold Option and drag to use two touch points for pinch or rotation gestures. Hold Option-Shift while dragging to move both points together. The touch markers show where the gesture will act.</p>
-<p class="prose">Command-drag the preview to share the current frame as a screenshot, or right-click for <strong>Copy Image</strong> and <strong>Save Image As…</strong>. Each action adds that frame to Capture History. Watching the preview alone does not.</p>
+<p class="prose">Right-click the preview for <strong>Copy Image</strong> or <strong>Save Image As…</strong>. Both actions add the frame to Capture History. Watching the preview alone does not.</p>
 <p class="prose">With keyboard focus outside the device image, press <code>Esc</code> to stop the preview, or <code>⇧⌘L</code> to start it again. Choose <strong>Device → Start With</strong> to change how new windows open.</p>
 </div>
       </section>
@@ -161,16 +226,6 @@
 </div>
       </section>
 
-      <section class="guide-section" id="take-a-screenshot">
-        <div class="section-heading">
-
-          <h2>Take a screenshot</h2>
-        </div>
-        <div class="section-body">
-<p class="prose">Press <code>⇧⌘S</code> to capture a screenshot of the device shown in the window. The screenshot opens for review.</p>
-</div>
-      </section>
-
       <section class="guide-section" id="record-the-screen">
         <div class="section-heading">
 
@@ -200,7 +255,7 @@
 <p class="prose">Use <strong>Undo</strong> (<code>⌘Z</code>) and <strong>Redo</strong> (<code>⇧⌘Z</code>) for screenshot edits. Each stroke is one step. Consecutive crop adjustments count as one step. Moving the crop keeps strokes aligned with the original image.</p>
 <p class="prose">For recordings with audio, hover over the speaker in the playback controls to adjust the volume. Click the speaker to mute or unmute playback.</p>
 <p class="prose">For a recording, click the scissors to trim it. Drag the timeline handles or edit <strong>Start</strong> and <strong>End</strong>, then click <strong>Apply Trim</strong>. Press <code>Esc</code> to cancel the trim edit. Saved and shared copies use the selected crop. Snap-O removes video frames and audio outside the selected time range when you save, drag, or add the trimmed MP4 to Capture History.</p>
-<p class="prose">Click the checkmark (<strong>Save to History</strong>) to keep the edited capture. Enter an optional name, then click <strong>Save</strong>. Click the cross (<strong>Discard</strong>) to remove the unsaved capture and return to Live Preview.</p>
+<p class="prose">Click the checkmark to save the edited capture to Capture History. Enter an optional name, then click <strong>Save</strong>. Click the cross (<strong>Discard</strong>) to remove the unsaved capture and return to Live Preview.</p>
 <p class="prose">During a stroke, crop drag, or trim edit, <code>Esc</code> cancels that edit. With drawing tools off and no edit in progress, <code>Esc</code> opens a discard confirmation. Press <code>Enter</code> to discard or <code>Esc</code> to keep editing.</p>
 <p class="prose">Starting another capture, pressing <code>⇧⌘L</code> to return to Live Preview, closing the window, or quitting discards unsaved captures without a prompt. Save them to Capture History first if you want to keep them.</p>
 </div>
@@ -359,6 +414,8 @@ They also work when the control bar is hidden.</p>
       <nav>
         <ol class="quick-jump-list">
 
+          <li><a class="quick-jump-link" href="#take-a-screenshot">Take a screenshot</a></li>
+
           <li><a class="quick-jump-link" href="#live-preview">Live Preview</a></li>
 
           <li><a class="quick-jump-link" href="#device-and-emulator-controls">Device and emulator controls</a></li>
@@ -370,8 +427,6 @@ They also work when the control bar is hidden.</p>
           <li><a class="quick-jump-link" href="#send-files-and-install-apks">Send files and install APKs</a></li>
 
           <li><a class="quick-jump-link" href="#device-manager">Device Manager</a></li>
-
-          <li><a class="quick-jump-link" href="#take-a-screenshot">Take a screenshot</a></li>
 
           <li><a class="quick-jump-link" href="#record-the-screen">Record the screen</a></li>
 
@@ -389,23 +444,41 @@ They also work when the control bar is hidden.</p>
   </div>
 </main>
 
+
+    <dialog id="setup" aria-labelledby="setup-title">
+  <form method="dialog">
+    <h2 id="setup-title">Set up with Codex</h2>
+    <button class="dismiss" type="submit">Close</button>
+  </form>
+  <label for="setup-tool">What would you like to do?</label>
+  <select id="setup-tool" autofocus>
+    <option value="install">Install Snap-O</option>
+    <option value="network">Inspect network requests</option>
+    <option value="capture">Capture my Android screen</option>
+    <option value="tweaks">Adjust my app with Tweaks</option>
+  </select>
+  <p id="setup-help"></p>
+  <p id="setup-prompt" tabindex="0"></p>
+  <button class="copy-prompt" type="button">Copy prompt</button>
+  <span role="status"></span>
+</dialog>
+    <script src="assets/setup.js" defer></script>
+
     <footer>
       <div class="wrap footer-row">
-
         <span>© <span id="year"></span> OpenAI</span>
         <span>Apache 2.0</span>
-
       </div>
     </footer>
+    <script>document.getElementById("year").textContent = new Date().getFullYear();</script>
+
     <script>window.Prism = { manual: true };</script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/prism.min.js" defer></script>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/prism.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/components/prism-bash.min.js" defer></script>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/components/prism-bash.min.js"></script>
-
-
-    <script src="assets/guide.js"></script>
-    <script src="assets/robot.js?v=clockwise-1" defer></script>
+    <script src="assets/guide.js" defer></script>
+    <script src="assets/robot.js" defer></script>
 
   </body>
 </html>

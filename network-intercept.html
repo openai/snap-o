@@ -11,18 +11,17 @@
 
     <link rel="stylesheet" href="assets/robot.css">
     <link rel="stylesheet" href="assets/guide.css"><link rel="stylesheet" href="assets/network-intercept.css">
+
   </head>
   <body class="page-guide">
 
 
-
-    <button class="robot-flight guide-robot" type="button" aria-label="Make Snap-O do a backflip" title="Make Snap-O do a backflip">
+<button class="robot-flight guide-robot" type="button"
+        aria-label="Make Snap-O do a backflip" title="Make Snap-O do a backflip">
 
   <img class="space-robot" src="assets/space-robot-small.webp" alt="" width="224" height="224" loading="lazy" draggable="false">
 
 </button>
-
-
 <main>
   <section class="guide-hero">
     <div class="wrap">
@@ -30,15 +29,48 @@
 
         <a class="back-link" href="network-inspector.html">← Network</a>
 
-        <h1 id="network-interception">Network Interception</h1>
+        <h1 id="network-interception">Network interception</h1>
 
-<p class="lead">Edit real API responses or return mock data with Python handlers. Test new app states, errors, and delays through your Android app's existing OkHttp integration.</p>
-<p class="prose">Run handlers with <code>snapo-network intercept</code> and inspect the results in Network.</p>
+<p class="lead">Want to see how your app handles an empty list or a slow response? Use a small Python handler to change what comes back from a request.</p>
 
       </div>
+
+
+
+      <a class="tool-preview" href="assets/interception-pane.jpg" aria-label="Open full screenshot. The request is marked Overwritten. Its response contains one pending task named Example task.">
+        <picture>
+          <source media="(max-width: 640px)" srcset="assets/interception-response.jpg"
+                  width="422" height="376">
+          <img src="assets/interception-pane.jpg" width="792" height="376" alt="The request is marked Overwritten. Its response contains one pending task named Example task.">
+        </picture>
+      </a>
+
+
     </div>
   </section>
   <div class="wrap guide-layout">
+    <details class="guide-contents">
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <ul>
+
+          <li><a href="#requirements">Check requirements</a></li>
+
+          <li><a href="#first-request">Intercept your first request</a></li>
+
+          <li><a href="#responses">Edit responses and mock state</a></li>
+
+          <li><a href="#matching">Match the intended requests</a></li>
+
+          <li><a href="#reload">Reload and stop handlers</a></li>
+
+          <li><a href="#limits">Supported traffic and limits</a></li>
+
+          <li><a href="#troubleshooting">Troubleshooting</a></li>
+
+        </ul>
+      </nav>
+    </details>
     <article>
 
       <section class="guide-section" id="requirements">
@@ -47,8 +79,8 @@
           <h2>Check requirements</h2>
         </div>
         <div class="section-body">
-<p class="prose">Start with the <a href="network-inspector.html">Network setup</a>. Your debug app must use <code>SnapOOkHttpInterceptor</code> as an OkHttp application interceptor, including when using Ktor's OkHttp engine. Keep the no-op artifact in release builds.</p>
-<p class="prose">Run the CLI on macOS or Linux with Python 3 and Android Platform Tools. No Python package installation is needed. The Snap-O desktop app can stay open for inspection, but the CLI does not require it to be running.</p>
+<p class="prose">First, <a href="network-inspector.html#connect">connect Network to your app</a>. Add <code>SnapOOkHttpInterceptor</code> as an application interceptor on your debug build’s OkHttp client. This also works with Ktor’s OkHttp engine. Keep the no-op library in release builds.</p>
+<p class="prose">The CLI runs on macOS or Linux with Python 3 and <a href="screen-capture.html#platform-tools"><code>adb</code></a>. You can leave Snap-O open to watch the requests. The CLI also works on its own.</p>
 <p class="prose">The examples assume <code>snapo-network</code> is on your <code>PATH</code>. On macOS, you can use <code>/Applications/Snap-O.app/Contents/MacOS/snapo-network</code> instead. On Linux, follow the <a href="network-inspector.html#cli">Network CLI installation steps</a>.</p>
 <p class="prose">Connect an authorized device or emulator and launch your debug app. List the available app processes:</p>
 <div class="code-block"><div class="code-head"><span>Terminal</span><button class="copy-button" type="button">Copy</button></div><pre><code class="syntax-code" data-language="bash">snapo-network list --json</code></pre></div>
@@ -62,26 +94,26 @@
           <h2>Intercept your first request</h2>
         </div>
         <div class="section-body">
-<p class="prose">Save this as <code>prototype.py</code>. Replace <code>/api/tasks</code> with a JSON endpoint your app calls. This handler returns mock data without contacting the server.</p>
+<p class="prose">Pick a request your app makes and copy its method and path from Network. This example returns one task for <code>GET /api/tasks</code> without contacting the server. Use your own path and the JSON your app expects, then save the file as <code>prototype.py</code>.</p>
 <div class="code-block"><div class="code-head"><span>prototype.py</span><button class="copy-button" type="button">Copy</button></div><pre><code class="syntax-code" data-language="python">from snapo_network import route
 
 
 @route("GET", "/api/tasks")
 async def tasks(call):
     return call.json({
-        "tasks": [{"id": "1", "title": "Example task"}]
+        "tasks": [{"id": "1", "title": "Example task", "status": "pending"}]
     })</code></pre></div>
-<p class="prose" style="margin-top: 18px">Check that the file loads, then connect to your app:</p>
+<p class="prose" style="margin-top: 18px">Check that the file loads, then connect to your app.</p>
 <div class="code-block"><div class="code-head"><span>Terminal</span><button class="copy-button" type="button">Copy</button></div><pre><code class="syntax-code" data-language="bash">snapo-network intercept prototype.py --check
 snapo-network intercept prototype.py -s SERIAL -n SOCKET</code></pre></div>
-<p class="prose" style="margin-top: 18px"><code>--check</code> loads and lists routes without ADB or a device; it does not run the handlers. The CLI provides the <code>snapo_network</code> Python module when it loads your file.</p>
+<p class="prose" style="margin-top: 18px"><code>--check</code> lists routes without connecting to a device or running the handlers. The CLI supplies the <code>snapo_network</code> module when it loads your file.</p>
 <ol class="verify-list">
 <li><span>Wait for <strong>Loaded 1 route(s)</strong> in the terminal.</span></li>
-<li><span>Trigger the matching request in your Android app.</span></li>
-<li><span>Check the app's result and the terminal's method, path, and response status.</span></li>
-<li><span>In Network, open <strong>Registered overrides</strong> to see the runner and its routes. Select the request to inspect the response delivered to the app.</span></li>
+<li><span>Trigger the request in your app. You should see the data you returned in the handler.</span></li>
+<li><span>Check the terminal for the method, path, and status. For the example above, you’ll see <code>GET /api/tasks -&gt; 200</code>.</span></li>
+<li><span>If you use the Mac app, open <strong>Registered overrides</strong> in Network to see the route. Select the <strong>Overwritten</strong> request to inspect the response.</span></li>
 </ol>
-<p class="prose" style="margin-top: 18px">Keep the runner open while testing. Press <strong>Ctrl+C</strong> to stop it and remove its routes. Requests already paused by that runner fail; later requests follow the normal network path unless another runner matches them.</p>
+<p class="prose" style="margin-top: 18px">Keep the runner open while testing. Press <strong>Ctrl+C</strong> to stop it and remove its routes. Requests paused by that runner fail. Later requests go through as usual unless another runner matches them.</p>
 </div>
       </section>
 
@@ -114,6 +146,7 @@ async def create_task(call):
     task = {
         "id": str(len(saved_tasks) + 1),
         "title": call.request.json["title"],
+        "status": "pending",
     }
     saved_tasks.append(task)
     return call.json(task, status=201)
@@ -123,7 +156,8 @@ async def create_task(call):
 async def list_tasks(call):
     await asyncio.sleep(0.5)
     return call.json({"tasks": saved_tasks})</code></pre></div>
-<p class="prose" style="margin-top: 18px">Handlers run concurrently. Use <code>await asyncio.sleep(...)</code> for delays; <code>time.sleep(...)</code> blocks every Python handler. To simulate an HTTP error response, return <code>call.json({"error": "Try again"}, status=503)</code>.</p>
+<p class="prose" style="margin-top: 18px">The first GET returns an empty list. Send a POST with a <code>title</code>, then fetch the list again. You’ll see the new task until you reload the file or restart the runner.</p>
+<p class="prose">Handlers run concurrently. Use <code>await asyncio.sleep(...)</code> for delays. Calling <code>time.sleep(...)</code> blocks every Python handler. To simulate an HTTP error, return <code>call.json({"error": "Try again"}, status=503)</code>.</p>
 </div>
       </section>
 
@@ -253,25 +287,24 @@ async def tasks(call):
   </div>
 </main>
 
+
     <footer>
       <div class="wrap footer-row">
-
         <span>© <span id="year"></span> OpenAI</span>
         <span>Apache 2.0</span>
-
       </div>
     </footer>
+    <script>document.getElementById("year").textContent = new Date().getFullYear();</script>
+
     <script>window.Prism = { manual: true };</script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/prism.min.js" defer></script>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/prism.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/components/prism-python.min.js" defer></script>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/components/prism-python.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/components/prism-bash.min.js" defer></script>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/components/prism-bash.min.js"></script>
-
-
-    <script src="assets/guide.js"></script>
-    <script src="assets/robot.js?v=clockwise-1" defer></script>
+    <script src="assets/guide.js" defer></script>
+    <script src="assets/robot.js" defer></script>
 
   </body>
 </html>

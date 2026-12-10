@@ -81,7 +81,7 @@ a:hover {
       }
 
 .guide-hero {
-        padding-block: clamp(42px, 6vw, 72px) clamp(54px, 7vw, 82px);
+        padding-block: clamp(32px, 4vw, 48px);
       }
 
 .hero-copy {
@@ -98,8 +98,8 @@ h1 {
       }
 
 .lead {
-        max-width: 58ch;
-        margin: 22px 0 0;
+        max-width: 66ch;
+        margin: 14px 0 0;
         color: var(--muted);
         font-size: clamp(1.04rem, 1.5vw, 1.16rem);
         line-height: 1.55;
@@ -147,11 +147,49 @@ article {
         left: 0;
       }
 
+.guide-contents {
+        max-width: 860px;
+      }
+
+.guide-contents:last-of-type {
+        border-bottom: 0;
+      }
+
+.guide-contents summary {
+        padding-block: 12px;
+        font-weight: 600;
+        font-size: 0.9375rem;
+      }
+
+.guide-contents ul {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+        margin: 0;
+        padding: 0 0 14px;
+        gap: 0 24px;
+        list-style: none;
+      }
+
+.guide-contents a {
+        display: block;
+        padding-block: 8px;
+        color: var(--muted);
+        text-decoration-color: var(--line);
+      }
+
+.guide-contents a:hover {
+        color: var(--green);
+      }
+
 .quick-jump {
         display: none;
       }
 
 @media (min-width: 1280px) {
+        .guide-contents {
+          display: none;
+        }
+
         .quick-jump {
           position: fixed;
           z-index: 10;
@@ -178,7 +216,7 @@ article {
         .quick-jump-link {
           position: relative;
           display: block;
-          color: #777c76;
+          color: var(--muted);
           font-size: 0.875rem;
           line-height: 1.4;
           text-decoration: none;
@@ -212,6 +250,10 @@ article {
 .section-body {
         min-width: 0;
         padding-left: 44px;
+      }
+
+.verify-list li::before {
+        box-sizing: border-box;
       }
 
 .section-body img {
@@ -270,6 +312,8 @@ p + details {
 
 .code-head {
         min-height: 42px;
+        padding-block: 6px;
+        overflow-wrap: anywhere;
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -277,7 +321,7 @@ p + details {
         padding-inline: 16px 10px;
         color: #aeb9c2;
         border-bottom: 1px solid #263342;
-        font: 500 0.72rem/1 "SF Mono", Consolas, "Liberation Mono",
+        font: 500 0.72rem/1.4 "SF Mono", Consolas, "Liberation Mono",
           ui-monospace, monospace;
       }
 
@@ -308,6 +352,7 @@ p + details {
       }
 
 .copy-button {
+        flex-shrink: 0;
         min-height: 30px;
         padding: 0 8px;
         color: #d8dfd6;
@@ -330,6 +375,10 @@ pre {
         font: 0.84rem/1.7 "SF Mono", Consolas, "Liberation Mono", ui-monospace,
           monospace;
         tab-size: 2;
+      }
+
+:not(pre) > code {
+        overflow-wrap: anywhere;
       }
 
 code {
@@ -381,8 +430,9 @@ footer {
       }
 
 @media (max-width: 520px) {
-        .guide-hero {
-          padding-block: 34px 50px;
+        .section-body,
+        .section-heading:not(:has(.step)) {
+          padding-left: 0;
         }
 
         h1 {
@@ -398,3 +448,54 @@ footer {
           padding-top: 46px;
         }
       }
+
+.guide-hero .back-link { margin-bottom: clamp(28px, 4vw, 46px); }
+.guide-hero:has(.tool-preview) { padding-bottom: 30px; }
+.tool-preview {
+  display: block;
+  width: min(100%, 792px);
+  margin-top: 24px;
+  border-radius: 10px;
+  overflow: hidden;
+  outline: 1px solid #11213a1a;
+  box-shadow: 0 5px 19px #16293a0b;
+  cursor: zoom-in;
+}
+.tool-preview img { display: block; width: 100%; height: auto; }
+.guide-hero .tool-preview:focus-visible { outline: 2px solid var(--green); outline-offset: 5px; }
+.guide-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 22px; margin-top: 21px; font-size: 15px; }
+.guide-actions button {
+  padding: 10px 16px;
+  border-radius: 6px;
+  border: 0;
+  color: white;
+  background: var(--navy);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+.guide-actions button:hover { background: #20354a; }
+.guide-links { display: flex; flex-wrap: wrap; gap: 0 20px; }
+.guide-actions a { padding-block: 8px; text-decoration-color: #aab3ab; }
+#maven-central, #platform-tools { margin-top: 20px; scroll-margin-top: 20px; }
+@media (max-width: 800px) {
+  .code-block pre {
+    padding: 16px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-size: .8rem;
+  }
+  .code-block .code-line { padding-inline-start: 4ch; text-indent: -4ch; }
+  /* Allow breaks at syntax boundaries without adding characters to copied code. */
+  .syntax-code .token.punctuation::after,
+  .syntax-code .token.operator::after { content: "\200b"; }
+}
+@media (max-width: 640px) {
+  .tool-preview { width: min(100%, 460px); }
+  .guide-actions { column-gap: 17px; font-size: 14px; }
+  .guide-links { gap: 0 16px; }
+  .guide-actions button { padding-inline: 13px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}

@@ -1,332 +1,322 @@
+// Keep the sky and the fallback in CSS. Only the visible cap needs a drawing buffer.
 (() => {
-  const planet = document.querySelector(".space-planet");
-  if (!planet || navigator.connection?.saveData) return;
+  const sky = document.querySelector(".hero-sky");
+  if (!sky) return;
+  if (!window.IntersectionObserver || !window.ResizeObserver) {
+    sky.classList.add("is-still");
+    return;
+  }
 
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const canvas = document.createElement("canvas");
-  canvas.className = "planet-renderer";
-  const scene = planet.closest(".space-scene");
-  const sky = document.createElement("canvas");
-  sky.className = "space-sky";
-  const skyContext = sky.getContext("2d");
-  let gl, program, buffer, rotation, evolution, skyPass, aspect;
-  let viewportWidth, viewportHeight, planetGeometry;
-  let loading = false;
-  let ready = false;
-  let failed = false;
-  let visible = false;
-  let suspended = false;
-  let frame = 0;
-  let previousTime = 0;
-  let angle = 0;
-  let weatherPhase = 0.25;
-
-  const vertexSource = `
-    attribute vec2 position;
-    varying vec2 point;
+  const vertex = `#version 300 es
+    uniform vec4 crop;
+    out vec2 art;
     void main() {
-      point = position;
-      gl_Position = vec4(position, 0.0, 1.0);
+      vec2 uv = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
+      art = crop.xy + uv * crop.zw;
+      gl_Position = vec4((uv * 2.0 - 1.0) * vec2(1, -1), 0, 1);
     }
   `;
-  const fragmentSource = `
-    #extension GL_OES_standard_derivatives : enable
+  const fragment = `#version 300 es
     precision highp float;
-    uniform float rotation;
-    uniform float evolution;
-    uniform bool skyPass;
-    uniform float aspect;
-    uniform vec2 viewportSize;
-    uniform vec4 planetGeometry;
-    uniform float planetOpacity;
-    varying vec2 point;
+    uniform highp sampler3D field;
+    uniform float seconds;
+    in vec2 art;
+    out vec4 pixel;
+    const float TAU = 6.28318531;
 
-    // Continuous 3D noise keeps both the cloud surface and nebula free of seams.
-    float hash(vec3 p) {
-      p = fract(p * 0.3183099 + vec3(0.17, 0.31, 0.53));
-      p *= 17.0;
-      return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+    mat2 turn(float a) {
+      float c = cos(a), s = sin(a);
+      return mat2(c, s, -s, c);
     }
-    float noise(vec3 p) {
-      vec3 i = floor(p), f = fract(p);
-      f = f * f * (3.0 - 2.0 * f);
-      return mix(
-        mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x),
-            mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y),
-        mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x),
-            mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+
+    // Tilt the cloud bands to follow the horizon.
+    vec2 lonLat(vec3 normal) {
+      normal.xy = turn(0.15708) * normal.xy;
+      normal.yz = turn(0.43633) * normal.yz;
+      return vec2(atan(normal.x, normal.z), asin(normal.y));
     }
-    float fbm(vec3 p) {
-      float sum = 0.0, weight = 0.5;
-      for (int i = 0; i < 5; i++) {
-        sum += noise(p) * weight;
-        p = p * 2.07 + vec3(11.3, 7.1, 3.7);
-        weight *= 0.5;
-      }
-      return sum;
+
+    vec3 onSphere(vec2 ll) {
+      return vec3(sin(ll.x) * cos(ll.y), sin(ll.y), cos(ll.x) * cos(ll.y));
     }
-    float cloudNoise(vec3 p) {
-      float sum = 0.0, weight = 0.5;
-      for (int i = 0; i < 5; i++) {
-        // Fade detail smaller than a pixel so fine wisps do not shimmer during rotation.
-        float blur = smoothstep(0.35, 1.0, length(fwidth(p)));
-        sum += mix(noise(p), 0.5, blur) * weight;
-        p = p * 2.07 + vec3(11.3, 7.1, 3.7);
-        weight *= 0.5;
-      }
-      return sum;
+
+    // Bend only broad cloud bands. Fine wisps affect light, never the outline.
+    vec2 softField(vec3 p) {
+      vec3 cell = p - 0.5;
+      vec3 q = floor(cell) + smoothstep(0.0, 1.0, fract(cell)) + 0.5;
+      return texture(field, q / 64.0).rg - 0.5;
     }
-    vec3 stormFlow(vec3 p, vec3 center, float radius, float strength) {
-      center = normalize(center);
-      vec3 offset = p - center;
-      float turn = strength * exp(-dot(offset, offset) / (radius * radius))
-        * (0.8 + noise(p * 13.0) * 0.35);
-      // Rotate on the sphere, with each storm fading smoothly into the surrounding bands.
-      return p * cos(turn) + cross(center, p) * sin(turn)
-        + center * dot(center, p) * (1.0 - cos(turn));
+    vec2 layers(vec3 p) {
+      return 0.72 * softField(p) + 0.22 * softField(2.07 * p + 17.3)
+           + 0.06 * softField(4.21 * p + 8.6);
     }
-    vec3 displayColor(vec3 color) {
-      color *= 1.15;
-      float darkest = min(color.r, min(color.g, color.b));
-      color -= darkest < 0.08 ? darkest - 6.25 * darkest * darkest : 0.04;
-      return mix(color * 12.92, 1.055 * pow(max(color, 0.0), vec3(1.0 / 2.4)) - 0.055,
-                 step(vec3(0.0031308), color));
+
+    // Keep each spiral's shape fixed in the rotating air. Its texture flows along the arms.
+    vec2 spiral(vec2 ll, vec2 eye, float count, vec2 radius, float spin, inout vec4 stream) {
+      float period = TAU / count;
+      vec2 d = ll - eye;
+      float band = floor(d.x / period + 0.5);
+      d.x -= period * band;
+      vec2 q = d / radius;
+      float r2 = dot(q, q);
+      if (r2 >= 5.8) return ll;
+      float edge = 1.0 - smoothstep(2.2, 5.8, r2);
+      float a = spin * edge * exp(-r2 * 1.13);
+      vec2 arm = turn(a) * q;
+
+      // Backtrace in log-radius. Equal phase moves inwards, whichever way the arm curls.
+      float weight = (1.0 - smoothstep(0.36, 2.32, r2)) * smoothstep(0.003, 0.096, r2);
+      float lane = 0.5 * log(r2 + 0.09);
+      vec2 heading = arm * inversesqrt(r2 + 0.09);
+      float phase = eye.x * 29.0 + 6.0 * sin(band * period);
+      stream += vec4(heading * 1.6, 2.4 * lane + phase, 1.0) * weight;
+      return ll + (turn(a * 0.91) * q - q) * radius;
     }
-    vec3 viewDirection() {
-      // Use the robot viewer's 32-degree hero camera and its world orientation.
-      vec3 forward = normalize(vec3(-9.0, -3.0, -18.0));
-      vec3 right = normalize(cross(forward, vec3(0, 1, 0)));
-      vec3 up = cross(right, forward);
-      return normalize(forward + (right * point.x * aspect + up * point.y) * 0.286745);
+
+    // Let detail follow the long curved bands. It contributes light, not sharp bends.
+    vec2 detailField(vec3 p) {
+      return 0.57 * softField(p) + 0.28 * softField(p * 2.07 + 17.3)
+        + 0.105 * softField(p * 4.21 + 8.6) + 0.045 * softField(p * 8.67 + 31.1);
     }
+
     void main() {
-      vec3 direction = viewDirection();
-      if (skyPass) {
-        float band = exp(-pow(dot(direction, normalize(vec3(0.65, 0.72, -0.24))) * 7.0, 2.0));
-        float dust = fbm(direction * 9.0 + vec3(7, 2, 13));
-        float wisps = pow(max(0.0, dust - 0.23), 2.0) * band;
-        vec3 color = vec3(0.001, 0.003, 0.008) + vec3(0.008, 0.025, 0.065) * wisps * 2.5;
-        gl_FragColor = vec4(displayColor(color), 1.0);
+      // Artwork coordinates stay locked to the original 1891 × 832 cover crop.
+      vec2 xy = (vec2(art.x, -art.y) - vec2(1625.0, -2295.0)) / 1865.0;
+      float r2 = dot(xy, xy);
+      float depth = (1.0 - sqrt(r2)) * 1865.0;
+      float aa = max(fwidth(depth), 0.6);
+      if (depth < -155.0) {
+        pixel = vec4(0.0);
         return;
       }
-      vec2 pixel = (point * 0.5 + 0.5) * viewportSize;
-      vec2 local = (pixel - planetGeometry.xy) / planetGeometry.zw;
-      float radius = length(local);
-      float discriminant = 1.0 - dot(local, local);
-      float outerGlow = exp(-max(0.0, radius - 1.0) * 160.0);
-      outerGlow *= 1.0 - smoothstep(1.06, 1.12, radius);
-      vec3 color = vec3(0.001, 0.20, 0.24) * outerGlow * 0.65;
-      float alpha = pow(outerGlow, 1.0 / 2.2);
-      float coverage = smoothstep(0.0, max(fwidth(discriminant), 0.000001), discriminant);
-      if (discriminant > 0.0) {
-        vec3 normal = vec3(local, sqrt(discriminant));
-        // Tip the north pole 10 degrees toward the viewer so the cloud belts wrap visibly around it.
-        vec3 surface = vec3(mat2(0.9063, 0.4226, -0.4226, 0.9063) * normal.xy, normal.z);
-        surface.yz = mat2(0.984808, -0.173648, 0.173648, 0.984808) * surface.yz;
-        float turn = rotation * 6.283185;
-        surface.xz = mat2(cos(turn), -sin(turn), sin(turn), cos(turn)) * surface.xz;
-        float weatherTurn = evolution * 6.283185;
-        vec3 weather = stormFlow(surface, vec3(0.20, 0.72, 0.66), 0.105, 3.8 + sin(weatherTurn) * 0.9);
-        weather = stormFlow(weather, vec3(-0.55, 0.80, 0.24), 0.065, -3.2 + (sin(weatherTurn + 0.8) - sin(0.8)) * 0.6);
-        // Broad currents carry long wisps between the localized storms.
-        float drift = cloudNoise(weather * 2.2 + vec3(7, 13, 2));
-        float curl = cloudNoise(weather * 3.2 + drift * 0.7 + vec3(19, 3, 11));
-        vec3 flow = weather * vec3(3.0, 36.0, 3.0) + vec3(curl * 0.45, drift * 2.4 + curl, drift * 0.45);
-        // Small, periodic offsets evolve the wisps without a jump when the weather cycle repeats.
-        flow += vec3(sin(weatherTurn) * 0.65, sin(weatherTurn + weather.y * 4.0) - sin(weather.y * 4.0),
-                     (cos(weatherTurn) - 1.0) * 0.65) * vec3(1.0, 0.5, 1.0);
-        float clouds = cloudNoise(flow);
-        // Add fine detail across the trails without chopping their length into short wisps.
-        float detail = cloudNoise(flow * vec3(0.85, 2.8, 0.85) + clouds * 0.35 + vec3(3, 7, 17));
-        float belt = 0.5 + 0.5 * sin(weather.y * 17.0 + drift * 1.8 + curl * 0.6);
-        float vapor = clamp((clouds - 0.25) * 1.8 + (detail - 0.5) * 0.45, 0.0, 1.0);
-        vec3 surfaceColor = mix(vec3(0.003, 0.025, 0.050), vec3(0.008, 0.075, 0.115), belt * 0.65 + clouds * 0.35);
-        surfaceColor = mix(surfaceColor, vec3(0.16, 0.27, 0.25), min(1.0, vapor * vapor * 1.5 * (0.2 + belt * 0.8)));
-        float daylight = max(0.0, dot(normal, normalize(vec3(0.5, 0.75, 0.65))));
-        float polarLight = smoothstep(0.45, 1.0, surface.y) * daylight;
-        surfaceColor *= 0.10 + daylight * 1.35 + polarLight * 0.65;
-        surfaceColor += vec3(0.012, 0.032, 0.038) * polarLight;
-        float limb = 1.0 - normal.z;
-        surfaceColor += vec3(0.015, 0.55, 0.65) * pow(limb, 7.0) * (0.3 + daylight * 0.7);
-        surfaceColor += vec3(0.04, 0.80, 0.90) * exp(-normal.z * 20.0) * (0.42 + daylight * 0.98);
-        color = mix(color, surfaceColor, coverage);
-        alpha = mix(alpha, 1.0, coverage);
+      float sunX = (art.x - 1070.0) / 184.0;
+      float sun = exp(-sunX * sunX);
+      float glint = exp(-sunX * sunX * 11.0);
+      vec3 rim = mix(vec3(0.27, 0.81, 0.96), vec3(1.0, 0.59, 0.28), sun);
+      float haze = 0.36 * exp(min(depth, 0.0) / 10.0) + 0.46 * exp(min(depth, 0.0) / 2.1);
+      haze *= smoothstep(-38.0, -21.0, depth);
+      float height = -min(0.0, depth);
+      float halo = 1.320 * exp(-height / 36.0 - 1.15 * sunX * sunX);
+      halo *= smoothstep(-155.0, -116.0, depth);
+      haze = min(1.0, haze + 0.54 * halo);
+      rim += vec3(0.09, 0.14, 0.21) * glint * exp(-height / 11.0);
+      if (depth < -aa) {
+        pixel = vec4(rim * haze, haze);
+        return;
       }
-      // Match the artwork's 125-degree mask and responsive opacity without exposing the sky through the globe.
-      vec2 artwork = vec2(local.x * 0.47, -local.y * 0.46);
-      float gradient = 0.5 + dot(artwork, vec2(0.819152, 0.573576)) / 1.392728;
-      float fade = clamp((gradient - 0.06) / 0.39, 0.0, 1.0) * planetOpacity;
-      vec3 backdrop = vec3(4.0, 12.0, 22.0) / 255.0;
-      vec3 muted = mix(backdrop * alpha, displayColor(color), fade);
-      gl_FragColor = vec4(muted, alpha);
+
+      float z = sqrt(max(0.0, 1.0 - r2));
+      vec2 ground = lonLat(vec3(xy, z));
+      // Intersect a higher cloud shell separately, so its foreshortening differs near the limb.
+      vec2 air = lonLat(vec3(xy, sqrt(max(0.0, 1.003 - r2))) / sqrt(1.003));
+      float rotation = seconds * (TAU / 1120.0);
+      float weather = seconds * 0.125;
+      ground.x += rotation;
+      air.x += rotation * 1.08 + 0.0035 * sin(air.y * 19.0 + weather * 0.048);
+
+      vec2 ocean = layers(onSphere(ground) * vec3(7.0, 38.0, 7.0));
+      vec2 wind = softField(onSphere(air) * 7.8 + vec3(0.0, 0.0, weather * 0.011));
+      air += wind * vec2(0.012, 0.009);
+      vec4 stream = vec4(0.0);
+      // A single curl crosses the near hemisphere. The rest is long, quiet cloud cover.
+      air = spiral(air, vec2(0.125, 0.216), 1.0, vec2(0.181, 0.143), 4.12, stream);
+      vec2 eddy = vec2(0.0);
+      if (stream.w > 0.0) {
+        vec3 track = stream.xyz / max(0.001, stream.w);
+        eddy = detailField(track + vec3(21.6, 3.1, 28.4 + 0.435 * weather));
+      }
+
+      vec3 globe = onSphere(air);
+      vec2 wisps = detailField(globe * vec3(36.0, 72.0, 36.0) + vec3(10.0, 6.0, -weather * 0.045));
+      vec2 currents = layers(globe * vec3(6.0, 10.0, 6.0) + 24.7);
+      vec3 flow = globe * vec3(6.7, 35.0, 6.7);
+      flow.y += 1.95 * currents.x + 0.45 * currents.y + 0.38 * sin(air.x * 11.0 + weather * 0.055);
+      vec2 folds = detailField(flow);
+      vec2 cirrus = detailField(flow * vec3(3.2, 4.0, 3.2) + folds.x * 1.1 + 3.1);
+      float belt = sin(flow.y * 0.88 + 2.1 * currents.y);
+      float vapor = 0.435 + folds.x * 0.78 + cirrus.y * 0.12 + currents.y * 0.32 + belt * 0.074 + wisps.x * 0.08;
+      float drift = min(1.0, stream.w) * 0.87;
+      float streamer = 0.458 + 0.94 * eddy.x + 0.17 * eddy.y + 0.23 * folds.x
+                     + 0.134 * cirrus.y + 0.20 * currents.y + 0.062 * belt + 0.04 * wisps.x;
+      vapor = mix(vapor, streamer, drift);
+      float crest = max(0.0, vapor);
+      float silk = smoothstep(0.46, 0.85, vapor + 0.155 * cirrus.x + 0.075 * wisps.y);
+      float cloud = 0.76 * crest * crest + 0.28 * silk;
+      // Grazing sunlight catches the sloped, windward edges of high cloud banks.
+      float leeward = softField(flow + vec3(0.03, -0.43, -0.02)).r;
+      float relief = mix(folds.x - leeward + 0.22 * cirrus.x, 0.5 * eddy.y + 0.18 * eddy.x + 0.14 * cirrus.y, 0.8 * drift);
+      float filament = smoothstep(0.02, 0.36, relief) * smoothstep(0.42, 0.85, vapor + 0.08 * wisps.y);
+      float shade = smoothstep(0.05, 0.30, -relief);
+
+      // The sunrise stays in world space while the ocean and weather turn beneath it.
+      float h = max(0.0, depth) * 0.213;
+      float limbDepth = max(0.0, depth);
+      float daylight = exp(-h / 235.0);
+      float scattering = exp(-limbDepth / 39.0);
+      float dawn = exp(-sunX * sunX * 0.59 - h / 83.0);
+      vec3 deep = vec3(0.004, 0.064, 0.121);
+      vec3 teal = vec3(0.0, 0.35, 0.385);
+      vec3 color = deep + teal * daylight * (0.81 + 0.67 * ocean.x + 0.36 * ocean.y + 0.12 * belt);
+      vec3 cloudLight = mix(vec3(0.50, 0.565, 0.495), vec3(1.0, 0.605, 0.325), min(1.0, 1.8 * dawn));
+      color += cloudLight * cloud * (1.22 * daylight + 0.11 + 0.62 * dawn);
+      color *= 1.0 - 0.20 * shade;
+      color += vec3(1.0, 0.79, 0.50) * filament * (0.37 + 0.98 * dawn) * daylight;
+      color += vec3(0.04, 0.20, 0.19) * scattering;
+      color += vec3(0.88, 0.30, 0.11) * (sun * exp(-limbDepth / 54.0) + glint * exp(-limbDepth / 25.0));
+      color += rim * (0.35 * exp(-limbDepth / 5.0) + 0.37 * exp(-limbDepth / 1.65));
+      color += vec3(0.33, 0.15, 0.095) * exp(-sunX * sunX * 0.16 - limbDepth / 14.0);
+      // Preserve the amber tint instead of clipping bright clouds to white.
+      vec3 excess = max(color - 0.78, 0.0);
+      color = min(color, vec3(0.78)) + excess / (1.0 + 4.3 * excess);
+      color += vec3(0.21, 0.18, 0.115) * (glint * exp(-limbDepth / 8.0) + exp(-limbDepth / 1.8));
+      color *= 1.0 - 0.79 * smoothstep(194.0, 408.0, h);
+      float rimGlow = exp(-limbDepth / 18.0);
+      color *= mix(vec3(0.75, 0.88, 0.98), vec3(1.0), rimGlow);
+      color += vec3(0.12, 0.23, 0.27) * rimGlow;
+      color = mix(color, vec3(1.0, 0.63, 0.36), 0.42 * sun * exp(-limbDepth / 37.0));
+      color += vec3(0.3, 0.3, 0.27) * glint * exp(-limbDepth / 8.0);
+      float edge = smoothstep(-aa * 0.55, aa * 0.55, depth);
+      // Keep bright highlights premultiplied at the subpixel edge.
+      pixel = mix(vec4(rim * haze, haze), vec4(clamp(color, 0.0, 1.0), 1.0), edge);
     }
   `;
 
-  function stop() {
-    cancelAnimationFrame(frame);
-    frame = 0;
-    previousTime = 0;
-  }
+  let gl, program, time, crop;
+  let frame = 0, last = 0, due = 0, elapsed = 0;
+  let active = false, offscreen = true, resized = true;
+  let unavailable = false;
+  const interval = 1000 / 30;
+  const fullBudget = 560000, lowBudget = 210000;
+  let budget = fullBudget, lateFrames = 0, recoverAt = 0;
 
-  function fallback() {
-    failed = true;
-    ready = false;
-    stop();
-    planet.classList.remove("is-ready");
-    scene?.classList.remove("has-sky");
-    canvas.remove();
-    sky.remove();
-    if (gl) {
-      gl.deleteBuffer(buffer);
+  function prepare() {
+    gl = canvas.getContext("webgl2", {
+      alpha: true, antialias: false, depth: false, stencil: false, powerPreference: "low-power"
+    });
+    if (!gl) return false;
+    program = gl.createProgram();
+    for (const [kind, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {
+      const shader = gl.createShader(kind);
+      gl.shaderSource(shader, source);
+      gl.compileShader(shader);
+      gl.attachShader(program, shader);
+      gl.deleteShader(shader);
+    }
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      console.warn("Planet shader unavailable", gl.getProgramInfoLog(program));
       gl.deleteProgram(program);
+      return false;
     }
-  }
+    gl.useProgram(program);
+    crop = gl.getUniformLocation(program, "crop");
+    time = gl.getUniformLocation(program, "seconds");
 
-  function planetCovers(x, y) {
-    return Math.hypot((x - planetGeometry[0]) / planetGeometry[2],
-      (viewportHeight - y - planetGeometry[1]) / planetGeometry[3]) < 1;
-  }
-
-  function renderSky() {
-    if (!scene || !skyContext) return;
-    const density = Math.min(devicePixelRatio || 1, 1.5, 1536 / viewportWidth);
-    sky.width = Math.round(viewportWidth * density);
-    sky.height = Math.round(viewportHeight * density);
-    // Cache the nebula once per resize; only the planet needs animation frames.
-    canvas.width = Math.max(1, Math.round(sky.width / 2));
-    canvas.height = Math.max(1, Math.round(sky.height / 2));
-    gl.disable(gl.SCISSOR_TEST);
-    gl.viewport(0, 0, canvas.width, canvas.height);
-    gl.uniform1i(skyPass, 1);
-    gl.uniform1f(aspect, viewportWidth / viewportHeight);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-    skyContext.drawImage(canvas, 0, 0, sky.width, sky.height);
-    skyContext.scale(density, density);
-
-    // Use the viewer's seeded star sizes and brightness; the planet hides distant stars.
-    let seed = 4317;
-    const random = () => { seed = (1664525 * seed + 1013904223) >>> 0; return seed / 4294967296; };
-    for (let i = 0; i < Math.ceil(viewportWidth * viewportHeight / 2400); i++) {
-      const x = random() * viewportWidth, y = random() * viewportHeight;
-      const radius = 0.5 + random() ** 3 * 0.9;
-      const brightness = 0.35 + random() ** 3 * 0.65;
-      if (planetCovers(x, y)) continue;
-      const glow = skyContext.createRadialGradient(x, y, 0, x, y, radius);
-      glow.addColorStop(0, `rgba(184, 214, 255, ${brightness})`);
-      glow.addColorStop(1, "rgba(184, 214, 255, 0)");
-      skyContext.fillStyle = glow;
-      skyContext.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+    // Seed the noise once. There is no moving image or video texture.
+    const bytes = new Uint8Array(64 * 64 * 64 * 2);
+    let seed = 174;
+    for (let i = 0; i < bytes.length; i++) {
+      seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+      bytes[i] = seed >>> 24;
     }
-    gl.uniform1i(skyPass, 0);
-    scene.prepend(sky);
-    scene.classList.add("has-sky");
-  }
-
-  function shader(type, source) {
-    const value = gl.createShader(type);
-    gl.shaderSource(value, source);
-    gl.compileShader(value);
-    if (!gl.getShaderParameter(value, gl.COMPILE_STATUS)) {
-      gl.deleteShader(value);
-      throw new Error("Planet shader unavailable");
-    }
-    gl.attachShader(program, value);
-    gl.deleteShader(value);
+    const volume = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_3D, volume);
+    gl.texImage3D(gl.TEXTURE_3D, 0, gl.RG8, 64, 64, 64, 0, gl.RG, gl.UNSIGNED_BYTE, bytes);
+    gl.generateMipmap(gl.TEXTURE_3D);
+    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    return true;
   }
 
   function resize() {
-    if (!ready) return;
-    const viewport = scene.getBoundingClientRect();
-    const bounds = planet.getBoundingClientRect();
-    viewportWidth = viewport.width;
-    viewportHeight = viewport.height;
-    // The WebP has a small margin and a slightly flattened globe inside its square.
-    planetGeometry = [bounds.left - viewport.left + bounds.width * 0.5,
-      viewport.bottom - bounds.top - bounds.height * 0.5,
-      bounds.width * 0.47, bounds.height * 0.46];
-    gl.uniform2f(gl.getUniformLocation(program, "viewportSize"), viewportWidth, viewportHeight);
-    gl.uniform4fv(gl.getUniformLocation(program, "planetGeometry"), planetGeometry);
-    gl.uniform1f(gl.getUniformLocation(program, "planetOpacity"), Math.min(1, Number(getComputedStyle(planet).opacity) * 1.3));
-    renderSky();
-    // Keep the limb sharp while limiting the buffer and skipping offscreen shading.
-    const density = Math.min(devicePixelRatio || 1, 1.5, 2560 / viewportWidth, 1536 / viewportHeight);
-    canvas.width = Math.max(1, Math.round(viewportWidth * density));
-    canvas.height = Math.max(1, Math.round(viewportHeight * density));
+    const {width, height} = sky.getBoundingClientRect();
+    const globe = sky.querySelector(".planet-frame").getBoundingClientRect();
+    const scale = globe.width / (2 * 1865);
+    const x = globe.left + globe.width / 2 - 1625 * scale;
+    const y = globe.top - 430 * scale;
+    const left = Math.max(0, Math.floor(globe.left - 165 * scale));
+    const top = Math.max(0, Math.floor(globe.top - 165 * scale));
+    const w = Math.max(1, width - left), h = Math.max(1, height - top);
+    const dpr = Math.min(devicePixelRatio, 1.5, Math.sqrt(budget / (w * h)));
+    canvas.style.width = w + "px";
+    canvas.style.height = h + "px";
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
     gl.viewport(0, 0, canvas.width, canvas.height);
-    gl.uniform1f(aspect, viewportWidth / viewportHeight);
-    gl.enable(gl.SCISSOR_TEST);
-    const [centerX, centerY, radiusX, radiusY] = planetGeometry;
-    const left = Math.max(0, centerX - radiusX * 1.12);
-    const bottom = Math.max(0, centerY - radiusY * 1.12);
-    const right = Math.min(viewportWidth, centerX + radiusX * 1.12);
-    const top = Math.min(viewportHeight, centerY + radiusY * 1.12);
-    visible = right > left && top > bottom;
-    gl.scissor(Math.floor(left * density), Math.floor(bottom * density),
-      Math.max(0, Math.ceil((right - left) * density)), Math.max(0, Math.ceil((top - bottom) * density)));
-    update();
+    gl.uniform4f(crop, (left - x) / scale, (top - y) / scale, w / scale, h / scale);
+    resized = false;
   }
 
-  function draw(time) {
-    frame = requestAnimationFrame(draw);
-    const elapsed = previousTime ? time - previousTime : 0;
-    if (previousTime && elapsed < 1000 / 30) return;
-    previousTime = time;
-    angle = (angle + Math.min(elapsed, 100) / 240000) % 1;
-    weatherPhase = (weatherPhase + Math.min(elapsed, 100) / 240000) % 1;
-    gl.uniform1f(rotation, angle);
-    gl.uniform1f(evolution, weatherPhase);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-    planet.classList.add("is-ready");
-  }
-
-  function initialize() {
-    loading = true;
-    try {
-      gl = canvas.getContext("webgl", {
-        alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false,
-        powerPreference: "low-power",
-      });
-      if (!gl) throw new Error("WebGL unavailable");
-      if (!gl.getExtension("OES_standard_derivatives")) throw new Error("Planet shading unavailable");
-      program = gl.createProgram();
-      shader(gl.VERTEX_SHADER, vertexSource);
-      shader(gl.FRAGMENT_SHADER, fragmentSource);
-      gl.linkProgram(program);
-      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error("Planet program unavailable");
-      gl.useProgram(program);
-      buffer = gl.createBuffer();
-      gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-      const position = gl.getAttribLocation(program, "position");
-      gl.enableVertexAttribArray(position);
-      gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
-      rotation = gl.getUniformLocation(program, "rotation");
-      evolution = gl.getUniformLocation(program, "evolution");
-      skyPass = gl.getUniformLocation(program, "skyPass");
-      aspect = gl.getUniformLocation(program, "aspect");
-      if (gl.isContextLost() || gl.getError() !== gl.NO_ERROR) throw new Error("Planet graphics unavailable");
-      planet.after(canvas);
-      ready = true;
-      resize();
-    } catch {
-      fallback();
+  function draw(now) {
+    frame = 0;
+    if (!active) return;
+    if (resized || now >= due - 0.75) {
+      // Give the foreground room when several frames in a row miss their deadline.
+      if (last && now - last > 55) {
+        recoverAt = now + 1300;
+        if (++lateFrames === 3 && budget === fullBudget && canvas.width * canvas.height > lowBudget) {
+          budget = lowBudget;
+          resized = true;
+        }
+      } else {
+        lateFrames = 0;
+        if (budget === lowBudget && now >= recoverAt) {
+          budget = fullBudget;
+          resized = true;
+        }
+      }
+      if (resized) resize();
+      if (last) elapsed += Math.min(now - last, 100) / 1000;
+      // Keep phase across refresh rates without drawing a burst after a slow frame.
+      due = due && now - due < interval ? due + interval : now + interval;
+      last = now;
+      gl.uniform1f(time, elapsed);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      if (!canvas.isConnected) sky.append(canvas);
     }
+    frame = requestAnimationFrame(draw);
   }
 
   function update() {
-    stop();
-    if (motion.matches) planet.classList.remove("is-ready");
-    if (failed || motion.matches || document.hidden || suspended) return;
-    if (!loading) initialize();
-    else if (ready && visible) frame = requestAnimationFrame(draw);
+    cancelAnimationFrame(frame);
+    frame = last = due = lateFrames = 0;
+    const still = unavailable || motion.matches || navigator.connection?.saveData;
+    active = !still && !offscreen && !document.hidden;
+    if (active && !gl) {
+      try {
+        unavailable = !prepare();
+      } catch {
+        unavailable = true;
+      }
+      if (unavailable) active = false;
+    }
+    canvas.hidden = Boolean(still || unavailable);
+    sky.classList.toggle("is-still", canvas.hidden);
+    if (active && !gl.isContextLost()) frame = requestAnimationFrame(draw);
   }
 
-  canvas.addEventListener("webglcontextlost", fallback);
-  motion.addEventListener("change", update);
+  const visibility = new IntersectionObserver(([entry]) => {
+    offscreen = !entry.isIntersecting;
+    update();
+  });
+  visibility.observe(sky);
+  new ResizeObserver(() => {
+    resized = true;
+    if (active && !frame) frame = requestAnimationFrame(draw);
+  }).observe(sky);
   document.addEventListener("visibilitychange", update);
-  window.addEventListener("resize", resize);
-  window.addEventListener("pagehide", () => { suspended = true; stop(); });
-  window.addEventListener("pageshow", () => { suspended = false; update(); });
-  // Let the page paint before compiling shaders.
-  requestAnimationFrame(() => setTimeout(update, 0));
+  motion.addEventListener("change", update);
+  navigator.connection?.addEventListener?.("change", update);
+  canvas.addEventListener("webglcontextlost", (event) => {
+    event.preventDefault();
+    unavailable = true;
+    update();
+  });
+  canvas.addEventListener("webglcontextrestored", () => {
+    gl = null;
+    unavailable = false;
+    resized = true;
+    update();
+  });
 })();
