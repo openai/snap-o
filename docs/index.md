@@ -15,7 +15,7 @@ social:
 
 # Snap-O
 
-Inspect live network requests, capture your Android screen, and try UI changes without rebuilding.
+A fast, tidy Mac app for Android developers. Mirror and record screens, inspect network traffic, and tweak your UI live. Build your own tools, too.
 {.lead}
 
 macOS 26 or later on Apple silicon
@@ -30,7 +30,7 @@ Add Network to your debug build to see requests as they happen. Check the timing
 
 ## Screen capture {#screen-capture .product-title}
 
-Connect a phone or start an emulator. Drag a screenshot into your pull request, or record a walkthrough and trim the ends.
+Control your phone or emulator in Live Preview. Annotate screenshots, trim recordings, and drag either into a pull request.
 {.product-copy}
 
 [Screen capture guide](screen-capture.md){.section-link}
