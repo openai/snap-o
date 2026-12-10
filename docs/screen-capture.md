@@ -11,12 +11,38 @@ languages:
 breadcrumbs:
 - label: Snap-O
   href: index.html
+setup: capture
+guide_links:
+- label: Take a screenshot
+  section: take-a-screenshot
+- label: Record the screen
+  section: record-the-screen
 ---
 
 # Screen capture
 
-Capture a screenshot or recording of the selected Android device, then crop or trim it before sharing. Save captures you want to keep in Capture History.
+Grab a screenshot or record a quick walkthrough. You don’t need to change your Android app.
 {.lead}
+
+## Take a screenshot
+
+1. Connect your phone with USB debugging on, or [start an emulator](#device-manager).
+2. Open Snap-O and select your device. Once you see it in Live Preview, press `⇧⌘S`.
+3. Press `D` to draw or `H` to highlight. Click the checkmark and choose **Save** to keep it in Snap-O, or press `⌘S` to save a file.
+
+Just need a quick screenshot? Hold Command and drag the image from Live Preview into another app. You’ll also find a copy in [Capture History](#capture-history).
+{.notice}
+
+Save your screenshot before starting another capture. To [record the screen](#record-the-screen), press `⇧⌘V` to start and again to stop.
+
+<details id="platform-tools" markdown="1">
+<summary>Device missing from the list?</summary>
+
+If you use Android Studio, you probably have Android SDK Platform-Tools already. Check whether `adb devices` lists your phone or emulator. If it says **unauthorized**, unlock your phone and accept the USB debugging prompt.
+
+If your shell can’t find `adb`, check the `platform-tools` folder in your Android SDK. You can install missing tools in Android Studio’s **SDK Manager → SDK Tools** or run `brew install android-platform-tools`.
+
+</details>
 
 ## Live Preview
 
@@ -36,7 +62,7 @@ You can open an emulator preview while Android is still booting. The emulator sc
 
 Hold Option and drag to use two touch points for pinch or rotation gestures. Hold Option-Shift while dragging to move both points together. The touch markers show where the gesture will act.
 
-Command-drag the preview to share the current frame as a screenshot, or right-click for **Copy Image** and **Save Image As…**. Each action adds that frame to Capture History. Watching the preview alone does not.
+Right-click the preview for **Copy Image** or **Save Image As…**. Both actions add the frame to Capture History. Watching the preview alone does not.
 
 With keyboard focus outside the device image, press `Esc` to stop the preview, or `⇧⌘L` to start it again. Choose **Device → Start With** to change how new windows open.
 
@@ -163,10 +189,6 @@ Incoming confirmations do not accept Enter as approval. Additional device links 
 
 </details>
 
-## Take a screenshot
-
-Press `⇧⌘S` to capture a screenshot of the device shown in the window. The screenshot opens for review.
-
 ## Record the screen
 
 Press `⇧⌘V` to start recording the device shown in the window. Press it again to stop. Live Preview stays interactive during regular recordings, so you can continue using the device. When **Record Screen as Bug Report** is enabled, the window shows the device name and recording status while Live Preview is paused.
@@ -199,7 +221,7 @@ For recordings with audio, hover over the speaker in the playback controls to ad
 
 For a recording, click the scissors to trim it. Drag the timeline handles or edit **Start** and **End**, then click **Apply Trim**. Press `Esc` to cancel the trim edit. Saved and shared copies use the selected crop. Snap-O removes video frames and audio outside the selected time range when you save, drag, or add the trimmed MP4 to Capture History.
 
-Click the checkmark (**Save to History**) to keep the edited capture. Enter an optional name, then click **Save**. Click the cross (**Discard**) to remove the unsaved capture and return to Live Preview.
+Click the checkmark to save the edited capture to Capture History. Enter an optional name, then click **Save**. Click the cross (**Discard**) to remove the unsaved capture and return to Live Preview.
 
 During a stroke, crop drag, or trim edit, `Esc` cancels that edit. With drawing tools off and no edit in progress, `Esc` opens a discard confirmation. Press `Enter` to discard or `Esc` to keep editing.
 

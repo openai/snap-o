@@ -1,7 +1,10 @@
 """Check Snap-O's theme integration with MkDocs."""
 
+import gzip
 import importlib.util
+import json
 from pathlib import Path
+import struct
 import tempfile
 from types import SimpleNamespace
 import unittest
@@ -46,14 +49,96 @@ class DocumentationThemeTests(unittest.TestCase):
         self.assertEqual("screen-capture.html", soup.find("link", rel="canonical")["href"])
         self.assertEqual("screen-capture.html", soup.find("a")["href"])
 
+    def test_homepage_actions_and_guides(self):
+        home = self.pages["index.html"]
+        self.assertIsNone(home.find("meta", attrs={"name": "robots"}))
+        self.assertEqual("assets/banner.webp", home.select_one('[property="og:image"]')["content"])
+        self.assertEqual(
+            "https://github.com/openai/snap-o/releases/latest/download/Snap-O.dmg",
+            home.select_one(".cta .primary")["href"],
+        )
+        repository = home.select_one(".repo-link")
+        self.assertEqual("https://github.com/openai/snap-o", repository["href"])
+        self.assertIn("GitHub", repository["aria-label"])
+        self.assertEqual(
+            {
+                "network-inspector": "network-inspector.html",
+                "screen-capture": "screen-capture.html",
+                "tweaks": "tweaks.html",
+                "custom-tools": "plugins.html",
+            },
+            {s["id"]: s.select_one(".section-link")["href"] for s in home.select(".product-section")},
+        )
+
+    def test_homepage_scene(self):
+        home = self.pages["index.html"]
+        self.assertIsNotNone(home.select_one(".robot-flight[disabled] img[fetchpriority=high]"))
+        self.assertIsNotNone(home.select_one('script[type="module"][src="assets/orbit.js"]'))
+        assets = self.output / "assets"
+        for name in ("space-planet.webp", "scene/renderer.mjs", "scene/THREE-LICENSE.txt"):
+            self.assertTrue((assets / name).is_file(), name)
+
+        # The pose and baked shading must match the model shipped by MkDocs.
+        scene = assets / "scene"
+        pose = json.loads((scene / "pose.json").read_text())
+        model = gzip.decompress((scene / "snap-o.glb.gz").read_bytes())
+        magic, version, length, size, chunk = struct.unpack_from("<4sIII4s", model)
+        self.assertEqual((b"glTF", 2, len(model), b"JSON"), (magic, version, length, chunk))
+        gltf = json.loads(model[20:20 + size])
+        joints = {node.get("extras", {}).get("pose_joint") for node in gltf["nodes"]}
+        self.assertEqual(joints - {None}, set(pose["joints"]))
+        extras = gltf["scenes"][gltf.get("scene", 0)]["extras"]
+        contact = gltf["bufferViews"][extras["contactView"]]
+        self.assertLess(max(extras["contactOffsets"].values()), contact["byteLength"])
+
+    def test_setup_dialog_entry_points(self):
+        defaults = {
+            "index.html": "install",
+            "network-inspector.html": "network",
+            "screen-capture.html": "capture",
+            "tweaks.html": "tweaks",
+        }
+        for name, page in self.pages.items():
+            with self.subTest(page=name):
+                button = page.select_one("[data-setup]")
+                dialog = page.select_one("dialog#setup")
+                if name not in defaults:
+                    self.assertIsNone(button)
+                    self.assertIsNone(dialog)
+                    continue
+                self.assertEqual(defaults[name], button["data-setup"])
+                self.assertEqual("dialog", button["aria-haspopup"])
+                self.assertTrue(button.has_attr("hidden"))
+                self.assertEqual(list(defaults.values()), [o["value"] for o in dialog.select("option")])
+                self.assertIsNotNone(dialog.select_one('[role="status"]'))
+                self.assertIsNotNone(page.select_one('script[src="assets/setup.js"]'))
+
+    def test_guide_navigation_and_previews(self):
+        previews = {"network-inspector.html", "network-intercept.html", "tweaks.html"}
+        for name, page in self.pages.items():
+            if not page.select_one(".page-guide"):
+                continue
+            with self.subTest(page=name):
+                anchors = ["#" + section["id"] for section in page.select(".guide-section")]
+                self.assertEqual(anchors, [a["href"] for a in page.select(".guide-contents a")])
+                self.assertEqual(anchors, [a["href"] for a in page.select(".quick-jump a")])
+                if name in previews:
+                    link = page.select_one("a.tool-preview")
+                    self.assertEqual(link["href"], link.img["src"])
+                    self.assertTrue(link.img["alt"])
+                    self.assertNotEqual(link.img["src"], link.source["srcset"])
+                for link in page.select(".back-link[href], .back-link a"):
+                    self.assertFalse(urlsplit(link["href"]).query)
+                self.assertIsNone(page.select_one('script[src="assets/orbit.js"]'))
+
     def test_template_links_and_tab_targets(self):
         # MkDocs validates Markdown links; this covers links and IDs added by the theme.
         for name, soup in self.pages.items():
             with self.subTest(page=name):
                 ids = [node["id"] for node in soup.select("[id]")]
                 self.assertEqual(len(ids), len(set(ids)), "duplicate IDs")
-                for node in soup.select("[href], [src]"):
-                    for attribute in ("href", "src"):
+                for node in soup.select("[href], [src], source[srcset]"):
+                    for attribute in ("href", "src", "srcset"):
                         if not node.has_attr(attribute):
                             continue
                         url = urlsplit(node[attribute])

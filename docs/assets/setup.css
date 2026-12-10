@@ -1,0 +1,30 @@
+#setup {
+  color-scheme: light;
+  width: min(490px, 100vw - 32px);
+  margin: auto;
+  padding: clamp(20px, 4vw, 30px);
+  max-height: calc(100dvh - 32px);
+  border: none;
+  border-radius: 16px;
+  box-shadow: 0 24px 90px #01080f45;
+  background: #fff;
+  color: #162122;
+  font: 15px/1.5 "OpenAI Sans", Arial, sans-serif;
+  overscroll-behavior: contain;
+}
+#setup::backdrop { background: rgb(1 9 18 / 62%); }
+html:has(#setup[open]) { overflow: hidden; scrollbar-gutter: stable; }
+#setup :focus-visible { outline: 2px solid #19783a; outline-offset: 4px; }
+#setup form { display: flex; gap: 14px; align-items: center; justify-content: space-between; margin: -8px 0 clamp(12px, 2.5vw, 20px); }
+#setup h2 { font-size: 22px; line-height: 1.15; font-weight: 600; margin: 0; letter-spacing: -.035em; }
+#setup button, #setup select { font: inherit; color: inherit; cursor: pointer; }
+#setup button { min-height: 40px; border: 0; background: transparent; }
+#setup .dismiss { padding: 0; color: #516061; font-size: 14px; }
+#setup label { font-size: 14px; font-weight: 500; }
+#setup select { display: block; width: 100%; margin-top: 8px; background: #fff; border: 1px solid #c3cbcb; border-radius: 6px; padding: 10px 12px; }
+#setup p { margin: 18px 0 12px; color: #515c5e; }
+#setup #setup-prompt { margin: 10px 0 16px; padding: 15px 16px; border-radius: 8px; color: #142427; background: #f0f4f3; overflow-wrap: anywhere; user-select: text; }
+#setup .copy-prompt { background: #142223; color: white; font-weight: 500; border-radius: 6px; padding: 9px 18px; }
+#setup .copy-prompt:hover { background: #293e40; }
+#setup [role="status"] { margin-left: 8px; color: #166f38; font-size: 14px; }
+#setup ::selection { color: #142223; background: #d3f599; }

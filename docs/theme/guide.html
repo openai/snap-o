@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block main %}
+{% include "robot.html" %}
 <main>
   <section class="guide-hero">
     <div class="wrap">
@@ -17,9 +18,40 @@
         {{ title|safe }}
         {{ introduction|safe }}
       </div>
+      {% if page.meta.preview %}
+      {% set preview = page.meta.preview %}
+      {% set full = ('assets/' ~ preview.image)|url %}
+      <a class="tool-preview" href="{{ full }}" aria-label="Open full screenshot. {{ preview.alt }}">
+        <picture>
+          <source media="(max-width: 640px)" srcset="{{ ('assets/' ~ preview.narrow.image)|url }}"
+                  width="{{ preview.narrow.width }}" height="{{ preview.narrow.height }}">
+          <img src="{{ full }}" width="{{ preview.width }}" height="{{ preview.height }}" alt="{{ preview.alt }}">
+        </picture>
+      </a>
+      {% endif %}
+      {% if page.meta.setup %}
+      <div class="guide-actions">
+        <button type="button" data-setup="{{ page.meta.setup }}" aria-haspopup="dialog" hidden>Set up with Codex</button>
+        <div class="guide-links">
+          {% for link in page.meta.guide_links %}
+          <a href="#{{ link.section }}">{{ link.label }}</a>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
     </div>
   </section>
   <div class="wrap guide-layout">
+    <details class="guide-contents">
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <ul>
+          {% for section in sections %}
+          <li><a href="#{{ section.id }}">{{ section.nav }}</a></li>
+          {% endfor %}
+        </ul>
+      </nav>
+    </details>
     <article>
       {% for section in sections %}
       <section class="guide-section" id="{{ section.id }}">

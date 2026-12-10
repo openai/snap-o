@@ -1,21 +1,23 @@
 {% extends "base.html" %}
 {% block main %}
+<div class="hero-sky" aria-hidden="true">
+  <div class="star-field"></div>
+  <div class="planet-frame"></div>
+</div>
 <main id="main">
   <section class="hero">
     <div class="wrap hero-grid">
       <div class="hero-copy">
         {{ title|safe }}
-        <p class="subtitle">{{ page.meta.subtitle }}</p>
         {{ introduction|safe }}
         <div class="cta">
-          {% for action in page.meta.actions %}
-          <a class="{{ action.class }}" href="{{ action.href }}">{{ action.label }}</a>
-          {% endfor %}
+          <a class="btn primary" href="{{ page.meta.download }}">Download for macOS</a>
+          <button class="btn secondary" type="button" data-setup="{{ page.meta.setup }}" aria-haspopup="dialog" hidden>Set up with Codex</button>
+          <a class="repo-link" href="{{ config.repo_url }}" aria-label="View Snap-O on GitHub" title="View Snap-O on GitHub"></a>
         </div>
         {{ note|safe }}
       </div>
       <div class="robot-orbit">
-        <img class="space-rocket" src="{{ 'assets/space-rocket.webp'|url }}" alt="" width="200" height="200" aria-hidden="true">
         {% include "robot.html" %}
       </div>
     </div>
@@ -23,7 +25,7 @@
   <div class="section section-features">
     <div class="wrap">
       {% for section in sections %}
-      <section class="product-section">
+      <section class="product-section" id="{{ section.id }}">
         {{ section.heading|safe }}
         {{ section.body|safe }}
       </section>

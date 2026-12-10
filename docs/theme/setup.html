@@ -1,0 +1,17 @@
+<dialog id="setup" aria-labelledby="setup-title">
+  <form method="dialog">
+    <h2 id="setup-title">Set up with Codex</h2>
+    <button class="dismiss" type="submit">Close</button>
+  </form>
+  <label for="setup-tool">What would you like to do?</label>
+  <select id="setup-tool" autofocus>
+    <option value="install">Install Snap-O</option>
+    <option value="network">Inspect network requests</option>
+    <option value="capture">Capture my Android screen</option>
+    <option value="tweaks">Adjust my app with Tweaks</option>
+  </select>
+  <p id="setup-help"></p>
+  <p id="setup-prompt" tabindex="0"></p>
+  <button class="copy-prompt" type="button">Copy prompt</button>
+  <span role="status"></span>
+</dialog>

@@ -1,58 +1,50 @@
 ---
 layout: home
 title: Snap-O
-description: 'Snap-O is a fast, tidy macOS app for Android inspection: capture screenshots
-  and recordings, and inspect network traffic.'
+description: Capture your Android screen, inspect network requests, and tweak your app’s UI from your Mac.
 styles:
 - index.css
-subtitle: Android Inspection System
-actions:
-- label: Download for macOS
-  href: https://github.com/openai/snap-o/releases/latest
-  class: btn primary
-- label: View on GitHub
-  href: https://github.com/openai/snap-o
-  class: secondary-link
+setup: install
+download: https://github.com/openai/snap-o/releases/latest/download/Snap-O.dmg
 social:
   og:title: Snap-O
-  og:description: Capture screenshots and recordings, and inspect Android app network
-    traffic on macOS.
+  og:description: Capture your Android screen, inspect network requests, and tweak your app’s UI from your Mac.
   og:type: website
   og:image: assets/banner.webp
 ---
 
 # Snap-O
 
-A fast, tidy macOS app for Android developers: capture screenshots and recordings, and inspect network traffic from Android devices and emulators.
+Inspect live network requests, capture your Android screen, and try UI changes without rebuilding.
 {.lead}
 
-Requires macOS 26+ and Android Platform Tools (`adb`).
+macOS 26 or later on Apple silicon
 {.note}
 
-## Network inspector {.product-title}
+## Network inspector {#network-inspector .product-title}
 
-Inspect HTTP and HTTPS requests, Server-Sent Events (SSE), and WebSocket messages. Edit or mock HTTP responses with Python handlers.
+Add Network to your debug build to see requests as they happen. Check the timing, read the JSON, or try a different response.
 {.product-copy}
 
 [Set up Network](network-inspector.md){.section-link}
 
-## Screen capture {.product-title}
+## Screen capture {#screen-capture .product-title}
 
-Crop screenshots and trim recordings before sharing them. Save the captures you want to keep in Capture History, and inspect recordings frame by frame.
+Connect a phone or start an emulator. Drag a screenshot into your pull request, or record a walkthrough and trim the ends.
 {.product-copy}
 
 [Screen capture guide](screen-capture.md){.section-link}
 
-## Tweaks {.product-title}
+## Tweaks {#tweaks .product-title}
 
-Adjust values from Compose and other Kotlin code. Change app-owned settings and run actions through the Tool pane, an optional on-device panel, the REST API, or an agent.
+Try a larger title or a snappier animation without rebuilding. Reset the value, or keep the change in your code.
 {.product-copy}
 
 [Set up Tweaks](tweaks.md){.section-link}
 
-## Build your own tools {.product-title}
+## Custom tools {#custom-tools .product-title}
 
-Bundle app-specific debugging tools with your Android app. Define HTTP routes and live events, then display a web frontend in Snap-O's Tool pane.
+Build debugging tools for yourself or your team. You decide what they do and how they look in Snap-O.
 {.product-copy}
 
 [Build a tool](plugins.md){.section-link}

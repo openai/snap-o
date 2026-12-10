@@ -13,19 +13,33 @@ languages:
 breadcrumbs:
 - label: Snap-O
   href: index.html
+setup: network
+guide_links:
+- label: Add the library
+  section: install
+- label: Inspect a request
+  section: verify
+preview:
+  image: network-pane.jpg
+  width: 792
+  height: 374
+  narrow: {image: network-response.jpg, width: 400, height: 374}
+  alt: A GET request to /api/tasks returned 200 OK in 84 ms. The response contains one pending task.
 ---
 
-# Network Guide
+# Network inspector {#network-guide}
 
-Capture network requests from an Android app with Snap-O, including response bodies, Server-Sent Events, and WebSocket messages. Works with OkHttp, Ktor's OkHttp engine, and HttpURLConnection.
+Pick a request to see what your app sent, what came back, and how long it took.
 {.lead}
 
-To edit API responses or return mock data with Python handlers, see [Network Interception](network-intercept.md).
-{style="margin-top: 18px"}
+## Add the Network library {#install data-step="1"}
 
-## Use Maven Central {#maven-central data-step="1"}
+Choose the library for your app’s HTTP client. Use the live version in debug builds and its no-op counterpart in release builds. Both have the same API, so your client code can stay the same.
 
-Snap-O publishes Android libraries version 3.1.1 and newer to [Maven Central](https://central.sonatype.com/namespace/com.openai.snapo). Most Android projects already include `mavenCentral()`; add it to your dependency sources if yours does not.
+<details id="maven-central" markdown="1">
+<summary>Need to add Maven Central?</summary>
+
+Most projects already have `mavenCentral()`. If yours doesn’t, add it to the repositories in your settings file. Snap-O publishes the [Android libraries on Maven Central](https://central.sonatype.com/namespace/com.openai.snapo).
 
 ``` { .kotlin title="settings.gradle.kts" data-emphasis-lines="4" }
 dependencyResolutionManagement {
@@ -36,16 +50,14 @@ dependencyResolutionManagement {
 }
 ```
 
-## Add the Android dependency {#install data-step="2"}
-
-Choose the dependency that matches your network client. Use the real interceptor in debug builds and its no-op counterpart in release builds. The no-op artifact preserves the same API while passing traffic through without starting the Snap-O server.
+</details>
 
 <div class="dependency-options" markdown="1">
 
 <details markdown="1">
 <summary>OkHttp or Ktor</summary>
 
-Use the OkHttp interceptor for OkHttp directly or through Ktor's OkHttp engine.
+This works with OkHttp and Ktor’s OkHttp engine.
 
 <div class="dependency-tabs" data-label="OkHttp dependency format" markdown="1">
 
@@ -128,9 +140,9 @@ dependencies {
 
 </div>
 
-## Add request interceptors {#connect data-step="3"}
+## Add request interceptors {#connect data-step="2"}
 
-Add the interceptor once when the client is created. Requests made by that client can then be captured and made available to Snap-O. WebSockets require the wrapped factory shown below.
+Add the interceptor once, where your app builds its client. Snap-O will show requests from that client. For WebSockets, use the wrapped factory below.
 
 ### OkHttp
 
@@ -235,13 +247,14 @@ val client = HttpClient(OkHttp) {
 
 </details>
 
-## Verify the connection {#verify data-step="4"}
+## Inspect your first request {#verify data-step="3"}
 
-1. Install and launch the debug build on an authorized Android device or emulator.
-2. Open Snap-O on macOS and select the connected device.
-3. Open **Tools → Show Tool Pane**, use the toolbar tool button, or press **⌘⌥I**.
-4. Find the app process in the picker and click its **Network** icon, then trigger a request in the Android app.
-5. Open the request to inspect headers, bodies, timing, SSE, or WebSocket messages.
+1. Run your debug build on a phone or emulator and select it in Snap-O.
+2. Press `⌘⌥I` to open **Tools → Show Tool Pane**. Click **Network** next to your app.
+3. In your app, open a screen that loads data or pull to refresh.
+4. Select the new request. You’ll see its URL, status, and timing at the top. Expand **Response Body** to see the data your app received.
+
+Nothing showing up? Check that the screen uses [the client you connected](#connect), then [try these checks](#troubleshoot).
 
 Each running app process has one picker row, with shortcuts for its available tools. At startup, Snap-O restores your last app and tool when available, or selects another available app. During a session, it keeps captured requests visible through disconnects and reconnects when the selected app returns.
 {.notice}
@@ -273,7 +286,7 @@ Use `snapo-network` to read requests and responses from your terminal. It works 
 <details markdown="1">
 <summary>Install the command-line tool</summary>
 
-You'll need Python 3, Android Platform Tools, and Network enabled in your Android app.
+You’ll need Python 3, [`adb`](screen-capture.md#platform-tools), and Network enabled in your app.
 
 On macOS, the tool comes with Snap-O. Run this to make it available in your terminal:
 
@@ -309,9 +322,9 @@ Leave out `--no-stream` to watch new requests as they happen. To change or mock 
 
 ## Codex skill {#agents}
 
-The [Network Inspector skill](https://github.com/openai/snap-o/tree/main/skills/snap-o-network-inspector) lives in `skills/snap-o-network-inspector`. It includes the CLI and instructions for inspecting traffic and changing or mocking responses.
+The [Network Inspector skill](https://github.com/openai/snap-o/tree/main/skills/snap-o-network-inspector) includes the CLI. Once your app is connected, try asking Codex “Which request failed when I refreshed this screen?”
 
-## Troubleshooting {#troubleshoot data-step="5"}
+## Troubleshooting {#troubleshoot data-step="4"}
 
 - Confirm the device is online and authorized in `adb devices`.
 - Confirm the installed variant includes the debug interceptor, not the no-op release artifact.
@@ -322,7 +335,7 @@ The [Network Inspector skill](https://github.com/openai/snap-o/tree/main/skills/
 - Individual request and response bodies are captured up to 5 MiB by default. Larger bodies are truncated.
 - Android Network 15.3.0 and later skip a server-sent event that exceeds 1,048,576 UTF-16 code units. Capture resumes after the next blank line. Event numbers include skipped events.
 
-## Advanced setup {#advanced data-step="6"}
+## Advanced setup {#advanced data-step="5"}
 
 Debug builds initialize the on-device server automatically through `SnapONetworkInitProvider`. Release builds do not start the server unless Network is explicitly enabled. Most apps should keep the defaults and use the no-op release artifact.
 

@@ -12,20 +12,24 @@ languages:
 breadcrumbs:
 - label: ← Network
   href: network-inspector.html
+preview:
+  image: interception-pane.jpg
+  width: 792
+  height: 376
+  narrow: {image: interception-response.jpg, width: 422, height: 376}
+  alt: The request is marked Overwritten. Its response contains one pending task named Example task.
 ---
 
-# Network Interception
+# Network interception
 
-Edit real API responses or return mock data with Python handlers. Test new app states, errors, and delays through your Android app's existing OkHttp integration.
+Want to see how your app handles an empty list or a slow response? Use a small Python handler to change what comes back from a request.
 {.lead}
-
-Run handlers with `snapo-network intercept` and inspect the results in Network.
 
 ## Check requirements {#requirements data-step="1"}
 
-Start with the [Network setup](network-inspector.md). Your debug app must use `SnapOOkHttpInterceptor` as an OkHttp application interceptor, including when using Ktor's OkHttp engine. Keep the no-op artifact in release builds.
+First, [connect Network to your app](network-inspector.md#connect). Add `SnapOOkHttpInterceptor` as an application interceptor on your debug build’s OkHttp client. This also works with Ktor’s OkHttp engine. Keep the no-op library in release builds.
 
-Run the CLI on macOS or Linux with Python 3 and Android Platform Tools. No Python package installation is needed. The Snap-O desktop app can stay open for inspection, but the CLI does not require it to be running.
+The CLI runs on macOS or Linux with Python 3 and [`adb`](screen-capture.md#platform-tools). You can leave Snap-O open to watch the requests. The CLI also works on its own.
 
 The examples assume `snapo-network` is on your `PATH`. On macOS, you can use `/Applications/Snap-O.app/Contents/MacOS/snapo-network` instead. On Linux, follow the [Network CLI installation steps](network-inspector.md#cli).
 
@@ -40,7 +44,7 @@ Use the target app's `deviceId` and `socketName` as `SERIAL` and `SOCKET` below.
 
 ## Intercept your first request {#first-request data-step="2"}
 
-Save this as `prototype.py`. Replace `/api/tasks` with a JSON endpoint your app calls. This handler returns mock data without contacting the server.
+Pick a request your app makes and copy its method and path from Network. This example returns one task for `GET /api/tasks` without contacting the server. Use your own path and the JSON your app expects, then save the file as `prototype.py`.
 
 ``` { .python title="prototype.py" }
 from snapo_network import route
@@ -49,11 +53,11 @@ from snapo_network import route
 @route("GET", "/api/tasks")
 async def tasks(call):
     return call.json({
-        "tasks": [{"id": "1", "title": "Example task"}]
+        "tasks": [{"id": "1", "title": "Example task", "status": "pending"}]
     })
 ```
 
-Check that the file loads, then connect to your app:
+Check that the file loads, then connect to your app.
 {style="margin-top: 18px"}
 
 ``` { .bash title="Terminal" }
@@ -61,15 +65,15 @@ snapo-network intercept prototype.py --check
 snapo-network intercept prototype.py -s SERIAL -n SOCKET
 ```
 
-`--check` loads and lists routes without ADB or a device; it does not run the handlers. The CLI provides the `snapo_network` Python module when it loads your file.
+`--check` lists routes without connecting to a device or running the handlers. The CLI supplies the `snapo_network` module when it loads your file.
 {style="margin-top: 18px"}
 
 1. Wait for **Loaded 1 route(s)** in the terminal.
-2. Trigger the matching request in your Android app.
-3. Check the app's result and the terminal's method, path, and response status.
-4. In Network, open **Registered overrides** to see the runner and its routes. Select the request to inspect the response delivered to the app.
+2. Trigger the request in your app. You should see the data you returned in the handler.
+3. Check the terminal for the method, path, and status. For the example above, you’ll see `GET /api/tasks -> 200`.
+4. If you use the Mac app, open **Registered overrides** in Network to see the route. Select the **Overwritten** request to inspect the response.
 
-Keep the runner open while testing. Press **Ctrl+C** to stop it and remove its routes. Requests already paused by that runner fail; later requests follow the normal network path unless another runner matches them.
+Keep the runner open while testing. Press **Ctrl+C** to stop it and remove its routes. Requests paused by that runner fail. Later requests go through as usual unless another runner matches them.
 {style="margin-top: 18px"}
 
 ## Edit responses and mock state {#responses data-step="3"}
@@ -107,6 +111,7 @@ async def create_task(call):
     task = {
         "id": str(len(saved_tasks) + 1),
         "title": call.request.json["title"],
+        "status": "pending",
     }
     saved_tasks.append(task)
     return call.json(task, status=201)
@@ -118,8 +123,10 @@ async def list_tasks(call):
     return call.json({"tasks": saved_tasks})
 ```
 
-Handlers run concurrently. Use `await asyncio.sleep(...)` for delays; `time.sleep(...)` blocks every Python handler. To simulate an HTTP error response, return `call.json({"error": "Try again"}, status=503)`.
+The first GET returns an empty list. Send a POST with a `title`, then fetch the list again. You’ll see the new task until you reload the file or restart the runner.
 {style="margin-top: 18px"}
+
+Handlers run concurrently. Use `await asyncio.sleep(...)` for delays. Calling `time.sleep(...)` blocks every Python handler. To simulate an HTTP error, return `call.json({"error": "Try again"}, status=503)`.
 
 ## Match the intended requests {#matching data-step="4"}
 
