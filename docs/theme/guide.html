@@ -20,10 +20,10 @@
       </div>
       {% if page.meta.preview %}
       {% set preview = page.meta.preview %}
-      {% set full = ('assets/' ~ preview.image)|url %}
+      {% set full = asset(preview.image)|url %}
       <a class="tool-preview" href="{{ full }}" aria-label="Open full screenshot. {{ preview.alt }}">
         <picture>
-          <source media="(max-width: 640px)" srcset="{{ ('assets/' ~ preview.narrow.image)|url }}"
+          <source media="(max-width: 640px)" srcset="{{ asset(preview.narrow.image)|url }}"
                   width="{{ preview.narrow.width }}" height="{{ preview.narrow.height }}">
           <img src="{{ full }}" width="{{ preview.width }}" height="{{ preview.height }}" alt="{{ preview.alt }}">
         </picture>

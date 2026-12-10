@@ -1,6 +1,7 @@
 """Check Snap-O's theme integration with MkDocs."""
 
 import gzip
+from hashlib import sha256
 import importlib.util
 import json
 from pathlib import Path
@@ -73,7 +74,7 @@ class DocumentationThemeTests(unittest.TestCase):
     def test_homepage_scene(self):
         home = self.pages["index.html"]
         self.assertIsNotNone(home.select_one(".robot-flight[disabled] img[fetchpriority=high]"))
-        self.assertIsNotNone(home.select_one('script[type="module"][src="assets/orbit.js"]'))
+        self.assertIsNotNone(home.select_one('script[type="module"][src^="assets/orbit.js?"]'))
         assets = self.output / "assets"
         for name in ("space-planet.webp", "scene/renderer.mjs", "scene/THREE-LICENSE.txt"):
             self.assertTrue((assets / name).is_file(), name)
@@ -111,7 +112,7 @@ class DocumentationThemeTests(unittest.TestCase):
                 self.assertTrue(button.has_attr("hidden"))
                 self.assertEqual(list(defaults.values()), [o["value"] for o in dialog.select("option")])
                 self.assertIsNotNone(dialog.select_one('[role="status"]'))
-                self.assertIsNotNone(page.select_one('script[src="assets/setup.js"]'))
+                self.assertIsNotNone(page.select_one('script[src^="assets/setup.js?"]'))
 
     def test_guide_navigation_and_previews(self):
         previews = {"network-inspector.html", "network-intercept.html", "tweaks.html"}
@@ -129,7 +130,20 @@ class DocumentationThemeTests(unittest.TestCase):
                     self.assertNotEqual(link.img["src"], link.source["srcset"])
                 for link in page.select(".back-link[href], .back-link a"):
                     self.assertFalse(urlsplit(link["href"]).query)
-                self.assertIsNone(page.select_one('script[src="assets/orbit.js"]'))
+                self.assertIsNone(page.select_one('script[src^="assets/orbit.js"]'))
+
+    def test_nested_asset_versions(self):
+        assets = self.output / "assets"
+        references = {
+            "index.css": ("space-sky.webp", "space-planet.webp", "icons/mark-github.svg"),
+            "orbit.js": ("./scene/renderer.mjs", "./scene/snap-o.glb.gz", "./scene/pose.json"),
+        }
+        for name, paths in references.items():
+            content = (assets / name).read_text()
+            for path in paths:
+                with self.subTest(source=name, asset=path):
+                    digest = sha256((assets / path).read_bytes()).hexdigest()[:16]
+                    self.assertIn(f'"{path}?v={digest}"', content)
 
     def test_template_links_and_tab_targets(self):
         # MkDocs validates Markdown links; this covers links and IDs added by the theme.
@@ -146,6 +160,9 @@ class DocumentationThemeTests(unittest.TestCase):
                             continue
                         target = self.output / unquote(url.path or name)
                         self.assertTrue(target.is_file(), (name, node[attribute]))
+                        if url.path.startswith("assets/"):
+                            digest = sha256(target.read_bytes()).hexdigest()[:16]
+                            self.assertEqual(f"v={digest}", url.query, node[attribute])
                         if url.fragment and target.suffix == ".html":
                             self.assertIsNotNone(self.pages[target.name].find(id=unquote(url.fragment)), node[attribute])
                 for node in soup.select("[aria-controls], [aria-labelledby]"):
