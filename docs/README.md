@@ -14,15 +14,21 @@ docs/.venv/bin/mkdocs build --strict
 docs/.venv/bin/mkdocs serve
 ```
 
-Open [localhost:8000/snap-o/](http://localhost:8000/snap-o/). MkDocs reloads the preview when sources change.
+Open [localhost:8000/snap-o/](http://localhost:8000/snap-o/). MkDocs reloads the preview when pages, templates, or assets change.
+Restart `mkdocs serve` after editing `docs/hooks.py`.
 `mkdocs build --strict` writes the site to `site/` and fails on broken Markdown links or anchors.
-Building and previewing do not publish anything.
 
 Run the documentation tests with:
 
 ```bash
 docs/.venv/bin/python -m unittest discover -s docs/tests -v
 ```
+
+## Publishing
+
+The [docs workflow](../.github/workflows/docs.yml) tests and builds changes on `main`.
+GitHub Pages serves `gh-pages`. To publish, build from the merged commit and update `gh-pages`
+with the contents of `site/`, including `.nojekyll`. Preserve `appcast.xml` when publishing docs alone.
 
 ## Writing pages
 
@@ -81,8 +87,14 @@ The build generates the tab buttons, accessibility attributes, and keyboard navi
 
 ## Theme
 
-`mkdocs.yml` configures the build. Templates live in `docs/theme/`; styles, scripts, and images live in `docs/assets/`.
-`docs/hooks.py` handles numbered sections, code captions, and dependency tabs.
+`mkdocs.yml` configures the build. The Jinja templates in `docs/theme/` use styles, scripts, and images from `docs/assets/`.
+`docs/hooks.py` turns Markdown into page sections, navigation, code blocks with copy buttons, and dependency tabs.
+
+The `on_env` hook adds a content hash to local asset URLs so browsers can reuse unchanged files.
+It renders `index.css` and `orbit.js` before the HTML. Changing the sky image also changes the stylesheet URL.
+
+- In HTML templates, use `{{ asset('theme.css')|url }}`.
+- In `assets/index.css` and `assets/orbit.js`, use relative paths such as `{{ asset('space-sky.webp') }}`.
 
 `assets/theme.css` and `assets/index.css` style the homepage. Guides use `assets/guide.css` and their page styles.
 The same section headings supply the desktop navigation and the collapsible “On this page” list.
@@ -90,15 +102,15 @@ A guide can include a `preview` with a full screenshot, a narrow crop, image dim
 See `network-inspector.md` for an example. Both sizes link to the full screenshot.
 
 Set `setup` to `install`, `network`, `capture`, or `tweaks` to show “Set up with Codex”.
-This selects the initial prompt in `theme/setup.html`. Edit the prompts in `assets/setup.js`.
+`theme/setup.html` defines the dialog. `assets/setup.js` contains the prompts and selects the initial one.
 Guides with this button use `guide_links` to link to key sections by ID.
 
 ### Homepage artwork
 
-The homepage loads `space-robot.webp` first. `assets/orbit.js` replaces it after the first 3D frame renders.
+The homepage loads `space-robot.webp` first. `assets/orbit.js` hides it when the first 3D frame is ready.
 Guides use the smaller image and `assets/robot.js` without loading the 3D scene.
 
-Keep the files in `assets/scene/` together. No JavaScript build step is required.
+Keep the files in `assets/scene/` together. MkDocs builds the site without a separate JavaScript toolchain.
 
 - `renderer.mjs` bundles Three.js r185, its glTF loader, and the robot’s procedural shapes.
   Keep `THREE-LICENSE.txt` with this module.

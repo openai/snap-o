@@ -2,8 +2,8 @@
 <button class="robot-flight{% if not home %} guide-robot{% endif %}" type="button"
         aria-label="Make Snap-O do a backflip" title="Make Snap-O do a backflip"{% if home %} disabled{% endif %}>
   {% if home %}
-  <img class="space-robot" src="{{ 'assets/space-robot.webp'|url }}" alt="" width="1200" height="1200" fetchpriority="high" draggable="false">
+  <img class="space-robot" src="{{ asset('space-robot.webp')|url }}" alt="" width="1200" height="1200" fetchpriority="high" draggable="false">
   {% else %}
-  <img class="space-robot" src="{{ 'assets/space-robot-small.webp'|url }}" alt="" width="224" height="224" loading="lazy" draggable="false">
+  <img class="space-robot" src="{{ asset('space-robot-small.webp')|url }}" alt="" width="224" height="224" loading="lazy" draggable="false">
   {% endif %}
 </button>

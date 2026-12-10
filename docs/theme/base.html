@@ -9,17 +9,17 @@
     <meta property="{{ property }}" content="{{ content }}">
     {% endfor %}
     {% if page.meta.layout == 'home' %}<meta name="twitter:card" content="summary_large_image">{% endif %}
-    <link rel="icon" type="image/png" href="{{ 'assets/icon-64.png'|url }}">
-    {% if page.meta.layout == 'home' %}<link rel="stylesheet" href="{{ 'assets/theme.css'|url }}">{% endif %}
-    <link rel="stylesheet" href="{{ 'assets/robot.css'|url }}">
-    {% for stylesheet in page.meta.styles %}<link rel="stylesheet" href="{{ ('assets/' ~ stylesheet)|url }}">{% endfor %}
-    {% if page.meta.setup %}<link rel="stylesheet" href="{{ 'assets/setup.css'|url }}">{% endif %}
+    <link rel="icon" type="image/png" href="{{ asset('icon-64.png')|url }}">
+    {% if page.meta.layout == 'home' %}<link rel="stylesheet" href="{{ asset('theme.css')|url }}">{% endif %}
+    <link rel="stylesheet" href="{{ asset('robot.css')|url }}">
+    {% for stylesheet in page.meta.styles %}<link rel="stylesheet" href="{{ asset(stylesheet)|url }}">{% endfor %}
+    {% if page.meta.setup %}<link rel="stylesheet" href="{{ asset('setup.css')|url }}">{% endif %}
   </head>
   <body class="page-{{ page.meta.layout }}">
     {% block main %}{% endblock %}
     {% if page.meta.setup %}
     {% include "setup.html" %}
-    <script src="{{ 'assets/setup.js'|url }}" defer></script>
+    <script src="{{ asset('setup.js')|url }}" defer></script>
     {% endif %}
     <footer>
       <div class="wrap footer-row">
@@ -34,11 +34,11 @@
     {% for language in page.meta.get('languages', []) %}
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/components/prism-{{ language }}.min.js" defer></script>
     {% endfor %}
-    <script src="{{ 'assets/guide.js'|url }}" defer></script>
-    <script src="{{ 'assets/robot.js'|url }}" defer></script>
+    <script src="{{ asset('guide.js')|url }}" defer></script>
+    <script src="{{ asset('robot.js')|url }}" defer></script>
     {% else %}
-    <script src="{{ 'assets/planet.js'|url }}" defer></script>
-    <script src="{{ 'assets/orbit.js'|url }}" type="module"></script>
+    <script src="{{ asset('planet.js')|url }}" defer></script>
+    <script src="{{ asset('orbit.js')|url }}" type="module"></script>
     {% endif %}
   </body>
 </html>

@@ -46,7 +46,7 @@ function yieldToPage() {
 }
 
 async function loadModel() {
-  const response = await fetch(new URL("./scene/snap-o.glb.gz", import.meta.url));
+  const response = await fetch(new URL("{{ asset('./scene/snap-o.glb.gz') }}", import.meta.url));
   if (!response.ok) throw new Error("Cannot load Snap-O");
   // Some hosts already serve .gz files with Content-Encoding: gzip.
   if (response.headers.get("Content-Encoding") === "gzip") return response.arrayBuffer();
@@ -61,9 +61,9 @@ async function start() {
   if (!context) return;
 
   const [THREE, model, pose] = await Promise.all([
-    import("./scene/renderer.mjs"),
+    import("{{ asset('./scene/renderer.mjs') }}"),
     loadModel(),
-    fetch(new URL("./scene/pose.json", import.meta.url)).then((response) => response.json()),
+    fetch(new URL("{{ asset('./scene/pose.json') }}", import.meta.url)).then((response) => response.json()),
   ]);
   await yieldToPage();
   const gltf = await new THREE.GLTFLoader().parseAsync(model, "");
