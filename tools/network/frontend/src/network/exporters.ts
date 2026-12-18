@@ -9,36 +9,28 @@ import type {
 } from "./cdp";
 
 export function makeCurlCommand(request: RequestRecord): string {
-  const warnings: string[] = [];
+  // cURL expands URL ranges and lists even inside shell quotes.
+  const url = request.url.replace(/[[{}\]]/gu, "\\$&");
   const parts = [
     `--request ${singleQuoted(request.method)}`,
-    `--url ${singleQuoted(request.url)}`,
+    `--url ${singleQuoted(url)}`,
     ...request.requestHeaders.map((header) => `--header ${singleQuoted(`${header.name}: ${header.value}`)}`)
   ];
 
-  let inputCommand: string | undefined;
-  if (request.requestBody != null && request.requestBody.length > 0) {
-    const body = request.requestBody;
-    const encoding = request.requestBodyEncoding?.toLowerCase();
-    const decoded = encoding === "base64" ? decodeBase64Bytes(body) : null;
-    if (encoding === "base64" && decoded == null) {
-      warnings.push("Unable to decode base64 body - copied data uses raw text");
-    }
-    const bytes = decoded ?? (body.includes("\0") ? new TextEncoder().encode(body) : null);
-    if (bytes != null) {
-      inputCommand = binaryInputCommand(bytes);
-      parts.push("--data-binary @-");
-    } else {
-      // --data-binary interprets a leading @ as a filename, even when quoted.
-      const option = body.startsWith("@") ? "--data-raw" : "--data-binary";
-      parts.push(`${option} ${singleQuoted(body)}`);
-    }
+  const body = request.requestBody;
+  if (!body) return joinCurlParts(parts);
+
+  let warning = "";
+  if (request.requestBodyEncoding?.toLowerCase() === "base64") {
+    const decoded = decodeBase64Bytes(body);
+    if (decoded != null) return curlWithBinaryBody(parts, decoded);
+    warning = "# Unable to decode base64 body - copied data uses raw text\n";
   }
 
-  const curl = joinCurlParts(parts);
-  const command = inputCommand == null ? curl : `${inputCommand} | ${curl}`;
-  if (warnings.length === 0) return command;
-  return [...warnings.map((warning) => `# ${warning}`), command].join("\n");
+  const command = body.includes("\0")
+    ? curlWithBinaryBody(parts, new TextEncoder().encode(body))
+    : joinCurlParts([...parts, `--data-raw ${singleQuoted(body)}`]);
+  return warning + command;
 }
 
 export function streamEventsRaw(events: StreamEventRecord[]): string {
@@ -326,10 +318,14 @@ function singleQuoted(value: string): string {
   return `'${value.replace(/'/gu, "'\"'\"'")}'`;
 }
 
-function binaryInputCommand(data: Uint8Array): string {
-  // Shell arguments cannot contain NUL. Decode portable octal escapes into stdin.
-  const escaped = Array.from(data, (byte) => `\\0${byte.toString(8).padStart(3, "0")}`).join("");
-  return `printf '%b' '${escaped}'`;
+function curlWithBinaryBody(parts: string[], data: Uint8Array): string {
+  // Shell arguments cannot contain NUL. Escape nonprintable bytes and backslashes for printf.
+  let literal = "";
+  for (const byte of data) {
+    if (byte >= 0x20 && byte <= 0x7e && byte !== 0x5c) literal += String.fromCharCode(byte);
+    else literal += `\\0${byte.toString(8).padStart(3, "0")}`;
+  }
+  return `printf '%b' ${singleQuoted(literal)} | ${joinCurlParts([...parts, "--data-binary @-"])}`;
 }
 
 function equalsHeader(a: string, b: string): boolean {

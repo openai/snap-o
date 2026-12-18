@@ -114,7 +114,7 @@ struct DeviceOpenResolverTests {
       start: { device in
         starts += 1
         #expect(device.id == "/synthetic/Pixel.avd")
-        state.actions[device.id] = "Starting"
+        state.actions[device.id] = .start
       },
       wait: {
         waits += 1
@@ -170,7 +170,8 @@ struct DeviceOpenResolverTests {
   }
 
   @Test func rejectsBusyConnectedEmulator() async {
-    for (state, action): (ManagedEmulator.State, String?) in [(.stopping, nil), (.running, "Deleting")] {
+    let cases: [(ManagedEmulator.State, ManagedEmulator.Action?)] = [(.stopping, nil), (.running, .stop), (.running, .delete)]
+    for (state, action) in cases {
       let resolver = DeviceOpenResolver(
         snapshot: {
           DeviceOpenSnapshot(
@@ -228,7 +229,7 @@ struct DeviceOpenResolverTests {
       snapshot: { state },
       start: { device in
         starts += 1
-        state.actions[device.id] = "Starting"
+        state.actions[device.id] = .start
       },
       wait: {
         state.actions = [:]
@@ -349,6 +350,21 @@ struct DeviceOpenResolverTests {
         throw CancellationError()
       })
       await expectFailure(expected) { try await resolver.resolve(.serial("phone")) { _ in } }
+    }
+  }
+
+  @Test func duplicateSerialBlocksOnlyLinksToThatDevice() async throws {
+    var connection = connected(.local(), serials: ["tablet"])
+    connection.state = .duplicateSerials(["phone"])
+    let resolver = DeviceOpenResolver(snapshot: {
+      DeviceOpenSnapshot(connectedDeviceIDs: ["tablet"], servers: [.local: connection])
+    }, start: { _ in Issue.record("Unexpected launch") }, wait: { throw CancellationError() })
+    #expect(try await resolver.resolve(.serial("tablet")) { _ in } == "tablet")
+    let phone = DeviceID(serverID: .local, serial: "phone")
+    for request in [DeviceOpenRequest.serial("phone"), .device(phone)] {
+      await expectFailure(ADBServerState.duplicateSerialMessage(["phone"])) {
+        try await resolver.resolve(request) { _ in }
+      }
     }
   }
 

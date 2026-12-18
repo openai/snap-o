@@ -11,5 +11,5 @@ android {
 }
 
 dependencies {
-    api(libs.kotlinx.coroutines.core)
+    api(published.kotlinx.coroutines.core)
 }

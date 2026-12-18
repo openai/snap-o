@@ -13,10 +13,10 @@ enum CaptureCropExporter {
     try fileExport.commit()
   }
 
-  static func saveImage(at source: URL, crop: CGRect, to destination: URL) throws {
+  static func saveImage(at source: URL, edits: MediaEdits, to destination: URL) throws {
     let fileExport = try StagedFileExport(to: destination)
     defer { fileExport.cleanup() }
-    _ = try exportImage(at: source, crop: crop, to: fileExport.url)
+    _ = try exportImage(at: source, edits: edits, to: fileExport.url)
     try fileExport.commit()
   }
 
@@ -24,17 +24,25 @@ enum CaptureCropExporter {
     VideoExportSettings.pixelRect(crop, size: size, alignment: alignment)
   }
 
-  static func image(at url: URL, crop: CGRect) throws -> CGImage {
-    guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
-          let image = CGImageSourceCreateImageAtIndex(source, 0, nil),
-          let result = image.cropping(to: pixelRect(crop, size: CGSize(width: image.width, height: image.height))) else {
-      throw CocoaError(.fileReadCorruptFile)
-    }
-    return result
+  static func image(at url: URL, edits: MediaEdits = MediaEdits()) throws -> CGImage {
+    let image = try edits.annotatedImage ?? loadImage(at: url)
+    guard edits.crop != CaptureCropGeometry.fullImage else { return image }
+    let size = CGSize(width: image.width, height: image.height)
+    let rect = pixelRect(edits.crop, size: size)
+    guard let cropped = image.cropping(to: rect) else { throw CocoaError(.fileReadCorruptFile) }
+    return cropped
   }
 
-  static func exportImage(at source: URL, crop: CGRect, to destination: URL) throws -> CGSize {
-    let image = try image(at: source, crop: crop)
+  private static func loadImage(at url: URL) throws -> CGImage {
+    guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+          let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
+      throw CocoaError(.fileReadCorruptFile)
+    }
+    return image
+  }
+
+  static func exportImage(at source: URL, edits: MediaEdits, to destination: URL) throws -> CGSize {
+    let image = try image(at: source, edits: edits)
     guard let writer = CGImageDestinationCreateWithURL(destination as CFURL, UTType.png.identifier as CFString, 1, nil) else {
       throw CocoaError(.fileWriteUnknown)
     }
@@ -56,11 +64,11 @@ enum CaptureCropExporter {
     }
     let size: CGSize
     do {
-      if crop == CaptureCropGeometry.fullImage, trim == nil {
+      if request.edits == MediaEdits() {
         try FileManager.default.copyItem(at: source, to: destination)
         size = capture.media.size
       } else if capture.media.isImage {
-        size = try exportImage(at: source, crop: crop, to: destination)
+        size = try exportImage(at: source, edits: request.edits, to: destination)
       } else {
         size = try await exportVideo(at: source, crop: crop, trim: trim, to: destination)
       }

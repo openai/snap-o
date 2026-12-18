@@ -1,4 +1,4 @@
-import type { JSX, ComponentChildren } from "preact";
+import type { JSX, ComponentChildren, TargetedClipboardEvent } from "preact";
 import type { ToolUiState } from "../hooks/useToolUiState";
 
 export function Section({
@@ -59,7 +59,7 @@ export function HeadersTable({ headers }: { headers: HeaderRow[] }): JSX.Element
   );
 }
 
-function copyHeaders(event: JSX.TargetedClipboardEvent<HTMLDivElement>, headers: HeaderRow[]): void {
+function copyHeaders(event: TargetedClipboardEvent<HTMLDivElement>, headers: HeaderRow[]): void {
   if (event.clipboardData == null) return;
   const selectedHeaders = selectedHeaderRows(event.currentTarget, headers);
   const copiedHeaders = selectedHeaders.length > 0 ? selectedHeaders : headers;

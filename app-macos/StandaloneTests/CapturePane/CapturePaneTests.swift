@@ -38,11 +38,68 @@ struct CapturePaneTests {
     let batch = try #require(pane.recording)
 
     pane.openDevice(.serial(requestedDevice))
-    try await waitForState { pane.deviceOpenRequest == nil }
+    #expect(pane.deviceOpenRequest == nil)
 
     #expect(pane.selectedPreviewDeviceID == "A")
     #expect(pane.recording === batch)
     #expect(batch.closeCount == 0)
+    await pane.close()
+    await fixture.close()
+  }
+
+  @Test(arguments: ["phone", "emulator-5554"], [false, true])
+  func capturesBothAudioChoicesOnlyForSupportedRecordings(serial: String, bugReport: Bool) async throws {
+    let fixture = Fixture(deviceIDs: [serial])
+    let pane = fixture.pane()
+    await fixture.start(pane)
+    AppSettings.shared.recordAsBugReport = bugReport
+    AppSettings.shared.recordDeviceAudio = true
+    AppSettings.shared.recordingMicrophone = .computer
+    defer {
+      AppSettings.shared.recordDeviceAudio = true
+      AppSettings.shared.recordingMicrophone = .off
+      AppSettings.shared.recordAsBugReport = false
+    }
+    pane.startRecording()
+    AppSettings.shared.recordDeviceAudio = false
+    AppSettings.shared.recordingMicrophone = .off
+    let recording = try #require(fixture.recordings.value.first)
+    #expect(recording.options.audio == (bugReport ? RecordingAudioSources() : RecordingAudioSources(playback: true, microphone: .computer)))
+    await pane.close()
+    await fixture.close()
+  }
+
+  @Test(arguments: [false, true], [RecordingMicrophone.off, .device, .computer])
+  func snapshotsAudioSourcesIndependently(playback: Bool, mic: RecordingMicrophone) async throws {
+    let fixture = Fixture(deviceIDs: ["phone"])
+    let pane = fixture.pane()
+    await fixture.start(pane)
+    AppSettings.shared.recordDeviceAudio = playback
+    AppSettings.shared.recordingMicrophone = mic
+    defer {
+      AppSettings.shared.recordDeviceAudio = true
+      AppSettings.shared.recordingMicrophone = .off
+    }
+    pane.startRecording()
+    AppSettings.shared.recordDeviceAudio = false
+    AppSettings.shared.recordingMicrophone = .off
+    let options = try #require(fixture.recordings.value.first?.options)
+    #expect(options.audio == RecordingAudioSources(playback: playback, microphone: mic))
+    await pane.close()
+    await fixture.close()
+  }
+
+  @Test
+  func offersTheComputerMicrophoneOnDevicesWithoutAudioCapture() async throws {
+    let fixture = Fixture(deviceIDs: ["phone"], android: (version: "12", sdk: 32))
+    let pane = fixture.pane()
+    await fixture.start(pane)
+    AppSettings.shared.recordingMicrophone = .computer
+    defer { AppSettings.shared.recordingMicrophone = .off }
+    #expect(pane.canChooseRecordingAudio && !pane.supportsDeviceAudio)
+    pane.startRecording()
+    let options = try #require(fixture.recordings.value.first?.options)
+    #expect(options.audio == RecordingAudioSources(microphone: .computer))
     await pane.close()
     await fixture.close()
   }
@@ -78,14 +135,72 @@ struct CapturePaneTests {
     await fixture.close()
   }
 
-  @Test
-  func openingDeviceFromReviewDoesNotStartThePreviousPreview() async {
+  @Test(arguments: [CaptureKind.screenshot, .recording])
+  func reviewAttachesTheSelectedPreviewOnlyAfterConfirmation(kind: CaptureKind) async throws {
     let fixture = Fixture()
     let pane = fixture.pane()
     await fixture.start(pane)
+    switch kind {
+    case .screenshot:
+      pane.takeScreenshot()
+    case .recording:
+      pane.startRecording()
+      pane.stopRecording()
+    }
+    let review = try #require(pane.review)
+    #expect(pane.previews.map(\.device.id) == ["A", "B"])
+    _ = try await pane.livePreviewScreenshot(for: "A")
+    _ = try await pane.livePreviewScreenshot(for: "B")
+    pane.selectDevice(id: "A")
+    #expect(review.pendingDiscard == nil)
+
+    pane.selectDevice(id: "B")
+    let destination = try #require(review.pendingDiscard)
+    #expect(pane.selectedDeviceID == "A" && pane.currentPreview == nil)
+    #expect(fixture.previews.attachments.map(\.target.serial) == ["A"])
+    #expect(AppSettings.shared.lastViewedDeviceID == nil)
+
+    review.pendingDiscard = nil
+    pane.confirmDiscard(destination, from: review)
+    #expect(pane.review === review && pane.selectedDeviceID == "A")
+
+    pane.selectPreviousMedia()
+    #expect(review.pendingDiscard == destination)
+    let devices = try #require(fixture.devices.inventory.connected)
+    fixture.devices.inventory.connected = [devices[0]]
+    pane.confirmDiscard(destination, from: review)
+    #expect(pane.review === review && !review.isClosing)
+    #expect(AppSettings.shared.lastViewedDeviceID == nil)
+
+    review.clearError()
+    fixture.devices.inventory.connected = [devices[1]]
+    #expect(pane.hasAlternativeMedia())
+    pane.selectNextMedia()
+    try pane.confirmDiscard(#require(review.pendingDiscard), from: review)
+    #expect(pane.review == nil && review.isClosing)
+    #expect(pane.currentPreview?.device.id == "B")
+    #expect(AppSettings.shared.lastViewedDeviceID == "B")
+    #expect(fixture.previews.attachments.map(\.target.serial) == ["A", "B"])
+    await pane.close()
+    await fixture.close()
+  }
+
+  @Test(arguments: [DeviceOpenRequest.serial("B"), .device(DeviceID(storedValue: "B"))])
+  func openingDeviceFromReviewWaitsForConfirmation(request: DeviceOpenRequest) async throws {
+    let fixture = Fixture()
+    fixture.devices.resolveRequest = { actual, _ in
+      #expect(actual == request)
+      return "B"
+    }
+    let pane = fixture.pane()
+    await fixture.start(pane)
     pane.takeScreenshot()
+    let review = try #require(pane.review)
     let previousCount = fixture.previews.attachments.count
-    await pane.showLivePreview(deviceID: "B")
+    pane.openDevice(request)
+    #expect(pane.deviceOpenRequest == nil && pane.review === review)
+    try pane.confirmDiscard(#require(review.pendingDiscard), from: review)
+    try await waitForState { pane.currentPreview?.device.id == "B" }
     #expect(fixture.previews.attachments.dropFirst(previousCount).map(\.target.serial) == ["B"])
     await pane.close()
     await fixture.close()
@@ -186,15 +301,23 @@ struct CapturePaneTests {
     await fixture.close()
   }
 
-  @Test
-  func returningToLiveKeepsFinalizationOwnedUntilItCompletes() async throws {
+  @Test(arguments: [false, true])
+  func returningToLiveKeepsFinalizationOwnedUntilItCompletes(bugReport: Bool) async throws {
     let fixture = Fixture()
     let pane = fixture.pane()
     await fixture.start(pane)
+    #expect(pane.isLivePreviewActive)
+    AppSettings.shared.recordAsBugReport = bugReport
+    defer { AppSettings.shared.recordAsBugReport = false }
     pane.startRecording()
     let batch = try #require(pane.recording)
+    #expect(pane.isLivePreviewActive == !bugReport)
+    #expect(pane.currentCaptureDeviceTitle == batch.device.displayTitle)
+    #expect(pane.selectedDeviceID == batch.device.id)
     pane.stopRecording()
     let review = try #require(pane.review)
+    #expect(!pane.isLivePreviewActive)
+    #expect(pane.currentCaptureDeviceTitle == batch.device.displayTitle)
     pane.returnToLive(from: review)
     #expect(pane.isLivePreviewActive)
     #expect(pane.selectedPreviewDeviceID == "A")
@@ -344,30 +467,40 @@ struct CapturePaneTests {
     await fixture.close()
   }
 
-  @Test
-  func failedDeviceOpenKeepsItsTargetForRetry() async throws {
+  @Test(arguments: [false, true])
+  func failedDeviceOpenKeepsItsTargetForRetry(disconnectedDuringOpen: Bool) async throws {
     let fixture = Fixture()
     let request = DeviceOpenRequest.avd("Test emulator", start: true)
     var requests: [DeviceOpenRequest] = []
     fixture.devices.resolveRequest = { request, _ in
       requests.append(request)
-      if requests.count == 1 { throw CocoaError(.fileReadUnknown) }
+      if requests.count == 1 {
+        if disconnectedDuringOpen { return "disconnected" }
+        throw CocoaError(.fileReadUnknown)
+      }
       return "A"
     }
     let pane = fixture.pane()
     await fixture.start(pane)
     pane.selectDevice(id: "B")
     pane.openDevice(request)
-    try await waitForState { pane.deviceOpenError != nil }
+    try await waitForState { pane.deviceOpenStatus == nil }
+    #expect(pane.deviceOpenError != nil)
     #expect(pane.deviceOpenRequest == request)
     #expect(pane.deviceOpenStatus == nil, "Failure must not retain a loading message")
     #expect(pane.selectedPreviewDeviceID == "B")
+    #expect(!pane.canCaptureNow && !pane.canStartRecordingNow)
+    #expect(pane.currentPreview == nil && pane.livePreviewAttachment(for: "B") == nil)
+    pane.takeScreenshot()
+    pane.startRecording()
+    #expect(fixture.screenshots.value.isEmpty && fixture.recordings.value.isEmpty)
     if let retry = pane.deviceOpenRequest {
       pane.openDevice(retry)
       #expect(pane.deviceOpenError == nil)
       try await waitForState { pane.selectedPreviewDeviceID == "A" }
       #expect(requests == [request, request])
       #expect(pane.deviceOpenRequest == nil)
+      #expect(pane.canCaptureNow && pane.canStartRecordingNow)
     }
     await pane.close()
     await fixture.close()
@@ -420,6 +553,7 @@ struct CapturePaneTests {
     #expect(pane.currentPreview?.device.id == deviceIDs.first)
     if let available = deviceIDs.first {
       #expect(pane.livePreviewAttachment(for: available) != nil)
+      #expect(pane.canCaptureNow && pane.canStartRecordingNow)
     }
     await pane.close()
     await fixture.close()
@@ -434,6 +568,7 @@ struct CapturePaneTests {
     pane.takeScreenshot()
     let review = try #require(pane.review)
     pane.openDevice(.avd("Test emulator", start: true))
+    try pane.confirmDiscard(#require(review.pendingDiscard), from: review)
     try await waitForState { pane.deviceOpenError != nil }
     pane.openDevice(nil)
     #expect(pane.deviceOpenRequest == nil && pane.deviceOpenError == nil && pane.deviceOpenStatus == nil)
@@ -442,8 +577,8 @@ struct CapturePaneTests {
     await fixture.close()
   }
 
-  @Test(arguments: [false, true])
-  func newCaptureCancelsPendingDeviceOpen(recording: Bool) async {
+  @Test
+  func pendingDeviceOpenSuspendsCaptureUntilSelection() async throws {
     let fixture = Fixture()
     let gate = TestGate()
     fixture.devices.resolveRequest = { _, progress in
@@ -455,14 +590,18 @@ struct CapturePaneTests {
     await fixture.start(pane)
     pane.openDevice(.avd("Test emulator", start: true))
     await gate.waitUntilEntered()
-    if recording { pane.startRecording() } else { pane.takeScreenshot() }
-    let review = pane.review
-    let batch = pane.recording
-    #expect(pane.deviceOpenRequest == nil && pane.deviceOpenStatus == nil)
+    #expect(!pane.canCaptureNow && !pane.canStartRecordingNow)
+    #expect(pane.currentPreview == nil && pane.livePreviewAttachment(for: "A") == nil)
+    pane.takeScreenshot()
+    pane.startRecording()
+    #expect(fixture.screenshots.value.isEmpty && fixture.recordings.value.isEmpty)
     await gate.open()
+    try await waitForState { pane.deviceOpenRequest == nil }
+    #expect(pane.currentPreview?.device.id == "B")
+    #expect(pane.canCaptureNow && pane.canStartRecordingNow)
+    pane.takeScreenshot()
+    #expect(pane.review?.operation.device.id == "B")
     await pane.close()
-    #expect(pane.review === review && pane.recording === batch)
-    #expect(pane.deviceOpenSerial == nil && pane.deviceOpenError == nil)
     await fixture.close()
   }
 
@@ -507,6 +646,9 @@ struct CapturePaneTests {
     let review = try #require(pane.review)
     let save = Task { try await review.saveToHistory(name: "Pending batch") }
     try await waitForState { review.isSaving }
+    pane.selectDevice(id: "B")
+    pane.openDevice(.serial("B"))
+    #expect(review.pendingDiscard == nil && pane.deviceOpenRequest == nil)
     pane.takeScreenshot()
     pane.startRecording()
     pane.returnToLive(from: review)
@@ -537,9 +679,14 @@ struct CapturePaneTests {
     await fixture.start(pane)
     pane.takeScreenshot()
     let old = try #require(pane.review)
+    pane.selectDevice(id: "B")
+    let destination = try #require(old.pendingDiscard)
+    old.pendingDiscard = nil
     pane.takeScreenshot()
     let current = try #require(pane.review)
     pane.returnToLive(from: old)
+    pane.selectDevice(id: "B")
+    pane.confirmDiscard(destination, from: old)
     #expect(pane.review === current)
     await pane.close()
     await fixture.close()
@@ -650,7 +797,7 @@ struct CapturePaneTests {
     let recordings = TestValue<[RecordingCapture]>([])
     let store: FileStore
     let history: CaptureHistory
-    init(deviceIDs: [String] = ["A", "B"]) {
+    init(deviceIDs: [String] = ["A", "B"], android: (version: String, sdk: Int) = ("16", 36)) {
       AppSettings.shared.lastViewedDeviceID = nil
       AppSettings.shared.startupCaptureMode = .livePreview
       AppSettings.shared.recordAsBugReport = false
@@ -658,7 +805,8 @@ struct CapturePaneTests {
       history = CaptureHistory(repository: CaptureHistoryRepository(root: root.appendingPathComponent("history")))
       let connected = deviceIDs.map { serial in
         Device(
-          id: serial, model: serial, androidVersion: "16", vendorModel: nil, manufacturer: nil, avdName: nil,
+          id: serial, model: serial, androidVersion: android.version, androidSDK: android.sdk, vendorModel: nil, manufacturer: nil,
+          avdName: nil,
           connection: DeviceTarget(serial: serial, transportID: serial)
         )
       }

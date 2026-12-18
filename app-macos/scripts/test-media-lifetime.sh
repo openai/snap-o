@@ -29,14 +29,16 @@ swiftc_with_test_dependencies -swift-version 6 -parse-as-library -D SNAPO_STANDA
   Snap-O/Capture/Operations/RecordingOptions.swift Snap-O/Device/Device.swift Snap-O/Device/ADB/ADBConnection.swift Snap-O/Models/Device+Formatting.swift Snap-O/Models/Media.swift Snap-O/Capture/Export/VideoFileClient.swift Snap-O/Utilities/Logging.swift \
   Snap-O/Capture/CaptureMedia.swift Snap-O/Capture/Export/CaptureExportRequest.swift Snap-O/Capture/Operations/CaptureOperation.swift \
   Snap-O/Capture/Review/CaptureCropGeometry.swift Snap-O/Capture/Review/CaptureTrimRange.swift \
+  Snap-O/Capture/Review/CaptureStroke.swift Snap-O/Capture/Review/CaptureEditHistory.swift \
+  Snap-O/Capture/Review/CaptureHighlightShader.swift \
   Snap-O/Capture/Export/CaptureCropExporter.swift Snap-O/Capture/Review/CaptureReviewDragExport.swift \
   Snap-O/Capture/Review/CaptureReviewState.swift Snap-O/Capture/Review/CaptureReviewPlayback.swift \
-  Snap-O/Capture/Review/CaptureTrimSession.swift Snap-O/LivePreview/PreviewHint.swift \
+  Snap-O/Capture/Review/CaptureTrimSession.swift \
   Snap-O/Storage/FileStore.swift Snap-O/Storage/StagedFileExport.swift Snap-O/Capture/Export/CaptureMediaExport.swift \
   Snap-O/LivePreview/Rendering/LivePreviewFrameExporter.swift \
   Snap-O/History/CaptureHistoryEntry.swift Snap-O/History/CaptureHistoryRepository.swift Snap-O/History/CaptureHistory.swift \
   Snap-OIntegrationTests/AsyncTestSupport.swift StandaloneTests/Support/TestGate.swift \
-  Snap-O/Capture/CapturePaneSession.swift \
+  Snap-O/Capture/CapturePaneSession.swift Snap-O/Capture/CaptureDeviceSelection.swift \
   Snap-O/Workspace/CaptureWindowSession.swift Snap-O/Workspace/WorkspaceLayoutController.swift Snap-O/App/CaptureWorkspaces.swift \
   Snap-O/Capture/CaptureServices.swift Snap-O/LivePreview/LivePreviewDevice.swift \
   Snap-O/Device/ADBServerState.swift Snap-O/Models/DeviceOpenRequest.swift \

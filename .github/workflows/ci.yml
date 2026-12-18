@@ -37,6 +37,7 @@ jobs:
               - '*.gradle.kts'
               - 'gradle.properties'
               - 'gradlew*'
+              - 'release/consumers/**'
               - 'release/validate_authoring.py'
               - 'release/tests/test_authoring.py'
               - 'tool-reader/**'

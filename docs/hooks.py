@@ -1,7 +1,31 @@
-"""Adapt MkDocs HTML to Snap-O's existing guide and homepage layouts."""
+"""Build the Snap-O theme and adapt MkDocs HTML to its layouts."""
+
+from hashlib import sha256
 
 from bs4 import BeautifulSoup
 from mkdocs.exceptions import PluginError
+
+
+def on_env(env, *, config, files):
+    def asset_file(name):
+        path = f"assets/{name}"
+        source = files.get_file_from_path(path)
+        if source is None:
+            raise PluginError(f"Missing theme asset: {path}")
+        return source
+
+    def asset(name):
+        digest = sha256(asset_file(name).content_bytes).hexdigest()[:16]
+        return f"{name}?v={digest}"
+
+    # Resolve nested URLs before the page templates hash these two files.
+    templates = env.overlay(keep_trailing_newline=True)
+    for name in ("index.css", "orbit.js"):
+        source = asset_file(name)
+        source.content_string = templates.from_string(source.content_string).render(asset=asset)
+
+    env.globals["asset"] = lambda name: f"assets/{asset(name)}"
+    return env
 
 
 def decorate(soup):

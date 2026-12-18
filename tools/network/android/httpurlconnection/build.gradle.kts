@@ -12,6 +12,6 @@ android {
 
 dependencies {
     implementation(project(":network"))
-    api(libs.kotlinx.coroutines.core)
+    api(published.kotlinx.coroutines.core)
     testImplementation(libs.junit4)
 }

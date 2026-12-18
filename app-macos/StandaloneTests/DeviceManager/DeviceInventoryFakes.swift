@@ -58,6 +58,14 @@ final class ADBClient {
   var bootRequests = 0
   var screenshotGate: TestGate?
   var screenshotTargets: [DeviceTarget] = []
+  var flushGate = TestGate()
+  var flushTargets: [DeviceTarget] = []
+
+  func flushWrites(on target: DeviceTarget) async throws {
+    flushTargets.append(target)
+    await flushGate.wait()
+    _ = try target.requireTransport(for: target.serial)
+  }
 
   func emulatorConnections(checkBoot: Bool = true) async throws -> [EmulatorConnection] {
     connectionRequests += 1

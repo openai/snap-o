@@ -40,11 +40,11 @@ enum EmulatorSocketOwner {
       let bytes = withUnsafeMutablePointer(to: &info) {
         proc_pidfdinfo(processID, descriptor.proc_fd, PROC_PIDFDSOCKETINFO, $0, Int32(MemoryLayout<socket_fdinfo>.size))
       }
-      guard bytes == MemoryLayout<socket_fdinfo>.size, info.psi.soi_family == AF_INET,
-            info.psi.soi_kind == SOCKINFO_TCP else { continue }
+      guard bytes == MemoryLayout<socket_fdinfo>.size, info.psi.soi_kind == SOCKINFO_TCP else { continue }
       let tcp = info.psi.soi_proto.pri_tcp
       let ip = tcp.tcpsi_ini
-      if tcp.tcpsi_state == TSI_S_ESTABLISHED,
+      // gRPC can accept an IPv4 connection on a dual-stack listener. Check the connection's IP version.
+      if tcp.tcpsi_state == TSI_S_ESTABLISHED, ip.insi_vflag & UInt8(INI_IPV4) != 0,
          Int(UInt16(bigEndian: UInt16(truncatingIfNeeded: ip.insi_lport))) == localPort,
          Int(UInt16(bigEndian: UInt16(truncatingIfNeeded: ip.insi_fport))) == remotePort,
          ip.insi_laddr.ina_46.i46a_addr4.s_addr == inet_addr("127.0.0.1"),

@@ -3,12 +3,12 @@ import Foundation
 enum AppLaunchCommand {
   private static let exitMarker = "SNAPO_APP_LAUNCH_EXIT:"
 
-  static func open(packageName: String, androidUserID: Int, runShell: (String) async throws -> String) async throws {
+  static func open(packageName: String, androidUserID: Int, runShell: (ADBShellCommand) async throws -> String) async throws {
     let query = try launcherQuery(packageName: packageName, androidUserID: androidUserID)
-    let output = try await runShell(query)
+    let output = try await runShell(.query(query))
     let component = try launcherComponent(output: output, packageName: packageName)
     let command = try command(packageName: packageName, component: component, androidUserID: androidUserID)
-    try await validate(output: runShell(command))
+    try await validate(output: runShell(.action(command)))
   }
 
   static func launcherQuery(packageName: String, androidUserID: Int) throws -> String {

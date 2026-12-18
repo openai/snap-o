@@ -20,17 +20,17 @@ breadcrumbs:
 
 # Build a tool
 
-Build a debugging tool for your Android app and use it from Snap-O on your Mac.
+Bring your app’s own debug tools into Snap-O. They’ll show up in the same picker as Network and Tweaks.
 {.lead}
 
 ## What you’ll build {#model data-nav="Overview"}
 
-A tool that displays **Hello, world!** from your Android app in Snap-O’s Tool pane.
+Your first tool will show **Hello, world!** from your Android app in Snap-O’s Tool pane.
 You’ll need an Android app and an Android library module for your tool. Manual frontend setup also requires Node.js and npm. Merge the snippets below into your existing Gradle files and version catalog.
 
-<span id="how-the-ui-talks-to-your-app"></span>Your tool has two parts: an Android server and a web frontend. The frontend calls your server over HTTP. Snap-O connects them over ADB, and the Gradle plugin bundles the frontend into your APK.
+<span id="how-the-ui-talks-to-your-app"></span>The tool’s web frontend calls an Android server in your app over HTTP. Snap-O connects them over ADB, and the Gradle plugin bundles the frontend into your APK.
 
-For a working starting point, use the [Example tool](https://github.com/openai/snap-o/tree/main/examples/tool).
+For the full project, see the [Example tool](https://github.com/openai/snap-o/tree/main/examples/tool).
 
 ## Set up the tool {#definition data-step="1"}
 
@@ -40,7 +40,7 @@ Apply the Tool Packager Gradle Plugin in your tool’s Android library module. I
 
 ``` { .toml title="gradle/libs.versions.toml" }
 [versions]
-snapo = "14.2.0"
+snapo = "16.0.0"
 
 [plugins]
 snapo-tool-packager = { id = "com.openai.snapo.tool-packager", version.ref = "snapo" }
@@ -49,7 +49,7 @@ snapo-tool-packager = { id = "com.openai.snapo.tool-packager", version.ref = "sn
 snapo-tool-core = { module = "com.openai.snapo:tool-core", version.ref = "snapo" }
 ```
 
-Make sure `pluginManagement.repositories` in `settings.gradle.kts` includes `mavenCentral()`.
+In `settings.gradle.kts`, include `mavenCentral()` and `gradlePluginPortal()` in `pluginManagement.repositories`. Maven Central provides the Snap-O plugin, and the Gradle Plugin Portal provides its Node plugin dependency.
 
 ### Configure your tool {#manifest}
 
@@ -136,7 +136,7 @@ dependencies {
 
 ``` { .kotlin title="Your Android module's build.gradle.kts" }
 dependencies {
-    implementation("com.openai.snapo:tool-core:14.2.0")
+    implementation("com.openai.snapo:tool-core:16.0.0")
 }
 ```
 

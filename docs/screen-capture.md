@@ -1,7 +1,7 @@
 ---
 layout: guide
 title: "Screen capture · Snap-O"
-description: Use Live Preview, crop screenshots, trim recordings, and save captures in Snap-O.
+description: Use Live Preview, annotate screenshots, crop captures, and trim recordings in Snap-O.
 styles:
 - guide.css
 - network-inspector.css
@@ -11,26 +11,58 @@ languages:
 breadcrumbs:
 - label: Snap-O
   href: index.html
+setup: capture
+guide_links:
+- label: Take a screenshot
+  section: take-a-screenshot
+- label: Record the screen
+  section: record-the-screen
 ---
 
 # Screen capture
 
-Capture a screenshot or recording of the selected Android device, then crop or trim it before sharing. Save captures you want to keep in Capture History.
+Grab a screenshot or record a quick walkthrough. You don’t need to change your Android app.
 {.lead}
+
+## Take a screenshot
+
+1. Connect your phone with USB debugging on, or [start an emulator](#device-manager).
+2. Open Snap-O and select your device. Once you see it in Live Preview, press `⇧⌘S`.
+3. Press `D` to draw or `H` to highlight. Click the checkmark and choose **Save** to keep it in Snap-O, or press `⌘S` to save a file.
+
+Just need a quick screenshot? Hold Command and drag the image from Live Preview into another app. You’ll also find a copy in [Capture History](#capture-history).
+{.notice}
+
+Save your screenshot before starting another capture. To [record the screen](#record-the-screen), press `⇧⌘V` to start and again to stop.
+
+<details id="platform-tools" markdown="1">
+<summary>Device missing from the list?</summary>
+
+If you use Android Studio, you probably have Android SDK Platform-Tools already. Check whether `adb devices` lists your phone or emulator. If it says **unauthorized**, unlock your phone and accept the USB debugging prompt.
+
+If your shell can’t find `adb`, check the `platform-tools` folder in your Android SDK. You can install missing tools in Android Studio’s **SDK Manager → SDK Tools** or run `brew install android-platform-tools`.
+
+</details>
 
 ## Live Preview
 
 Snap-O opens in Live Preview by default. Click and drag within the preview to interact with the device. Use `⌘[` and `⌘]` to switch between connected devices.
 
-Hover over the device count to choose a preview. The picker shows a live thumbnail for the selected device and cached screenshots for the others. It appears only when more than one device is available. Devices stay in the same order when you switch between them.
+Click the device name in the Capture title bar to open the picker. If no device is connected, click **Devices**. Select a device to preview it. The picker shows a live thumbnail for the selected device and cached screenshots for the others. Devices stay in the same order when you switch between them.
 
 You can preview the same device in multiple Snap-O windows. Each window keeps its own selection.
+
+When Snap-O opens in Live Preview mode, it starts connecting as soon as it finds the selected phone. If macOS is sharing the Snap-O window, the preview stays live when another window covers it.
+
+An unshared preview pauses after its window has been fully covered for about three seconds. When you return, Snap-O blurs the last frame, if one is available, until a fresh frame arrives.
+
+Drag the top or bottom edge of the Capture window to adjust its height. Double-click any edge to fit the window to the available space. Use the macOS **Fill** command to expand the window across the desktop. In Fill, full screen, and Split View, the preview stays centered and keeps its aspect ratio.
 
 You can open an emulator preview while Android is still booting. The emulator screen can appear before Android is ready for input. Snap-O retries display discovery and emulator control discovery automatically. Rotation and supported display or posture controls become available without reopening the preview.
 
 Hold Option and drag to use two touch points for pinch or rotation gestures. Hold Option-Shift while dragging to move both points together. The touch markers show where the gesture will act.
 
-Command-drag the preview to share the current frame as a screenshot, or right-click for **Copy Image** and **Save Image As…**. Each action adds that frame to Capture History. Watching the preview alone does not.
+Right-click the preview for **Copy Image** or **Save Image As…**. Both actions add the frame to Capture History. Watching the preview alone does not.
 
 With keyboard focus outside the device image, press `Esc` to stop the preview, or `⇧⌘L` to start it again. Choose **Device → Start With** to change how new windows open.
 
@@ -70,13 +102,45 @@ Progress and transfer errors appear at the bottom of the preview. Device policy 
 
 ## Device Manager {#device-manager}
 
-[Snap-O 11.0.0](https://github.com/openai/snap-o/releases/tag/11.0.0) adds Device Manager for existing Android emulators and connected devices. Open **Device → Device Manager**, or use the Capture title's ellipsis menu.
+Device Manager lists connected devices and local Android virtual devices (AVDs). Choose **Device → Device Manager** or click **Device Manager…** at the bottom of the device picker. Device Manager first shipped in [Snap-O 11.0.0](https://github.com/openai/snap-o/releases/tag/11.0.0).
+
+### Create an emulator
+
+Install **Android Emulator** and **Android SDK Command-line Tools (latest)** from Android Studio’s SDK Manager. Snap-O looks for the SDK in `ANDROID_HOME`, `ANDROID_SDK_ROOT`, then `~/Library/Android/sdk`. The SDK tools need JDK 17 or newer. Snap-O can use Android Studio’s bundled JDK when `JAVA_HOME` is unset.
+
+Click **+** in Device Manager and follow the three steps. Use the back arrow beside the title to revisit a choice. Drag the edge of the sheet to see more rows.
+
+1. **Choose a System Image**. Select a device type, such as **Phone & tablet** or **Wear OS**. Filter by API and variant with terms like `36 play` or `16kb`. For an image under **Available to download**, click the arrow beside its version and review any SDK license prompt. The row shows progress and moves to **Installed** when ready. Click **Continue**.
+2. **Choose a Hardware Profile**. Compare screen size, resolution, and density. Filter by model or display specs, select a profile, and click **Continue**.
+3. **Configure Emulator**. Start typing to replace the suggested name. Adjust the settings, then click **Create**. The stopped emulator appears in Device Manager.
+
+If an image needs another SDK package or uses a custom download source, Snap-O asks you to review the packages and their sources before installation. An Android Emulator update applies to every virtual device in that SDK.
+
+Leave **RAM**, **CPU cores**, or **Internal storage** blank to use the displayed default. Hover over a field to see its default after you enter a value. Internal storage is the space Android can use for apps and their data. Set its size before the first boot.
+
+With **Graphics** set to **Automatic**, the emulator chooses a renderer for your Mac and system image. Under **Startup**, **Quick Boot** resumes a saved session when available. **Cold Boot** starts Android from power-off each time and keeps your apps and data.
+
+For each camera the profile supports, choose **None**, **Emulated** for a test pattern, or a webcam. The back camera also offers **Virtual scene**, a simulated room. Android Emulator saves the webcam number. Connecting or disconnecting a camera can change which device has that number. Assign each webcam to one side at a time. Enable **Hardware keyboard** to use your Mac keyboard.
+
+### Edit an emulator
+
+Choose **Edit…** from the emulator’s actions menu. You can change settings while it runs. Click **Stop** in the editor when you’re ready to shut down Android. The editor keeps your changes and enables **Save** once the emulator stops. You can also stop it from Android Studio.
+
+**Emulator name** sets the display name. Device links use the AVD name assigned at creation. Clear a custom RAM or core count to restore its default. The first boot sets the size of the data disk. Hover over the lock beside its capacity for details. Create another emulator to use a different size.
+
+Click **Change…** beside the hardware profile to see profiles compatible with the installed image. Select a profile and click **Use Profile** to review its display and defaults. **Save** applies your edits together. The emulator keeps its apps and data and cold boots with the new profile on its next start.
+
+Some displays, such as the Pixel Fold’s cover display, need a different layout on disk. In that case, **Create New…** opens settings for a second emulator with the selected profile and installed image. Your apps and data stay on the original device. To choose a different image, start with **+** in Device Manager.
+
+### Start and stop an emulator
 
 Click **Start** beside a stopped emulator. The row shows startup progress until Android finishes booting. Click **Open** to select a running emulator or connected phone in Live Preview and focus Capture. Start and Cold Boot do not select a device or focus Capture. Double-clicking a thumbnail also opens a running device or starts a stopped emulator.
 
 Use **Stop** to shut down an emulator, or **Cold Boot** in its actions menu to start without loading a saved snapshot. **Reveal in Finder** opens its files. **Delete** asks for confirmation before moving a stopped emulator and its data to Trash. Connected phones have no emulator lifecycle controls.
 
-Device Manager uses your installed Android SDK and existing AVDs. The default SDK location is `~/Library/Android/sdk`. It also checks `ANDROID_HOME` and `ANDROID_SDK_ROOT` when available to the app; apps opened from Finder do not inherit shell startup variables. This version does not install SDK packages, create or edit AVDs, or offer a custom SDK location picker.
+If a Pixel Fold’s cover display stays blank in Live Preview after Quick Boot, choose **Cold Boot**. This can happen when you stop the emulator while Android is setting up the cover display.
+
+If two devices on the same ADB server share a serial, Snap-O lists the serial in **ADB Servers** and skips both devices. Disconnect one to use the other. Devices with unique serials stay available.
 
 When the local ADB server is missing, Snap-O starts it using your Android SDK. Existing ADB connections, including remote tunnels, are left in place. If startup fails, the Capture pane shows the error and a **Start ADB server** button.
 
@@ -84,7 +148,7 @@ Quitting Snap-O leaves running emulators available to other tools.
 
 ### Open a device from a link
 
-Use `snapo://open` without parameters to show the current device’s Live Preview. To select a connected device, include its ADB serial:
+Device links bring Capture to the front. If no Capture window is open, Snap-O opens one. Use `snapo://open` to show the current device’s Live Preview. To select a connected device, include its ADB serial.
 
 ```bash
 open 'snapo://open?serial=emulator-5554'
@@ -97,6 +161,8 @@ open 'snapo://open?avd=Pixel_8&start=true'
 ```
 
 Use either `serial` or `avd`, and percent-encode spaces or other special characters in its value.
+
+While a link opens, Snap-O pauses the previous preview and disables screenshots and recordings. If the device is unavailable, choose **Retry** to try again, **Cancel** to return to the previous device, or select another device from the picker.
 
 <details markdown="1" id="remote-adb">
 <summary>ADB servers</summary>
@@ -119,39 +185,57 @@ For a saved but disabled SSH server, Snap-O asks you to enable it and open the r
 
 For an unknown SSH server, Snap-O first warns that an external link requested a new server. **Review Server** opens a prefilled **Add ADB Server** dialog without connecting. Review or edit the connection, then choose **Add and Open** to save it, connect, and open the requested device. Cancel at either step discards the request.
 
-Incoming confirmations do not accept Enter as approval. Additional device links are ignored while a request is being reviewed or saved. Once approved, the request stays bound to that server and reports connection or device discovery errors without selecting another device. Choose **Retry** to try the request again, or **Cancel** to return to the available preview. When multiple devices are available, you can also select one in the preview picker.
+Incoming confirmations do not accept Enter as approval. Additional device links are ignored while a request is being reviewed or saved. Once approved, the request stays bound to that server and reports connection or device discovery errors.
 
 </details>
 
-## Take a screenshot
-
-Press `⇧⌘S` to capture a screenshot of the device shown in the window. The screenshot opens for review.
-
 ## Record the screen
 
-Press `⇧⌘V` to start recording the device shown in the window. Press it again to stop. Live Preview stays interactive during regular recordings, so you can continue using the device. Enabling **Record Screen as Bug Report** stops Live Preview during recording. The finished recording opens for review. Press Space to pause or resume playback, use the timeline to scrub, or change the playback speed. Left and Right Arrow step through frames to inspect an animation or transition.
+Press `⇧⌘V` to start recording the device shown in the window. Press it again to stop. Live Preview stays interactive during regular recordings, so you can continue using the device. When **Record Screen as Bug Report** is enabled, the window shows the device name and recording status while Live Preview is paused.
+
+The finished recording opens for review. Press Space to pause or resume playback, use the timeline to scrub, or change the playback speed. Left and Right Arrow step through frames to inspect an animation or transition.
 
 The window stays on the recording device until you stop. To capture another device at the same time, open another window and select that device.
 
-## Review, crop, and trim {#review-and-crop}
+Click the audio button beside Record to choose what goes into the video. **Record Device Audio** is on by default and captures sounds played by Android. Under **Microphone**, choose **Off**, **Device**, or **Computer**. Snap-O remembers both settings. The toolbar shows a speaker, a microphone, or both. A crossed-out speaker means audio is off.
 
-New screenshots and recordings stay in review until you save or discard them. Drag an edge or corner of the crop boundary to resize it. Once cropped, drag inside the boundary to move the crop.
+Choose **Computer** when the app you are testing needs the Android microphone. Snap-O records your computer’s default sound input directly. The first time you record, macOS asks for microphone access. Leave **Record Device Audio** on to include Android playback alongside your voice.
 
-For a recording, click the scissors to trim it. Drag the timeline handles or edit **Start** and **End**, then click **Apply Trim**. Press `Esc` to cancel the trim edit. Saved and shared copies use the selected crop and trim.
+Device audio and the device microphone require Android 13 or newer, starting with [Snap-O 15.0.0](https://github.com/openai/snap-o/releases/tag/15.0.0). The computer microphone works on older Android devices starting with [Snap-O 15.1.0](https://github.com/openai/snap-o/releases/tag/15.1.0). Bug-report recordings capture video only. The device keeps playing sound. Apps can exclude their playback from capture.
 
-Click the checkmark (**Save to History**) to keep the capture with its crop and trim. Enter an optional name, then click **Save**. Click the cross (**Discard**) to remove the unsaved capture and return to Live Preview.
+**Device** records the microphone Android receives. A voice app can reserve that input, leaving your voice out of the recording. If Android reports that it silenced Snap-O’s microphone, a warning appears in review. Android can also report an active microphone that delivers little or no sound.
 
-Press `Esc` to open a discard confirmation. Press `Enter` to discard, or `Esc` again to keep editing. During a crop drag or while trimming a recording, `Esc` cancels that edit first.
+On an emulator, **Device** records the virtual microphone. To feed the computer microphone to the emulator itself, enable **Extended Controls → Microphone → Enable Host Microphone Access**. See [Android Emulator microphone controls](https://developer.android.com/studio/run/emulator-extended-controls).
+
+## Edit a capture {#review-and-crop}
+
+New screenshots and recordings stay in review until you save or discard them. Click the device name in the title bar to choose another device during review. You can also use `⌘[` or `⌘]`. Snap-O asks before discarding your capture. Choose **Keep Editing** to cancel or **Discard and Switch** to open the selected device.
+
+Drag an edge or corner of the crop boundary to resize it. Once cropped, drag inside the boundary to move the crop.
+
+For a screenshot, select **Pen** (`D`) to draw an outline or **Highlighter** (`H`) to mark text. Press and hold either tool to choose its color. Each tool shows the color it remembers. Select **Pointer** (`V`) or press `Esc` to return to cropping and dragging. From Pointer, `⇧D` selects Highlighter. Press `⇧D` again to switch between Pen and Highlighter.
+
+Use **Undo** (`⌘Z`) and **Redo** (`⇧⌘Z`) for screenshot edits. Each stroke is one step. Consecutive crop adjustments count as one step. Moving the crop keeps strokes aligned with the original image.
+
+For recordings with audio, hover over the speaker in the playback controls to adjust the volume. Click the speaker to mute or unmute playback.
+
+For a recording, click the scissors to trim it. Drag the timeline handles or edit **Start** and **End**, then click **Apply Trim**. Press `Esc` to cancel the trim edit. Saved and shared copies use the selected crop. Snap-O removes video frames and audio outside the selected time range when you save, drag, or add the trimmed MP4 to Capture History.
+
+Click the checkmark to save the edited capture to Capture History. Enter an optional name, then click **Save**. Click the cross (**Discard**) to remove the unsaved capture and return to Live Preview.
+
+During a stroke, crop drag, or trim edit, `Esc` cancels that edit. With drawing tools off and no edit in progress, `Esc` opens a discard confirmation. Press `Enter` to discard or `Esc` to keep editing.
 
 Starting another capture, pressing `⇧⌘L` to return to Live Preview, closing the window, or quitting discards unsaved captures without a prompt. Save them to Capture History first if you want to keep them.
 
 ## Drag & drop, and sharing {#drag-and-drop}
 
-Drag a screenshot or recording into any app that accepts images or video. During review, hold Command and drag inside a crop to share the cropped copy; an uncropped capture can be dragged normally. Sharing a copy does not add the capture to history. Click the checkmark if you also want to keep it there.
+Drag a screenshot or recording into any app that accepts images or video. If you’ve cropped the capture or have a drawing tool selected, hold Command and drag from inside the crop. When you drag, copy, or save a screenshot, Snap-O includes the visible strokes in the image. Click the checkmark to also keep a copy in Capture History.
+
+Snap-O moves its window behind other apps during the drag so you can reach the drop target. It restores the previous window order when you drop the file or cancel.
 
 You can also drag saved captures from Capture History. Their originals remain in history. Use `⌘C` to copy a screenshot to the clipboard.
 
-Choose **Save As…** (`⌘S`) to export the selected capture with its current crop and trim. This saves a file without adding it to Capture History. Saved and dragged files use the capture name when you have assigned one. Exported copies remain when you discard the review or delete the history entry.
+Choose **Save As…** (`⌘S`) to export the edited capture. This saves a file without adding it to Capture History. Saved and dragged files use the capture name when you have assigned one. Exported copies remain when you discard the review or delete the history entry.
 
 ## Capture History {#capture-history}
 
@@ -190,6 +274,8 @@ To remove a group, open it and choose **Delete Capture**. **Clear History…** r
 | Open Device Manager       | `⇧⌘M`    |
 | Save as                   | `⌘S`     |
 | Copy image to clipboard   | `⌘C`     |
+| Undo screenshot edit      | `⌘Z`     |
+| Redo screenshot edit      | `⇧⌘Z`    |
 | Previous device           | `⌘[`     |
 | Next device               | `⌘]`     |
 | Show / hide Capture       | `⌥⌘C`    |

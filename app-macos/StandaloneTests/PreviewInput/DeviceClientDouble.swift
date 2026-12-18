@@ -105,7 +105,7 @@ public struct ADBClient: Sendable {
     try await files.transfer(target: target, progress: progress)
   }
 
-  public func runShellString(deviceID: String, command: String) async throws -> String {
+  func runShellString(deviceID: String, command: ADBShellCommand) async throws -> String {
     throw ADBError.protocolFailure("Unexpected shell command in input tests")
   }
 }
@@ -130,6 +130,25 @@ enum EmulatorRotationClient {
 
   static func rotate(target: DeviceTarget, left: Bool) async throws {
     throw ADBError.protocolFailure("Unexpected emulator rotation in input tests")
+  }
+}
+
+@MainActor
+final class DeviceVideoHub {
+  static let shared = DeviceVideoHub()
+  private(set) var prepared: Set<DeviceTarget> = []
+  private(set) var pausedBeforeSubscription: Set<DeviceTarget> = []
+  func preparePreview(for target: DeviceTarget, discovered: DiscoveredVideo? = nil) {
+    prepared.insert(target)
+  }
+
+  func pauseUnclaimedPreview(for target: DeviceTarget) {
+    if prepared.contains(target) { pausedBeforeSubscription.insert(target) }
+  }
+
+  func releasePreview(for target: DeviceTarget) async {
+    prepared.remove(target)
+    pausedBeforeSubscription.remove(target)
   }
 }
 

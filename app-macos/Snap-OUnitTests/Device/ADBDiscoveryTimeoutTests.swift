@@ -6,7 +6,7 @@ import Testing
 @Suite(.dependency(\.continuousClock, TestClock()))
 struct ADBDiscoveryTimeoutTests {
   @Test(arguments: ["host:transport:phone", "shell:cat /proc/net/unix", "read"])
-  func propagatesTimeoutWithoutRetry(stage: String) async throws {
+  func propagatesTimeoutWithoutRetry(stage: String) async {
     let connection = ScriptedADBConnection(
       reads: [.failure(ADBError.requestTimedOut("Synthetic read timeout"))], commandFailure: stage
     )

@@ -1,8 +1,11 @@
+import CoreGraphics
 import Foundation
 
 struct MediaEdits: Equatable {
   var crop: CGRect = CaptureCropGeometry.fullImage
   var trim: CaptureTrimRange?
+  /// The full screenshot with its committed strokes, before cropping.
+  var annotatedImage: CGImage?
 }
 
 struct CaptureExportRequest: Equatable {

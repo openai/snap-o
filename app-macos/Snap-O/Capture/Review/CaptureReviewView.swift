@@ -2,10 +2,36 @@ import SwiftUI
 
 struct CaptureReviewView: View {
   @Bindable var review: CaptureReviewState
+  let destinationName: String?
+  let confirmDiscard: (CaptureReviewState.DiscardAction) -> Void
   let returnToLive: () -> Void
   @State private var isNaming = false
-  @State private var isConfirmingDiscard = false
   @State private var trimFieldsValid = true
+  @AppStorage("screenshotPenInk")
+  private var penInk = CaptureInk.red
+  @AppStorage("screenshotHighlighterInk")
+  private var highlighterInk = CaptureInk.yellow
+
+  private var isScreenshot: Bool {
+    review.currentCapture?.media.isImage == true
+  }
+
+  private var isConfirmingDiscard: Bool {
+    review.pendingDiscard != nil
+  }
+
+  private var discardTitle: String {
+    if let destinationName { return "Switch to \(destinationName)?" }
+    return "Discard \(mediaName)?"
+  }
+
+  private var brush: CaptureBrush? {
+    switch review.tool {
+    case .pointer: nil
+    case .pen: CaptureBrush(tool: .pen, ink: penInk)
+    case .highlighter: CaptureBrush(tool: .highlighter, ink: highlighterInk)
+    }
+  }
 
   var body: some View {
     GeometryReader { geometry in
@@ -30,13 +56,25 @@ struct CaptureReviewView: View {
     }
     .overlay { CaptureCopyConfirmation(copyID: review.imageCopyID) }
     .background(CaptureSheetAnchor(isPresented: isNaming || isConfirmingDiscard))
-    .captureReviewKeyboard(onExit: handleEscape)
-    .alert("Discard \(mediaName)?", isPresented: $isConfirmingDiscard) {
+    .captureReviewKeyboard(onToolKey: handleToolKey, onExit: handleEscape)
+    .focusedValue(\.screenshotReview, isScreenshot && !isNaming && !isConfirmingDiscard ? review : nil)
+    .alert(discardTitle, isPresented: Binding(
+      get: { isConfirmingDiscard },
+      set: { if !$0 { review.pendingDiscard = nil } }
+    ), presenting: review.pendingDiscard) { action in
       Button("Keep Editing", role: .cancel) {}
-      Button("Discard", role: .destructive, action: returnToLive)
-        .keyboardShortcut(.defaultAction)
-    } message: {
-      Text("This will return to Live Preview without saving to Capture History.")
+      if action == .returnToLive {
+        Button("Discard", role: .destructive) { confirmDiscard(action) }
+          .keyboardShortcut(.defaultAction)
+      } else {
+        Button("Discard and Switch", role: .destructive) { confirmDiscard(action) }
+      }
+    } message: { action in
+      if action == .returnToLive {
+        Text("This will return to Live Preview without saving to Capture History.")
+      } else {
+        Text("This will discard your unsaved \(mediaName.lowercased()).")
+      }
     }
     .sheet(isPresented: $isNaming) {
       CaptureSaveSheet { name in
@@ -62,7 +100,7 @@ struct CaptureReviewView: View {
         in: size, aspectRatio: capture.media.aspectRatio,
         showsPlayback: capture.media.isVideo, isTrimming: review.playback.isTrimming
       )
-      let request = try? review.exportRequest()
+      let request = capture.media.isVideo ? try? review.exportRequest() : nil
       ZStack(alignment: .topLeading) {
         if case .video(let url, _) = capture.media {
           CaptureReviewVideo(
@@ -78,7 +116,7 @@ struct CaptureReviewView: View {
             exportFilename: FileStore.exportFilename(
               capturedAt: capture.media.capturedAt, kind: .image
             ),
-            allowsFileDrag: false, crop: review.crop
+            review: review
           ) { nil }
             .id(capture.id)
             .frame(width: frame.width, height: frame.height)
@@ -86,18 +124,25 @@ struct CaptureReviewView: View {
             .shadow(color: .black.opacity(0.3), radius: 6, y: 2)
             .position(x: frame.midX, y: frame.midY)
         }
-        CaptureCropOverlay(
-          imageFrame: frame,
-          crop: Binding(
-            get: { review.crop },
-            set: { review.setCrop($0) }
-          ),
+        CaptureEditOverlay(
+          review: review, imageFrame: frame, brush: brush,
           isEnabled: !review.playback.isTrimming && !isNaming && !review.isClosing && !review.isSaving,
           allowsFileDrag: !capture.media.isVideo || request.map { review.dragExport.isReady(for: $0) } == true
-        ) { try? review.makeDragItem(frame: $0) }
-          .id(capture.id)
+        )
+        .id(capture.id)
       }
-      .task(id: request) { await review.prepareDrag() }
+      // Keep the slider above the video's crop handles as the pointer moves up from the speaker.
+      .overlayPreferenceValue(CapturePlaybackVolumeControl.ButtonBounds.self) { anchor in
+        if let anchor {
+          GeometryReader { geometry in
+            let button = geometry[anchor]
+            CapturePlaybackVolumeControl(playback: review.playback)
+              .frame(height: button.maxY, alignment: .bottom)
+              .position(x: button.midX, y: button.maxY / 2)
+          }
+        }
+      }
+      .task(id: request) { if request != nil { await review.prepareDrag() } }
     } else {
       VStack(spacing: 12) {
         switch review.operation.state {
@@ -126,7 +171,7 @@ struct CaptureReviewView: View {
   }
 
   private var toolbar: some View {
-    HStack(spacing: 12) {
+    HStack(spacing: isScreenshot ? 0 : 12) {
       Button(action: returnToLive) {
         Image(systemName: "xmark")
           .font(SnapOToolbarStyle.iconFont)
@@ -138,7 +183,12 @@ struct CaptureReviewView: View {
       .help("Discard \(mediaName)")
       .accessibilityLabel("Discard \(mediaName)")
 
-      Spacer(minLength: 0)
+      Spacer(minLength: isScreenshot ? 4 : 0)
+
+      if isScreenshot {
+        CaptureDrawingControls(review: review, penInk: $penInk, highlighterInk: $highlighterInk)
+        Spacer(minLength: 4)
+      }
 
       if let warning = review.operation.warning {
         Image(systemName: "exclamationmark.triangle")
@@ -190,17 +240,25 @@ struct CaptureReviewView: View {
     .disabled(review.isClosing || review.isSaving)
   }
 
+  private func handleToolKey(_ key: String, shift: Bool) -> Bool {
+    guard !isNaming, !isConfirmingDiscard, review.errorMessage == nil else { return false }
+    return review.handleToolKey(key, shift: shift)
+  }
+
   private func handleEscape() {
+    guard !isConfirmingDiscard else { return }
     switch CaptureReviewEscapeAction(
       isNaming: isNaming, isSaving: review.isSaving, isClosing: review.isClosing,
-      hasError: review.errorMessage != nil, isTrimming: review.playback.isTrimming
+      hasError: review.errorMessage != nil, isTrimming: review.playback.isTrimming, isDrawing: review.tool != .pointer
     ) {
     case .ignore:
       break
     case .cancelTrim:
       review.playback.cancelTrimming()
+    case .stopDrawing:
+      review.selectTool(.pointer)
     case .confirmDiscard:
-      isConfirmingDiscard = true
+      review.pendingDiscard = .returnToLive
     }
   }
 }

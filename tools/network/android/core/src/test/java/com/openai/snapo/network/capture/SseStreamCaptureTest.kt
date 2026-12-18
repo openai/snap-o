@@ -163,6 +163,25 @@ class SseStreamCaptureTest {
         assertEquals(bytes.size.toLong(), closed.totalBytes)
     }
 
+    @Test
+    fun `capture skips oversized events and resumes after a split blank line`() {
+        val records = mutableListOf<NetworkEventRecord>()
+        val capture = capture(records)
+        val limit = "a".repeat(1024 * 1024)
+        val chunks = listOf(limit, "\r\n\r", "\n", limit, "b\n: comment\r", "\n\r", "\ndata: next\n\n", limit, "b")
+
+        chunks.forEach { capture.append(it.encodeToByteArray()) }
+        capture.complete()
+
+        val events = records.filterIsInstance<ResponseStreamEvent>()
+        assertEquals(listOf(1L, 3L), events.map { it.sequence })
+        assertEquals(limit, events.first().raw)
+        assertEquals("data: next", events.last().raw)
+        val closed = records.filterIsInstance<ResponseStreamClosed>().single()
+        assertEquals(4L, closed.totalEvents)
+        assertEquals(chunks.sumOf { it.length.toLong() }, closed.totalBytes)
+    }
+
     private fun capture(records: MutableList<NetworkEventRecord>): SseStreamCapture {
         return capture(records::add)
     }

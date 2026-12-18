@@ -16,8 +16,8 @@ struct CaptureReviewEscapeTests {
       // Removing the old hierarchy models leaving review, then opening another capture.
       window.contentView = NSView()
       let previousResponder = window.focusedResponder.value
-      window.contentView = NSHostingView(rootView:
-        Color.clear.captureReviewKeyboard { exits.value.append(reviewID) }
+      window.contentView = NSHostingView(
+        rootView: Color.clear.captureReviewKeyboard { exits.value.append(reviewID) }
       )
       window.contentView?.layoutSubtreeIfNeeded()
       try await waitForState {
@@ -35,8 +35,8 @@ struct CaptureReviewEscapeTests {
     let window = makeWindow()
     defer { close(window) }
     let exits = TestValue(0)
-    window.contentView = NSHostingView(rootView:
-      CaptureVideoPlayer(player: nil).captureReviewKeyboard { exits.value += 1 }
+    window.contentView = NSHostingView(
+      rootView: CaptureVideoPlayer(player: nil).captureReviewKeyboard { exits.value += 1 }
     )
     window.contentView?.layoutSubtreeIfNeeded()
     try await waitForState { window.focusedResponder.value is CaptureReviewFocus.FocusView }

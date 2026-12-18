@@ -132,8 +132,10 @@ struct DeviceControlsView: View {
     }
     .toggleStyle(.button)
     .buttonStyle(LivePreviewToolbarButtonStyle(isOn: settings.syncClipboard))
-    .help(!settings.syncClipboard ? "Sync clipboard: Off" : attachment?.preview?.clipboardUnavailable == true
-      ? "Sync clipboard: Connection unavailable. Retrying" : "Sync clipboard: On")
+    .help(
+      !settings.syncClipboard ? "Sync clipboard: Off" : attachment?.preview?.clipboardUnavailable == true
+        ? "Sync clipboard: Connection unavailable. Retrying" : "Sync clipboard: On"
+    )
     .accessibilityLabel("Sync clipboard")
   }
 }

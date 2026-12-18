@@ -1,4 +1,4 @@
-import type { JSX } from "preact";
+import type { JSX, TargetedSubmitEvent } from "preact";
 import { Plus, Settings2, X } from "lucide-preact";
 import { useEffect, useId, useRef, useState } from "preact/hooks";
 import { normalizeExclusionFilter } from "../lib/exclusionFilters";
@@ -88,7 +88,7 @@ export function ExclusionFilterPopover({
     inputRef.current?.focus();
   }, []);
 
-  const addFilter = (event: JSX.TargetedSubmitEvent<HTMLFormElement>) => {
+  const addFilter = (event: TargetedSubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!canAddFilter || normalizedFilter == null) return;
 

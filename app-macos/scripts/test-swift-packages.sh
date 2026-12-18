@@ -25,3 +25,19 @@ swiftc_with_test_dependencies() {
     -F "$PRODUCTS/PackageFrameworks" \
     -Xlinker -rpath -Xlinker "$PRODUCTS/PackageFrameworks" "$@"
 }
+
+swiftc_with_static_packages() {
+  for modulemap in "$BUILD_DIR/Build/Intermediates.noindex/GeneratedModuleMaps/"*.modulemap \
+    "$BUILD_DIR/SourcePackages/checkouts/"*/Sources/*/include/module.modulemap; do
+    set -- "$@" -Xcc "-fmodule-map-file=$modulemap"
+  done
+
+  # Shared frameworks supply these modules. Callers link test support explicitly.
+  for object in "$PRODUCTS/"*.o; do
+    case "${object##*/}" in
+      Dependencies.o|Clocks.o|CombineSchedulers.o|ConcurrencyExtras.o|IssueReporting.o|*TestSupport.o) continue ;;
+    esac
+    set -- "$@" "$object"
+  done
+  swiftc_with_test_dependencies "$@"
+}

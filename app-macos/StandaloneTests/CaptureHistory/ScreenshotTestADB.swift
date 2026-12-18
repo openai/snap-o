@@ -26,7 +26,7 @@ actor ADBService {
   func screencapPNG(deviceID: String) async throws -> Data {
     switch deviceID {
     case "device-a":
-      return Data(base64Encoded: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aS1kAAAAASUVORK5CYII=")!
+      Data(base64Encoded: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aS1kAAAAASUVORK5CYII=")!
     case "device-b":
       if timesOut { throw ADBError.requestTimedOut("Screenshot capture timed out after 2 seconds") }
       waitingForCancellation = true

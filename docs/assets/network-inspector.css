@@ -43,10 +43,6 @@ h2 {
         display: block;
       }
 
-.syntax-code .code-line:empty::before {
-        content: " ";
-      }
-
 .syntax-code .code-line-muted {
         opacity: 0.48;
       }

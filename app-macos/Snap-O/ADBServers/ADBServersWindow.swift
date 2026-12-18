@@ -59,7 +59,7 @@ struct ADBServersWindow: View {
     let isUpdating = profile.map { servers.updatingServerID == $0.id } ?? false
     let isDisconnecting = profile?.isEnabled == false && isUpdating
     let isConnecting = profile?.isEnabled != false && (isUpdating || state == .connecting || state == .starting)
-    let isConnected = profile?.isEnabled != false && !isUpdating && state == .online
+    let isConnected = profile?.isEnabled != false && !isUpdating && state.isConnected
     let deviceCount = snapshot?.inventory.connected?.count ?? 0
     let status: String = if isDisconnecting {
       "Disconnecting"
@@ -70,6 +70,7 @@ struct ADBServersWindow: View {
     } else {
       switch state {
       case .online: "Connected"
+      case .duplicateSerials(let serials): ADBServerState.duplicateSerialMessage(serials)
       case .connecting: "Connecting"
       case .starting: "Starting"
       case .unavailable(let message): message
@@ -114,6 +115,8 @@ struct ADBServersWindow: View {
       Group {
         if isConnecting || isDisconnecting {
           ProgressView().controlSize(.small).fixedSize()
+        } else if isConnected, case .duplicateSerials = state {
+          Image(systemName: "exclamationmark.triangle").foregroundStyle(.orange)
         } else {
           Circle().fill(isConnected ? Color.green : Color.red)
             .frame(width: 6, height: 6)
