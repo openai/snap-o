@@ -67,7 +67,7 @@ struct RemoteADBTests {
   }
 
   @Test
-  func closedServerRejectsNewSockets() throws {
+  func closedServerRejectsNewSockets() {
     let tracking = ScriptedADBConnection()
     let session = ADBServerSession(tracking: tracking, timeout: .seconds(1), serverID: serverID) {
       Issue.record("A closed session must not use its old endpoint")

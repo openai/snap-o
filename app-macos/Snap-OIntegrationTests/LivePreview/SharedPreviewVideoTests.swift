@@ -2,10 +2,10 @@
 import Clocks
 import DependenciesTestSupport
 import Observation
+import Testing
 #if !SNAPO_STANDALONE_TESTS
 @testable import Snap_O
 #endif
-import Testing
 
 @MainActor
 @Suite(.dependency(\.continuousClock, TestClock()))

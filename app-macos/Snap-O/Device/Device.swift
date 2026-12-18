@@ -14,6 +14,11 @@ public struct Device: Identifiable, Hashable, Sendable {
 
   public let model: String
   public let androidVersion: String
+  let androidSDK: Int?
+  var supportsDeviceAudioRecording: Bool {
+    (androidSDK ?? 0) >= 33
+  }
+
   public let vendorModel: String?
   public let manufacturer: String?
   public let avdName: String?
@@ -25,6 +30,7 @@ public struct Device: Identifiable, Hashable, Sendable {
     id: String,
     model: String,
     androidVersion: String,
+    androidSDK: Int? = nil,
     vendorModel: String?,
     manufacturer: String?,
     avdName: String?,
@@ -36,6 +42,7 @@ public struct Device: Identifiable, Hashable, Sendable {
     self.id = identity.storedValue
     self.model = model
     self.androidVersion = androidVersion
+    self.androidSDK = androidSDK
     self.vendorModel = vendorModel
     self.manufacturer = manufacturer
     self.avdName = avdName
@@ -59,6 +66,17 @@ struct DeviceInventory: Equatable {
   var ready: [Device]?
 }
 
+enum ADBShellCommand: Equatable {
+  case query(String)
+  case action(String)
+
+  var text: String {
+    switch self {
+    case .query(let text), .action(let text): text
+    }
+  }
+}
+
 public enum ADBError: Error, LocalizedError, Sendable {
   case nonZeroExit(Int32, stderr: String?)
   case parseFailure(String)
@@ -66,6 +84,7 @@ public enum ADBError: Error, LocalizedError, Sendable {
   case alreadyRecording
   case notRecording
   case serverUnavailable(String?)
+  case actionUnconfirmed(String?)
   case protocolFailure(String)
   case requestTimedOut(String)
 
@@ -78,6 +97,8 @@ public enum ADBError: Error, LocalizedError, Sendable {
     case .notRecording: "Not currently recording"
     case .serverUnavailable(let message):
       "Could not connect to the adb server: \(message ?? "<unknown>")"
+    case .actionUnconfirmed(let reason):
+      "The device may have run the command. ADB lost the reply (\(reason ?? "unknown error"))."
     case .protocolFailure(let message):
       "ADB protocol error: \(message)"
     case .requestTimedOut(let message):

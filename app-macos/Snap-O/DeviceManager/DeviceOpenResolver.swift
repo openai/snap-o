@@ -15,7 +15,7 @@ struct DeviceOpenSnapshot {
   var hasLoaded = false
   var isRefreshing = false
   var loadError: String?
-  var actions: [String: String] = [:]
+  var actions: [String: ManagedEmulator.Action] = [:]
   var launchErrors: [String: String] = [:]
 }
 
@@ -87,7 +87,8 @@ struct DeviceOpenResolver {
           throw DeviceOpenError(message: "The selected ADB server disconnected while opening the device.")
         }
         progress("Connecting")
-      case .online:
+      case .online, .duplicateSerials:
+        try checkSerial(serial, on: connection)
         serverWasOnline = true
         if let serials = connection.connectedSerials {
           guard serials.contains(serial) else {
@@ -105,9 +106,17 @@ struct DeviceOpenResolver {
   private func resolveDevice(_ id: DeviceID, deadline: ContinuousClock.Instant, progress: (String) -> Void) async throws -> String {
     while true {
       try Task.checkCancellation()
-      if snapshot().connectedDeviceIDs.contains(id.storedValue) { return id.storedValue }
+      let state = snapshot()
+      if let connection = state.servers[id.serverID] { try checkSerial(id.serial, on: connection) }
+      if state.connectedDeviceIDs.contains(id.storedValue) { return id.storedValue }
       progress("Connecting")
       try await waitForUpdate(deadline: deadline, name: id.serial)
+    }
+  }
+
+  private func checkSerial(_ serial: String, on connection: DeviceLinkConnection) throws {
+    if case .duplicateSerials(let duplicates) = connection.state, duplicates.contains(serial) {
+      throw DeviceOpenError(message: ADBServerState.duplicateSerialMessage([serial]))
     }
   }
 
@@ -126,15 +135,16 @@ struct DeviceOpenResolver {
         if let error = state.launchErrors[device.id], launchedID == device.id {
           throw DeviceOpenError(message: error)
         }
-        if device.state == .stopping || state.actions[device.id] == "Deleting" {
+        let action = state.actions[device.id]
+        if device.isStopping(during: action) || action == .delete {
           throw DeviceOpenError(message: "“\(name)” is busy. Try again after its current action finishes.")
         }
         if let serial = device.serial, state.connectedDeviceIDs.contains(serial),
            device.state == .running || device.state == .starting || device.state == .offline {
           return serial
         }
-        if let action = state.actions[device.id] {
-          progress(action)
+        if let action {
+          progress(action.status)
         } else if device.canStart, state.isRefreshing {
           progress("Finding emulator")
         } else if device.canStart {
@@ -147,7 +157,7 @@ struct DeviceOpenResolver {
           if let error = state.loadError { throw DeviceOpenError(message: error) }
           launchedID = device.id
           start(device)
-          progress("Starting")
+          progress(ManagedEmulator.Action.start.status)
         } else {
           progress(device.state == .starting ? "Booting" : "Connecting")
         }

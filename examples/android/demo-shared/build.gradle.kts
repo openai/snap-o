@@ -6,6 +6,9 @@ plugins {
 }
 
 android {
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
     namespace = "com.openai.snapo.demo.shared"
 
     buildFeatures {

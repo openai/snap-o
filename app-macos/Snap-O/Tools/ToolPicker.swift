@@ -337,7 +337,7 @@ private struct AppToolIcon: View {
        let image = NSImage(data: data) {
       Image(nsImage: image)
         .resizable()
-        .aspectRatio(contentMode: .fill)
+        .scaledToFill()
         .frame(width: size, height: size)
         .clipShape(RoundedRectangle(cornerRadius: size * 0.22, style: .continuous))
     } else {

@@ -77,7 +77,7 @@ struct DeviceVideoPacketTests {
   }
 
   @Test
-  func rejectsOversizedPacketsBeforeReadingTheirPayload() throws {
+  func rejectsOversizedPacketsBeforeReadingTheirPayload() {
     var bytes = Data([2, 0, 0, 0, 1])
     bytes.append(contentsOf: [UInt8](repeating: 0, count: 8))
     bytes.append(contentsOf: [1, 0, 0, 1])

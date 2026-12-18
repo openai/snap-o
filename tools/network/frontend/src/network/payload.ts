@@ -10,9 +10,15 @@ export interface JsonNode {
 
 export type JsonFormat = "none" | "single" | "stream" | "invalid";
 
+export interface BodyPreview {
+  text: string;
+  notice?: string;
+}
+
 export interface BodyPayload {
   rawText: string;
   displayText: string;
+  previewNotice?: string;
   prettyText: string | null;
   jsonFormat: JsonFormat;
   contentType: string | null;
@@ -24,7 +30,7 @@ export interface BodyPayload {
 
 export function makeBodyPayload(input: {
   body: string | null | undefined;
-  displayText?: string | null;
+  preview?: BodyPreview | null;
   headers: Header[];
   encoding?: string | null;
   base64Encoded?: boolean | null;
@@ -34,11 +40,14 @@ export function makeBodyPayload(input: {
   const contentType = contentTypeFromHeaders(input.headers);
   const base64Encoded = input.base64Encoded === true || input.encoding?.toLowerCase() === "base64";
   const rawText = input.body;
-  const displayText = input.displayText ?? rawText;
-  const json = base64Encoded && displayText === rawText ? noJson : inspectJson(displayText, contentType);
+  const displayText = input.preview?.text ?? rawText;
+  const previewNotice = input.preview?.notice;
+  const json =
+    previewNotice || (base64Encoded && displayText === rawText) ? noJson : inspectJson(displayText, contentType);
   return {
     rawText,
     displayText,
+    previewNotice,
     prettyText: json.prettyText,
     jsonFormat: json.format,
     contentType,
@@ -49,26 +58,22 @@ export function makeBodyPayload(input: {
   };
 }
 
-export async function decodeRequestBodyForDisplay(input: {
-  body: string;
-  headers: Header[];
-  encoding?: string | null;
-}): Promise<string> {
-  if (input.encoding?.toLowerCase() !== "base64") return input.body;
-  if (!hasGzipContentEncoding(headerValue(input.headers, "content-encoding"))) return input.body;
-
-  const bytes = decodeBase64Bytes(input.body);
-  if (bytes == null || typeof DecompressionStream === "undefined") return input.body;
+export async function decodeGzipPreview(body: string, signal?: AbortSignal): Promise<BodyPreview | null> {
+  const bytes = decodeBase64Bytes(body);
+  if (bytes == null || typeof DecompressionStream === "undefined") return null;
 
   try {
-    const decompressed = await decompressGzip(bytes);
+    const { data, truncated } = await decompressGzip(bytes, signal);
+    const notice = truncated ? `Gzip preview truncated at ${gzipPreviewMiB} MiB` : undefined;
     try {
-      return new TextDecoder("utf-8", { fatal: true }).decode(decompressed);
+      const text = new TextDecoder("utf-8", { fatal: true }).decode(data, { stream: truncated });
+      return { text, notice };
     } catch {
-      return `Binary payload after gzip decompression (${formatBytes(decompressed.byteLength)}). Raw payload is shown below as captured.\n\n${input.body}`;
+      const size = truncated ? `over ${gzipPreviewMiB} MiB` : formatBytes(data.byteLength);
+      return { text: body, notice: `Binary payload after gzip decompression (${size}). Showing captured bytes.` };
     }
   } catch {
-    return input.body;
+    return null;
   }
 }
 
@@ -99,11 +104,9 @@ export function bodyMetadata(payload: Pick<BodyPayload, "capturedBytes" | "total
   return parts.length === 0 ? null : parts.join(" ");
 }
 
-function headerValue(headers: Header[], name: string): string | null {
-  return headers.find((header) => header.name.toLowerCase() === name)?.value ?? null;
-}
-
-function hasGzipContentEncoding(value: string | null): boolean {
+export function isGzipBody(headers: Header[], encoding?: string | null): boolean {
+  if (encoding?.toLowerCase() !== "base64") return false;
+  const value = headers.find((header) => header.name.toLowerCase() === "content-encoding")?.value;
   if (value == null || value.trim().length === 0) return false;
   return value
     .split(/[,\n]/u)
@@ -111,11 +114,34 @@ function hasGzipContentEncoding(value: string | null): boolean {
     .some((token) => token === "gzip" || token === "x-gzip");
 }
 
-async function decompressGzip(bytes: Uint8Array): Promise<Uint8Array> {
-  const copy = new Uint8Array(bytes.byteLength);
-  copy.set(bytes);
-  const stream = new Blob([copy.buffer]).stream().pipeThrough(new DecompressionStream("gzip"));
-  return new Uint8Array(await new Response(stream).arrayBuffer());
+const gzipPreviewMiB = 1;
+
+async function decompressGzip(bytes: Uint8Array<ArrayBuffer>, signal?: AbortSignal) {
+  // A single compressed chunk can expand before downstream readers can stop it.
+  let offset = 0;
+  const input = new ReadableStream<Uint8Array<ArrayBuffer>>({
+    pull(controller) {
+      const chunk = bytes.subarray(offset, offset + 1024);
+      offset += chunk.length;
+      controller.enqueue(chunk);
+      if (offset === bytes.length) controller.close();
+    }
+  });
+  let remaining = gzipPreviewMiB * 1024 * 1024;
+  let truncated = false;
+  const limit = new TransformStream<Uint8Array, Uint8Array>({
+    transform(chunk, controller) {
+      controller.enqueue(chunk.subarray(0, remaining));
+      remaining -= chunk.byteLength;
+      if (remaining < 0) {
+        truncated = true;
+        controller.terminate();
+      }
+    }
+  });
+  const stream = input.pipeThrough(new DecompressionStream("gzip")).pipeThrough(limit, { signal });
+  const data = await new Response(stream).arrayBuffer();
+  return { data, truncated };
 }
 
 export function prettyJsonOrNull(text: string | null | undefined): string | null {
@@ -236,7 +262,7 @@ function bodyByteLength(value: string, base64Encoded: boolean): number {
   }
 }
 
-function decodeBase64Bytes(value: string): Uint8Array | null {
+function decodeBase64Bytes(value: string): Uint8Array<ArrayBuffer> | null {
   try {
     const binary = atob(value.replace(/\s+/gu, ""));
     const bytes = new Uint8Array(binary.length);

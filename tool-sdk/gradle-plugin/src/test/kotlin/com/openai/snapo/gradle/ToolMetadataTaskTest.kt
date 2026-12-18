@@ -58,7 +58,7 @@ class ToolMetadataTaskTest {
 
     private fun metadataTask(): ToolMetadataTask {
         val project = ProjectBuilder.builder().withProjectDir(directory.root).build()
-        return project.tasks.create("metadata", ToolMetadataTask::class.java).apply {
+        return project.tasks.register("metadata", ToolMetadataTask::class.java).get().apply {
             namespace.set("com.example.plugin")
             toolId.set("first")
             displayName.set("Example")

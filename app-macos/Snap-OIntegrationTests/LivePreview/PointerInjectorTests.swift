@@ -2,10 +2,10 @@ import Clocks
 import Dependencies
 import DependenciesTestSupport
 import Foundation
+import Testing
 #if canImport(Snap_O) && !SNAPO_STANDALONE_TESTS
 @testable import Snap_O
 #endif
-import Testing
 
 private actor RecordingBackend: LivePreviewPointerBackend {
   let minimumMoveInterval: Duration

@@ -1,12 +1,8 @@
 package com.openai.snapo.tweaks.overlay
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,12 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -30,15 +21,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.colorspace.ColorSpaces
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.Role
@@ -142,7 +130,7 @@ internal fun TweakColorField(
 
     Row(
         modifier = Modifier
-            .height(48.dp)
+            .height(TweakOverlayLayout.fieldRowHeight)
             .clickable(
                 role = Role.Button,
                 onClick = onClick,
@@ -362,7 +350,6 @@ private fun ColorChannelRow(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ColorGradientSlider(
     label: String,
@@ -375,44 +362,29 @@ private fun ColorGradientSlider(
     modifier: Modifier = Modifier,
 ) {
     val colors = TweakOverlayColors.current
-    val interactionSource = remember { MutableInteractionSource() }
-    val sliderColors = SliderDefaults.colors(
-        thumbColor = thumbColor,
-        activeTrackColor = Color.Transparent,
-        inactiveTrackColor = Color.Transparent,
-    )
-
-    Slider(
-        value = value.coerceIn(valueRange),
+    TweakSlider(
+        label = "$label color channel",
+        value = value,
         onValueChange = onValueChange,
-        modifier = modifier.semantics { contentDescription = "$label color channel" },
         valueRange = valueRange,
-        colors = sliderColors,
-        interactionSource = interactionSource,
-        thumb = {
-            Box(
-                modifier = Modifier
-                    .size(14.dp)
-                    .background(thumbColor.copy(alpha = 1f), CircleShape)
-                    .border(2.dp, colors.surface, CircleShape),
-            )
+        thumbSize = 14.dp,
+        modifier = modifier,
+        thumb = { thumbModifier ->
+            Canvas(thumbModifier) {
+                drawCircle(colors.surface)
+                drawCircle(thumbColor.copy(alpha = 1f), radius = size.minDimension / 2 - 2.dp.toPx())
+            }
         },
-        track = {
+        track = { trackModifier, _ ->
             Canvas(
-                modifier = Modifier
-                    .fillMaxWidth()
+                modifier = trackModifier
                     .height(10.dp)
-                    .clip(RoundedCornerShape(5.dp)),
+                    .roundedOutline(colors.outline, radius = 5.dp, width = 0.5.dp),
             ) {
                 if (showCheckerboard) {
                     drawCheckerboard()
                 }
                 drawRect(brush = Brush.horizontalGradient(trackColors))
-                drawRoundRect(
-                    color = colors.outline,
-                    cornerRadius = CornerRadius(5.dp.toPx(), 5.dp.toPx()),
-                    style = Stroke(width = 1.dp.toPx()),
-                )
             }
         },
     )
@@ -424,12 +396,8 @@ private fun TweakColorSwatch(
     modifier: Modifier = Modifier,
 ) {
     val colors = TweakOverlayColors.current
-    Canvas(
-        modifier = modifier
-            .clip(RoundedCornerShape(4.dp))
-            .border(1.dp, colors.outline, RoundedCornerShape(4.dp)),
-    ) {
-        drawCheckerboard()
+    Canvas(modifier.roundedOutline(colors.outline, radius = 4.dp)) {
+        if (!color.isSpecified || color.alpha < 1f) drawCheckerboard()
         if (color.isSpecified) {
             drawRect(color = color)
         } else {

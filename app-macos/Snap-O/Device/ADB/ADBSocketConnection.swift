@@ -189,8 +189,7 @@ public final class ADBSocketConnection: ADBSocketTransfer {
     try writeFully(payload)
     try expectOkay()
 
-    guard expectsResponse else { return nil }
-    guard let payload = try readLengthPrefixedPayload() else { return nil }
+    guard expectsResponse, let payload = try readLengthPrefixedPayload() else { return nil }
     guard let text = String(data: payload, encoding: .utf8) else {
       throw ADBError.protocolFailure("non-utf8 host command response")
     }

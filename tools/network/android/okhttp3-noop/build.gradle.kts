@@ -11,6 +11,6 @@ android {
 }
 
 dependencies {
-    api(libs.okhttp3.okhttp)
-    api(libs.kotlinx.coroutines.core)
+    api(published.okhttp3.okhttp)
+    api(published.kotlinx.coroutines.core)
 }

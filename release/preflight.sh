@@ -225,6 +225,12 @@ print_protocol_declaration() {
 }
 
 print_android_protocol_declarations() {
+  if git -C "$SNAPO_DIR" cat-file -e "$1:device-helper/src/com/openai/snapo/Helper.java" 2>/dev/null; then
+    print_protocol_declaration "$1" 'Device helper startup identity' \
+      '"SNHB"' 'device-helper/src/com/openai/snapo/Helper.java'
+    print_protocol_declaration "$1" 'Device helper bundled identity' \
+      '"SNHB"' 'device-helper/build.py'
+  fi
   if git -C "$SNAPO_DIR" cat-file -e "$1:contracts/device-keyboard/README.md" 2>/dev/null; then
     print_protocol_declaration "$1" 'Device keyboard command definitions' \
       '^\| [0-9]+ \|' 'contracts/device-keyboard/README.md'
@@ -232,6 +238,18 @@ print_android_protocol_declarations() {
   if git -C "$SNAPO_DIR" cat-file -e "$1:contracts/device-video/README.md" 2>/dev/null; then
     print_protocol_declaration "$1" 'Device video packet definitions' \
       '^\| `[0-9]+`:' 'contracts/device-video/README.md'
+  fi
+  if git -C "$SNAPO_DIR" cat-file -e "$1:device-helper/src/com/openai/snapo/audio/Main.java" 2>/dev/null; then
+    print_protocol_declaration "$1" 'Device audio helper versioned magic' \
+      'static final int MAGIC[[:space:]]*=' 'device-helper/src/com/openai/snapo/audio/Main.java'
+    print_protocol_declaration "$1" 'Device audio packet definitions' \
+      '^\| `[0-9]+`:' 'contracts/device-audio/README.md'
+    print_protocol_declaration "$1" 'Device audio source commands' \
+      '^\| `audio' 'contracts/device-audio/README.md'
+  fi
+  if git -C "$SNAPO_DIR" cat-file -e "$1:device-helper/src/com/openai/snapo/DeviceClock.java" 2>/dev/null; then
+    print_protocol_declaration "$1" 'Device clock helper versioned magic' \
+      'static final int MAGIC[[:space:]]*=' 'device-helper/src/com/openai/snapo/DeviceClock.java'
   fi
   if git -C "$SNAPO_DIR" cat-file -e "$1:device-helper/src/com/openai/snapo/video/Main.java" 2>/dev/null; then
     print_protocol_declaration "$1" 'Device video helper versioned magic' \
@@ -287,6 +305,21 @@ print_android_protocol_declarations() {
 }
 
 print_client_protocol_declarations() {
+  if git -C "$SNAPO_DIR" cat-file -e "$1:device-helper/src/com/openai/snapo/DeviceClock.java" 2>/dev/null ||
+    git -C "$SNAPO_DIR" cat-file -e "$1:app-macos/Snap-O/Device/DeviceClock.swift" 2>/dev/null; then
+    print_protocol_declaration "$1" 'Device clock client versioned magic' \
+      'static let magic[[:space:]]*=' 'app-macos/Snap-O/Device/DeviceClock.swift'
+  fi
+  if git -C "$SNAPO_DIR" cat-file -e "$1:device-helper/src/com/openai/snapo/audio/Main.java" 2>/dev/null ||
+    git -C "$SNAPO_DIR" cat-file -e "$1:app-macos/Snap-O/Device/Audio/DeviceAudioPacket.swift" 2>/dev/null; then
+    print_protocol_declaration "$1" 'Device audio client versioned magic' \
+      'static let magic[[:space:]]*=' 'app-macos/Snap-O/Device/Audio/DeviceAudioPacket.swift'
+  fi
+  if git -C "$SNAPO_DIR" cat-file -e "$1:device-helper/src/com/openai/snapo/Helper.java" 2>/dev/null ||
+    git -C "$SNAPO_DIR" cat-file -e "$1:app-macos/Snap-O/Device/DeviceHelper.swift" 2>/dev/null; then
+    print_protocol_declaration "$1" 'Device helper client startup identity' \
+      '"SNHB"' 'app-macos/Snap-O/Device/DeviceHelper.swift'
+  fi
   if git -C "$SNAPO_DIR" cat-file -e "$1:device-helper/src/com/openai/snapo/video/Main.java" 2>/dev/null ||
     git -C "$SNAPO_DIR" cat-file -e "$1:app-macos/Snap-O/Device/Video/DeviceVideoPacket.swift" 2>/dev/null; then
     print_protocol_declaration "$1" 'Device video client versioned magic' \

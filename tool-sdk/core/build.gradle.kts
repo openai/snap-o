@@ -14,9 +14,9 @@ description = "Local socket and HTTP infrastructure for Snap-O Android tools."
 android { namespace = "com.openai.snapo.tool" }
 
 dependencies {
-    api(libs.kotlinx.coroutines.core)
+    api(published.kotlinx.coroutines.core)
     testImplementation(libs.junit4)
-    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(published.kotlinx.coroutines.test)
     // BCV does not detect AGP 9's built-in Kotlin plugin to select this dependency.
     add("bcv-rt-jvm-cp", "org.jetbrains.kotlin:kotlin-metadata-jvm:${libs.versions.kotlin.get()}")
 }

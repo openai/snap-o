@@ -42,9 +42,9 @@ extension FileStore {
     }
   }
 
-  func saveImage(at source: URL, crop: CGRect, to destination: URL) throws {
+  func saveImage(at source: URL, edits: MediaEdits, to destination: URL) throws {
     try withRetainedFiles([source]) { sources in
-      try CaptureCropExporter.saveImage(at: sources[0], crop: crop, to: destination)
+      try CaptureCropExporter.saveImage(at: sources[0], edits: edits, to: destination)
     }
   }
 
@@ -55,7 +55,7 @@ extension FileStore {
     return try withRetainedFiles([source]) { sources in
       let destination = try makeUniqueDragDestination(capturedAt: request.capture.media.capturedAt, kind: .image)
       do {
-        _ = try CaptureCropExporter.exportImage(at: sources[0], crop: request.crop, to: destination)
+        _ = try CaptureCropExporter.exportImage(at: sources[0], edits: request.edits, to: destination)
         return destination
       } catch {
         discardTemporaryFile(at: destination)

@@ -27,15 +27,15 @@ snapoTool {
 
 dependencies {
     implementation(project(":tool-core"))
-    api(libs.kotlinx.coroutines.core)
-    implementation(libs.kotlinx.coroutines.android)
-    implementation(libs.androidx.annotation)
-    testImplementation(libs.androidx.lifecycle.viewmodel)
+    api(published.kotlinx.coroutines.core)
+    implementation(published.kotlinx.coroutines.android)
+    implementation(published.androidx.annotation)
+    testImplementation(published.androidx.lifecycle.viewmodel)
     testImplementation(libs.junit4)
-    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(published.kotlinx.coroutines.test)
 }
 
-val verifyNoComposeDependencies by tasks.registering {
+val verifyNoComposeDependencies = tasks.register("verifyNoComposeDependencies") {
     group = "verification"
     description = "Checks that the core has no Compose dependencies."
     doLast {

@@ -70,6 +70,6 @@ it("preserves custom HEAD requests that include a body", () => {
     requestBody: "synthetic-body"
   });
   expect(command).toContain("--request 'HEAD'");
-  expect(command).toContain("--data-binary 'synthetic-body'");
+  expect(command).toContain("--data-raw 'synthetic-body'");
   expect(command).not.toContain("--head");
 });

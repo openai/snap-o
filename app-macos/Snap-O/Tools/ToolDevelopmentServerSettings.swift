@@ -16,9 +16,11 @@ struct ToolDevelopmentServerSettings: View {
       Text("Development Server").font(.headline)
       TextField("URL", text: $address)
         .textFieldStyle(.roundedBorder)
-      Text("Use a trusted local server. Its code can access this tool’s Android endpoint and request native actions. "
-        + "The override is saved for this app and tool.")
-        .foregroundStyle(.secondary)
+      Text(
+        "Use a trusted local server. Its code can access this tool’s Android endpoint and request native actions. "
+          + "The override is saved for this app and tool."
+      )
+      .foregroundStyle(.secondary)
       HStack {
         Spacer()
         Button("Cancel", role: .cancel) { dismiss() }

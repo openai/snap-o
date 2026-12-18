@@ -9,11 +9,11 @@ import groovy.json.JsonSlurper
 plugins {
     `kotlin-dsl`
     id("com.github.node-gradle.node") version "7.1.0"
-    id("com.vanniktech.maven.publish") version "0.36.0"
+    id("com.vanniktech.maven.publish") version "0.37.0"
 }
 
 node {
-    version.set("22.23.2")
+    version.set("26.14.0")
     download.set(true)
     nodeProjectDir.set(file("../host"))
     npmInstallCommand.set("ci")
@@ -73,7 +73,7 @@ repositories {
 }
 
 dependencies {
-    compileOnly("com.android.tools.build:gradle-api:9.0.0")
+    compileOnly("com.android.tools.build:gradle-api:9.5.3")
     api("com.github.node-gradle:gradle-node-plugin:7.1.0")
     implementation("org.apache.commons:commons-compress:1.28.0")
     testImplementation("junit:junit:4.13.2")

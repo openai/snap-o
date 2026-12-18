@@ -4,7 +4,7 @@ This schema contains the fields Snap-O uses from the Android Emulator screenshot
 Keep field numbers and enum values compatible with the upstream schema linked in the file.
 It does not change the Network or Tweaks protocols.
 
-Generate Swift types with protoc and protoc-gen-swift 1.38.1:
+Generate Swift types with protoc 36.2 and protoc-gen-swift 1.42.1.
 
 ```sh
 protoc --proto_path=app-macos/protos \

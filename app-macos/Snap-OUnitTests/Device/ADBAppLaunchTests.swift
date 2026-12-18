@@ -57,13 +57,15 @@ struct ADBAppLaunchTests {
   func resolvesBeforeLaunching(androidUserID: Int) async throws {
     var commands: [String] = []
     try await AppLaunchCommand.open(packageName: "com.example.demo", androidUserID: androidUserID) { command in
-      commands.append(command)
-      if commands.count == 1 {
+      commands.append(command.text)
+      switch command {
+      case .query:
         return "com.example.demo/com.example.ui.LauncherAlias\nSNAPO_APP_LAUNCH_EXIT:0\n"
+      case .action:
+        return "Starting: Intent\nSNAPO_APP_LAUNCH_EXIT:0\n"
       }
-      return "Starting: Intent\nSNAPO_APP_LAUNCH_EXIT:0\n"
     }
-    #expect(commands.count == 2)
+    try #require(commands.count == 2)
     #expect(commands[0].contains("query-activities --components --query-flags 0"))
     #expect(commands[1].contains("-n 'com.example.demo/com.example.ui.LauncherAlias'"))
     #expect(!commands[1].contains(" -p "))
@@ -109,7 +111,7 @@ struct ADBAppLaunchTests {
     var commands: [String] = []
     await #expect {
       try await AppLaunchCommand.open(packageName: "com.example.demo", androidUserID: 0) { command in
-        commands.append(command)
+        commands.append(command.text)
         return "No activities found\nSNAPO_APP_LAUNCH_EXIT:0\n"
       }
     } throws: { error in
@@ -167,7 +169,7 @@ struct ADBAppLaunchTests {
     var commands: [String] = []
     await #expect(throws: ADBError.self) {
       try await AppLaunchCommand.open(packageName: "com.example.demo", androidUserID: androidUserID) { command in
-        commands.append(command)
+        commands.append(command.text)
         return ""
       }
     }

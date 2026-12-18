@@ -12,13 +12,13 @@ languages:
 breadcrumbs:
 - label: Snap-O
   href: index.html
-- label: Tweaks Guide
+- label: Tweaks
   href: tweaks.html
 ---
 
 # Tweaks Protocol
 
-Read registered Android values, change or reset them, invoke app-owned actions, and subscribe to updates through the Snap-O Tweaks HTTP and event-stream protocol.
+Use the Tweaks API to read and change values in your app, trigger actions, or follow updates as they happen.
 {.lead}
 
 ## Protocol overview {#overview data-step="1"}

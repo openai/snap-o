@@ -1,4 +1,4 @@
-import type { JSX } from "preact";
+import type { JSX, CSSProperties } from "preact";
 import { DetailContent } from "./components/DetailPane";
 import { Sidebar } from "./components/Sidebar";
 import type { NetworkToolModel } from "./hooks/useNetworkToolModel";
@@ -19,11 +19,7 @@ export function NetworkToolApp({ model }: { model: NetworkToolModel }): JSX.Elem
   useSearchHighlights(containerRef, model.searchText);
 
   return (
-    <div
-      className="app-shell"
-      ref={containerRef}
-      style={{ "--sidebar-width": `${sidebarWidth}px` } as JSX.CSSProperties}
-    >
+    <div className="app-shell" ref={containerRef} style={{ "--sidebar-width": `${sidebarWidth}px` } as CSSProperties}>
       <Sidebar
         isConnected={model.isConnected}
         interceptionRunners={model.interceptionRunners}

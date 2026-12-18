@@ -26,15 +26,13 @@ final class CapturePaneSession {
   private(set) var selectedPreviewDeviceID: String?
   private(set) var deviceOpenRequest: DeviceOpenRequest?
   private(set) var deviceOpenStatus: String?
-  private(set) var deviceOpenSerial: String?
   private(set) var deviceOpenError: String?
   private var isVisible = true
   @ObservationIgnored private var deviceOpenTask: Task<Void, Never>?
   private(set) var imageCopyID: UUID?
   private(set) var isClosing = false
-  let hint = PreviewHint()
 
-  private var displayedPreview: LivePreviewAttachment?
+  private(set) var displayedPreview: LivePreviewAttachment?
   private var lastDisplay: DisplayInfo?
   private var hasStarted = false
   private var needsInitialCapture = true
@@ -67,21 +65,20 @@ final class CapturePaneSession {
     return nil
   }
 
-  private var wantedDevices: [Device] {
-    guard case .live = content else { return [] }
+  private var pickerDevices: [Device] {
+    guard bugReportRecording == nil else { return [] }
     if let recording {
-      guard !recording.options.recordsBugReport else { return [] }
       switch recording.state {
       case .pending, .recording: return recording.device.connection?.isValid == true ? [recording.device] : []
       default: return []
       }
     }
-    guard !needsInitialCapture || deviceOpenRequest != nil || AppSettings.shared.startupCaptureMode == .livePreview else { return [] }
-    return devices.inventory.connected ?? []
+    guard !needsInitialCapture || AppSettings.shared.startupCaptureMode == .livePreview else { return [] }
+    return devices.inventory.connected?.filter { $0.connection?.isValid == true } ?? []
   }
 
   var previews: [LivePreviewDevice] {
-    wantedDevices.compactMap { device in
+    pickerDevices.compactMap { device in
       guard let target = device.connection else { return nil }
       let display = displayedPreview?.target == target ? displayedPreview?.preview?.display : nil
       return LivePreviewDevice(id: target.id, device: device, display: display)
@@ -89,11 +86,20 @@ final class CapturePaneSession {
   }
 
   var currentPreview: LivePreviewDevice? {
-    previews.first { $0.device.id == selectedPreviewDeviceID }
+    guard isLivePreviewActive, deviceOpenRequest == nil else { return nil }
+    return previews.first { $0.device.id == selectedPreviewDeviceID }
+  }
+
+  private var operationDevice: Device? {
+    review?.operation.device ?? recording?.device
+  }
+
+  private var deviceSelection: CaptureDeviceSelection {
+    CaptureDeviceSelection(capturedDevice: operationDevice, previewID: selectedPreviewDeviceID)
   }
 
   var selectedDeviceID: String? {
-    review?.operation.device.id ?? selectedPreviewDeviceID
+    deviceSelection.selectedID
   }
 
   var isRecording: Bool {
@@ -104,12 +110,8 @@ final class CapturePaneSession {
     recording?.phase == .finishing
   }
 
-  var isReviewingCapture: Bool {
-    review != nil
-  }
-
   var isLivePreviewActive: Bool {
-    review == nil
+    review == nil && bugReportRecording == nil
   }
 
   var isProcessing: Bool {
@@ -128,8 +130,9 @@ final class CapturePaneSession {
     devices.adbServerState
   }
 
-  var shouldFloatRecordingWindow: Bool {
-    recording?.options.recordsBugReport == true
+  var bugReportRecording: RecordingCapture? {
+    guard let recording, recording.options.recordsBugReport else { return nil }
+    return recording
   }
 
   private var canChangeContent: Bool {
@@ -137,9 +140,9 @@ final class CapturePaneSession {
   }
 
   private var captureDevice: Device? {
+    guard deviceOpenRequest == nil else { return nil }
     let connected = devices.inventory.connected ?? []
-    let preferredID = review?.operation.device.id ?? selectedPreviewDeviceID
-    let candidate: Device? = if let preferredID {
+    let candidate: Device? = if let preferredID = selectedDeviceID {
       connected.first { $0.id == preferredID }
     } else {
       connected.first
@@ -158,12 +161,20 @@ final class CapturePaneSession {
     canChangeContent && captureDevice != nil
   }
 
+  var canChooseRecordingAudio: Bool {
+    !AppSettings.shared.recordAsBugReport
+  }
+
+  var supportsDeviceAudio: Bool {
+    captureDevice?.supportsDeviceAudioRecording == true
+  }
+
   var canSelectLivePreview: Bool {
     canChangeContent
   }
 
   var currentCaptureDeviceTitle: String? {
-    review?.operation.device.displayTitle ?? currentPreview?.device.displayTitle
+    operationDevice?.displayTitle ?? currentPreview?.device.displayTitle
   }
 
   var navigationTitle: String {
@@ -171,17 +182,11 @@ final class CapturePaneSession {
   }
 
   var loadingPreviewDeviceID: String? {
-    selectedPreviewDeviceID ?? wantedDevices.first?.id
+    selectedPreviewDeviceID ?? pickerDevices.first?.id
   }
 
   var displayInfoForSizing: DisplayInfo? {
     review?.currentCapture?.media.common.display ?? currentPreview?.display ?? lastDisplay
-  }
-
-  var captureProgressText: String? {
-    guard review == nil else { return nil }
-    guard previews.count > 1, let index = previews.firstIndex(where: { $0.device.id == selectedPreviewDeviceID }) else { return nil }
-    return "\(index + 1)/\(previews.count)"
   }
 
   func start() async {
@@ -195,7 +200,7 @@ final class CapturePaneSession {
     }
     observation = Task {
       for await _ in Observations({
-        (self.devices.inventory, self.wantedDevices, self.recording?.isComplete)
+        (self.devices.inventory, self.pickerDevices, self.recording?.isComplete)
       }) {
         guard !Task.isCancelled, !isClosing else { return }
         update()
@@ -204,8 +209,9 @@ final class CapturePaneSession {
   }
 
   private func update() {
-    if needsInitialCapture, review == nil, let connected = devices.inventory.connected {
-      selectedPreviewDeviceID = connected.first { $0.id == selectedPreviewDeviceID }?.id ?? connected.first?.id
+    if needsInitialCapture, review == nil, let connected = devices.inventory.connected, let first = connected.first,
+       !connected.contains(where: { $0.id == selectedPreviewDeviceID }) {
+      selectedPreviewDeviceID = first.id
     }
     if let recording, recording.isComplete { showReview(recording) }
     if needsInitialCapture, deviceOpenRequest == nil {
@@ -234,6 +240,7 @@ final class CapturePaneSession {
 
   func requestLivePreview() {
     guard canChangeContent else { return }
+    if deviceOpenRequest != nil { openDevice(nil) }
     needsInitialCapture = false
     guard hasStarted else { return }
     if let review { returnToLive(from: review) }
@@ -253,7 +260,6 @@ final class CapturePaneSession {
 
   func takeScreenshot(usePreparation: Bool = false) {
     guard canCaptureNow, let device = captureDevice else { return }
-    openDevice(nil)
     let capture = (usePreparation ? services.startup.claimScreenshots(for: device) : nil) ?? services.screenshots(device)
     showReview(capture)
     capture.start()
@@ -262,10 +268,12 @@ final class CapturePaneSession {
 
   func startRecording() {
     guard canStartRecordingNow, let device = captureDevice else { return }
-    openDevice(nil)
+    let settings = AppSettings.shared
+    let audio = settings.recordAsBugReport ? RecordingAudioSources() : settings.recordingAudio.available(
+      supportsDeviceAudio: device.supportsDeviceAudioRecording
+    )
     let capture = services.recording(device, RecordingOptions(
-      recordsBugReport: AppSettings.shared.recordAsBugReport,
-      showsTouches: AppSettings.shared.showTouchesDuringCapture
+      recordsBugReport: settings.recordAsBugReport, showsTouches: settings.showTouchesDuringCapture, audio: audio
     ))
     if let review { retire(review) }
     content = .live(recording: capture)
@@ -296,14 +304,18 @@ final class CapturePaneSession {
     reconcilePreviews()
   }
 
-  func returnToLive(from expected: CaptureReviewState, selecting deviceID: String? = nil) {
+  func returnToLive(from expected: CaptureReviewState) {
     guard canChangeContent, review === expected else { return }
-    let preferred = deviceID ?? expected.operation.device.id
-    let available = devices.inventory.connected ?? []
-    selectedPreviewDeviceID = available.first { $0.id == preferred }?.id ?? available.first?.id ?? preferred
-    retire(expected)
-    content = .live(recording: nil)
-    reconcilePreviews()
+    showLivePreview(for: expected.operation.device.id)
+  }
+
+  private func showLivePreview(for deviceID: String) {
+    if let review {
+      retire(review)
+      content = .live(recording: nil)
+    }
+    selectedPreviewDeviceID = deviceID
+    beginDeviceOpen(nil)
   }
 
   private func retire(_ review: CaptureReviewState) {
@@ -323,12 +335,12 @@ final class CapturePaneSession {
   }
 
   private func reconcilePreviews() {
-    let wanted = wantedDevices
+    let wanted = pickerDevices
     if review == nil,
        selectedPreviewDeviceID == nil || !wanted.contains(where: { $0.id == selectedPreviewDeviceID }) {
       selectedPreviewDeviceID = wanted.first?.id ?? selectedPreviewDeviceID
     }
-    let selected = wanted.first { $0.id == selectedPreviewDeviceID }
+    let selected = currentPreview?.device
     if displayedPreview?.target != selected?.connection {
       if let old = displayedPreview {
         lastDisplay = old.preview?.display ?? lastDisplay
@@ -351,36 +363,70 @@ final class CapturePaneSession {
   }
 
   func selectDevice(id: String) {
-    guard wantedDevices.contains(where: { $0.id == id }) else { return }
-    openDevice(nil)
-    selectedPreviewDeviceID = id
+    selectDevice(pickerDevices.first { $0.id == id })
+  }
+
+  private func selectDevice(_ device: Device?) {
+    guard canChangeContent, let device else { return }
+    if device.id == review?.operation.device.id {
+      if deviceOpenRequest != nil { beginDeviceOpen(nil) }
+      return
+    }
+    if deferSwitchForReview(.selectDevice(device)) { return }
+    selectLiveDevice(device.id)
+  }
+
+  private func selectLiveDevice(_ id: String) {
     AppSettings.shared.lastViewedDeviceID = id
-    reconcilePreviews()
-    hint.show(available: previews.count > 1, transient: true)
+    showLivePreview(for: id)
+  }
+
+  private func deferSwitchForReview(_ action: CaptureReviewState.DiscardAction) -> Bool {
+    guard review?.deferSwitch(action) == true else { return false }
+    if deviceOpenRequest != nil { beginDeviceOpen(nil) }
+    return true
+  }
+
+  func confirmDiscard(_ action: CaptureReviewState.DiscardAction, from expected: CaptureReviewState) {
+    guard !isClosing, review === expected, expected.confirmDiscard(action, devices: pickerDevices) else { return }
+    switch action {
+    case .returnToLive:
+      returnToLive(from: expected)
+    case .selectDevice(let device):
+      selectLiveDevice(device.id)
+    case .openDevice(let request):
+      beginDeviceOpen(request)
+    }
   }
 
   func setVisible(_ visible: Bool) {
     guard !isClosing else { return }
     isVisible = visible
     displayedPreview?.setPaneVisible(visible)
-    review?.setVisible(visible)
+    review?.setVisible(visible && deviceOpenRequest == nil)
   }
 
   func openDevice(_ request: DeviceOpenRequest?) {
-    guard !isClosing else { return }
+    guard !isClosing, request == nil || canChangeContent else { return }
+    if let request, request != deviceOpenRequest, deferSwitchForReview(.openDevice(request)) { return }
+    beginDeviceOpen(request)
+  }
+
+  private func beginDeviceOpen(_ request: DeviceOpenRequest?) {
     deviceOpenTask?.cancel()
     deviceOpenRequest = request
     deviceOpenStatus = request == nil ? nil : "Opening"
-    deviceOpenSerial = nil
     deviceOpenError = nil
-    guard let request else { return }
-    needsInitialCapture = false
+    if request != nil { needsInitialCapture = false }
     guard hasStarted else { return }
+    reconcilePreviews()
+    review?.setVisible(isVisible && request == nil)
+    guard let request else { return }
     deviceOpenTask = run {
       defer {
         if !Task.isCancelled, self.deviceOpenRequest == request {
-          if self.deviceOpenError == nil { self.deviceOpenRequest = nil }
           self.deviceOpenStatus = nil
+          if self.deviceOpenError == nil { self.openDevice(nil) }
         }
       }
       do {
@@ -389,10 +435,13 @@ final class CapturePaneSession {
           self.deviceOpenStatus = status
         }
         try Task.checkCancellation()
-        guard self.deviceOpenRequest == request else { return }
-        self.deviceOpenSerial = serial
-        self.deviceOpenStatus = "Opening"
-        await self.showLivePreview(deviceID: serial)
+        guard self.deviceOpenRequest == request, self.canChangeContent else { return }
+        guard let device = self.devices.inventory.connected?.first(where: { $0.id == serial }),
+              device.connection?.isValid == true else {
+          self.deviceOpenError = "The device disconnected while opening."
+          return
+        }
+        self.selectLiveDevice(serial)
       } catch is CancellationError {
         return
       } catch {
@@ -402,20 +451,8 @@ final class CapturePaneSession {
     }
   }
 
-  func showLivePreview(deviceID: String) async {
-    guard !isClosing else { return }
-    if isRecording {
-      selectDevice(id: deviceID)
-      return
-    }
-    guard canSelectLivePreview else { return }
-    needsInitialCapture = false
-    if let review { returnToLive(from: review, selecting: deviceID) }
-    selectDevice(id: deviceID)
-  }
-
   func livePreviewAttachment(for deviceID: String) -> LivePreviewAttachment? {
-    guard let target = wantedDevices.first(where: { $0.id == deviceID })?.connection else { return nil }
+    guard let target = pickerDevices.first(where: { $0.id == deviceID })?.connection else { return nil }
     return displayedPreview?.target == target ? displayedPreview : nil
   }
 
@@ -424,7 +461,7 @@ final class CapturePaneSession {
     if let attachment = livePreviewAttachment(for: deviceID) {
       return try await attachment.screenshot()
     }
-    guard let target = wantedDevices.first(where: { $0.id == deviceID })?.connection else { throw CancellationError() }
+    guard let target = pickerDevices.first(where: { $0.id == deviceID })?.connection else { throw CancellationError() }
     return try await devices.screenshot(for: target)
   }
 
@@ -433,27 +470,16 @@ final class CapturePaneSession {
   }
 
   func hasAlternativeMedia() -> Bool {
-    review == nil && previews.count > 1
+    guard review == nil || isVisible else { return false }
+    return canChangeContent && deviceSelection.hasAlternative(in: pickerDevices)
   }
 
   func selectNextMedia() {
-    selectNeighbor(1)
+    selectDevice(deviceSelection.next(in: pickerDevices))
   }
 
   func selectPreviousMedia() {
-    selectNeighbor(-1)
-  }
-
-  private func selectNeighbor(_ offset: Int) {
-    guard review == nil else { return }
-    guard !previews.isEmpty else { return }
-    let index = previews.firstIndex { $0.device.id == selectedPreviewDeviceID } ?? 0
-    selectDevice(id: previews[(index + offset + previews.count) % previews.count].device.id)
-  }
-
-  func setProgressHovering(_ hovering: Bool) {
-    hint.setHovered(hovering)
-    if hovering { hint.show(available: previews.count > 1, transient: false) }
+    selectDevice(deviceSelection.previous(in: pickerDevices))
   }
 
   func copyCurrentImage() {
@@ -488,7 +514,6 @@ final class CapturePaneSession {
     }
     isClosing = true
     observation?.cancel()
-    hint.cancel()
     for task in work.values {
       task.cancel()
     }

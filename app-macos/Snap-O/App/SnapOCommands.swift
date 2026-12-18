@@ -7,8 +7,8 @@ struct SnapOCommands: Commands {
   private var openWindow
   @FocusedValue(\.captureController)
   var captureController: CapturePaneSession?
-  @FocusedValue(\.captureImage)
-  var captureImage: NSImage?
+  @FocusedValue(\.screenshotReview)
+  var screenshotReview: CaptureReviewState?
   @FocusedValue(\.workspaceController)
   var workspaceController: WorkspaceLayoutController?
   @FocusedValue(\.toolHost)
@@ -130,11 +130,8 @@ struct SnapOCommands: Commands {
         .keyboardShortcut("x")
 
         Button("Copy") {
-          if let captureImage {
-            NSPasteboard.general.clearContents()
-            if NSPasteboard.general.writeObjects([captureImage]) {
-              captureController.imageCopied()
-            }
+          if let screenshotReview {
+            try? screenshotReview.copyImage()
             return
           }
           let copiedFocusedContent = NSApp.sendAction(
@@ -160,7 +157,16 @@ struct SnapOCommands: Commands {
         }
         .keyboardShortcut("a")
       }
-      CommandGroup(replacing: .undoRedo) {}
+      if let screenshotReview {
+        CommandGroup(replacing: .undoRedo) {
+          Button(screenshotReview.undoTitle, action: screenshotReview.undo)
+            .disabled(screenshotReview.undoName == nil)
+            .keyboardShortcut("z")
+          Button(screenshotReview.redoTitle, action: screenshotReview.redo)
+            .disabled(screenshotReview.redoName == nil)
+            .keyboardShortcut("z", modifiers: [.command, .shift])
+        }
+      }
     } else if let historyActions {
       CommandGroup(replacing: .pasteboard) {
         Button("Copy") { historyActions.copy?() }

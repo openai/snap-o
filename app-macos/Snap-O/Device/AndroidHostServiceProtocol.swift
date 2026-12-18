@@ -10,6 +10,14 @@ protocol AndroidHostServiceProtocol {
   func clipboardEndpoint(_ serial: String, reply: @escaping @Sendable (Data?, String?) -> Void)
   func ensureADBServerRunning(_ environment: [String: String], reply: @escaping @Sendable (Data?, String?) -> Void)
   func snapshot(_ serials: [String], reply: @escaping @Sendable (Data?, String?) -> Void)
+  func systemImages(_ installedOnly: Bool, reply: @escaping @Sendable (Data?, String?) -> Void)
+  func emulatorProfiles(_ imageID: String, replacing: Bool, reply: @escaping @Sendable (Data?, String?) -> Void)
+  func emulatorWebcams(reply: @escaping @Sendable (Data?, String?) -> Void)
+  func emulatorDefaults(_ profileID: String, imageID: String, reply: @escaping @Sendable (Data?, String?) -> Void)
+  func installSystemImage(_ id: String, observer: any SystemImageInstallObserver, reply: @escaping @Sendable (Data?, String?) -> Void)
+  func createEmulator(_ request: Data, reply: @escaping @Sendable (Data?, String?) -> Void)
+  func emulatorConfiguration(_ id: String, reply: @escaping @Sendable (Data?, String?) -> Void)
+  func saveEmulatorConfiguration(_ id: String, edit: Data, serials: [String], reply: @escaping @Sendable (Data?, String?) -> Void)
   func start(_ avdID: String, coldBoot: Bool, serials: [String], reply: @escaping @Sendable (Data?, String?) -> Void)
   func delete(_ avdID: String, serials: [String], reply: @escaping @Sendable (Data?, String?) -> Void)
   func stop(_ avdID: String, serial: String, reply: @escaping @Sendable (Data?, String?) -> Void)
@@ -18,6 +26,13 @@ protocol AndroidHostServiceProtocol {
     _ serial: String, request: Data, display: any EmulatorDisplayProvider,
     reply: @escaping @Sendable (Data?, String?) -> Void
   )
+}
+
+@objc(SystemImageInstallObserver)
+protocol SystemImageInstallObserver: Sendable {
+  func progress(_ percent: Int)
+  func reviewPackages(_ packages: Data, reply: @escaping @Sendable (Bool) -> Void)
+  func reviewLicense(_ text: String, reply: @escaping @Sendable (Bool) -> Void)
 }
 
 /// The helper requests readings from the app's already selected device connection.
@@ -29,6 +44,10 @@ protocol EmulatorDisplayProvider: Sendable {
 enum AndroidHostInterface {
   static func make() -> NSXPCInterface {
     let interface = NSXPCInterface(with: AndroidHostServiceProtocol.self)
+    interface.setInterface(
+      NSXPCInterface(with: SystemImageInstallObserver.self),
+      for: #selector(AndroidHostServiceProtocol.installSystemImage(_:observer:reply:)), argumentIndex: 1, ofReply: false
+    )
     let display = NSXPCInterface(with: EmulatorDisplayProvider.self)
     interface.setInterface(
       display, for: #selector(AndroidHostServiceProtocol.controls(_:native:display:reply:)), argumentIndex: 2, ofReply: false
@@ -179,6 +198,18 @@ struct EmulatorInventory: Codable {
 }
 
 struct ManagedEmulator: Codable, Identifiable, Equatable {
+  enum Action {
+    case start, stop, delete
+
+    var status: String {
+      switch self {
+      case .start: State.starting.title
+      case .stop: State.stopping.title
+      case .delete: "Deleting"
+      }
+    }
+  }
+
   enum State: String, Codable {
     case stopped, starting, running, offline, stopping, unavailable
 
@@ -196,15 +227,23 @@ struct ManagedEmulator: Codable, Identifiable, Equatable {
 
   let id: String
   let avdName: String
-  let title: String
+  var title: String
   let platform: String
   let architecture: String
   var state: State
   var serial: String?
   var detail: String?
 
+  var isStopped: Bool {
+    state == .stopped && serial == nil
+  }
+
+  func isStopping(during action: Action?) -> Bool {
+    action == .stop || state == .stopping
+  }
+
   var canStart: Bool {
-    state == .stopped
+    isStopped
   }
 
   var canStop: Bool {
@@ -212,7 +251,11 @@ struct ManagedEmulator: Codable, Identifiable, Equatable {
   }
 
   var canDelete: Bool {
-    state == .stopped && serial == nil
+    isStopped
+  }
+
+  var canEdit: Bool {
+    state != .unavailable
   }
 
   var canColdBoot: Bool {

@@ -22,6 +22,7 @@ final class ShutdownProbe {
   struct StartupRequest {
     let mode: StartupCaptureMode
     let device: Device?
+    let discoveredTarget: DeviceTarget?
   }
 
   func finish(_ owner: Owner) async {
@@ -45,6 +46,7 @@ enum RuntimeTestEnvironment {
 
 @MainActor
 final class ADBService: DeviceTracking {
+  let discovered = AsyncStream<[Device]>.makeStream(bufferingPolicy: .bufferingNewest(1))
   init(trackers: [(ADBServerID, any DeviceTracking)] = []) {}
   func startTracking() {}
   func stopTracking() async {
@@ -53,7 +55,7 @@ final class ADBService: DeviceTracking {
 
   func retryADBServer() {}
   func previewDeviceStream() -> AsyncStream<[Device]> {
-    AsyncStream { $0.finish() }
+    discovered.stream
   }
 
   func deviceStream() -> AsyncStream<[Device]> {
@@ -87,7 +89,7 @@ final class ADBService: DeviceTracking {
     probe.showsTouches = enabled
   }
 
-  func startScreenrecord(deviceID: String, bugReport: Bool) throws -> RecordingSession {
+  func startScreenrecord(deviceID: String, bugReport: Bool) async throws -> RecordingSession {
     RecordingSession()
   }
 }
@@ -100,8 +102,26 @@ struct ADBScreenRecording: ScreenRecording {
   init(session: RecordingSession, adb: ADBService) {}
 }
 
+protocol LivePreviewFrameSource {}
+struct DeviceVideoConnection: LivePreviewFrameSource {
+  init(target: DeviceTarget) {}
+}
+
+struct DeviceVideoSource: LivePreviewFrameSource {
+  init(target: DeviceTarget, replaysLastFrame: Bool) {}
+}
+
+struct DeviceAudioConnection {
+  init?(target: DeviceTarget, mode: DeviceAudioMode) {
+    if mode == .off { return nil }
+  }
+}
+
 struct NativeScreenRecording: ScreenRecording {
-  static func start(target: DeviceTarget) async throws -> NativeScreenRecording {
+  static func start(
+    source: any LivePreviewFrameSource, destination: URL,
+    audioConnection: DeviceAudioConnection?, computerMicrophoneTarget: DeviceTarget?
+  ) async throws -> NativeScreenRecording {
     Self()
   }
 }
@@ -175,11 +195,17 @@ final class CaptureCoordinator {
 }
 
 struct CaptureMedia {}
+enum MediaSaveKind { case video }
 
 @MainActor
 final class FileStore {
   private let probe = RuntimeTestEnvironment.probe
   init(frameExportHandler: @escaping @MainActor @Sendable (CaptureMedia) -> Void) {}
+
+  func makePreviewDestination(deviceID: String, capturedAt: Date, kind: MediaSaveKind) -> URL {
+    FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID()).mp4")
+  }
+
   func beginShutdown() {
     probe.exportsClosed = true
   }
@@ -202,7 +228,7 @@ final class CaptureHistory {
 
 @MainActor
 final class RecordingCapture {
-  typealias StartRecording = @Sendable (Device, Bool) async throws -> any ScreenRecording
+  typealias StartRecording = @Sendable (Device, RecordingOptions) async throws -> any ScreenRecording
   init(
     device: Device, options: RecordingOptions, adb: ADBService, fileStore: FileStore,
     coordinator: CaptureCoordinator, startRecording: @escaping StartRecording,
@@ -235,6 +261,16 @@ final class LivePreviewService {
 
 enum StartupCaptureMode { case livePreview, screenshot }
 
+final class DiscoveredVideo: Sendable {
+  let target: DeviceTarget
+  init?(target: DeviceTarget) {
+    guard !target.isLocalEmulator, target.isValid else { return nil }
+    self.target = target
+  }
+
+  func close() async {}
+}
+
 @MainActor
 @Observable
 final class AppSettings {
@@ -253,8 +289,10 @@ final class StartupCapturePreparation {
     livePreview: LivePreviewService,
     makeEmulatorControls: @escaping @MainActor (DeviceTarget) -> EmulatorControlsController?
   ) {}
-  func prepare(mode: StartupCaptureMode, device: Device?) {
-    probe.startupRequests.value.append(.init(mode: mode, device: device))
+  @discardableResult
+  func prepare(mode: StartupCaptureMode, device: Device?, discovered: DiscoveredVideo? = nil) -> Bool {
+    probe.startupRequests.value.append(.init(mode: mode, device: device, discoveredTarget: discovered?.target))
+    return discovered != nil
   }
 
   func discard() async {

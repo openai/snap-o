@@ -13,13 +13,8 @@ struct LiveCaptureView: View {
   private var loadingMessage
   let fileStore: FileStore
   private let device: Device
-  private var deviceID: String {
-    device.id
-  }
-
   private let attachment: LivePreviewAttachment?
   @State private var viewID = UUID()
-  @State private var readyRendererID: UUID?
 
   init(device: Device, attachment: LivePreviewAttachment?, fileStore: FileStore) {
     self.device = device
@@ -27,17 +22,14 @@ struct LiveCaptureView: View {
     self.fileStore = fileStore
   }
 
-  private var renderer: LivePreviewRenderer? {
-    attachment?.renderer(for: device, viewID: viewID)
-  }
-
   private var focused: Bool {
     appearsActive && scenePhase == .active
   }
 
   private func updatePresentation(visible: Bool? = nil) {
-    attachment?.updatePresentation(
-      viewID: viewID, visible: visible ?? (attachment?.isWindowVisible == true),
+    guard let attachment else { return }
+    attachment.updatePresentation(
+      viewID: viewID, visible: visible ?? attachment.isWindowVisible,
       focused: focused, syncClipboard: settings.syncClipboard
     )
   }
@@ -98,46 +90,38 @@ struct LiveCaptureView: View {
   private var previewContent: some View {
     ZStack {
       Color.clear
-      if let renderer {
+      if let attachment, let renderer = attachment.renderer(for: device, viewID: viewID) {
         LivePreviewRendererView(
           renderer: renderer,
           fileStore: fileStore,
-          isVisible: attachment?.isWindowVisible == true,
-          thumbnail: attachment?.thumbnail,
+          isVisible: attachment.isVideoVisible,
+          thumbnail: attachment.thumbnail,
           keyboard: settings.keyboardInput ? attachment : nil
-        ) { attachment?.isMounted(viewID) == true }
-        if attachment?.isWindowVisible == true, readyRendererID != renderer.session.id {
-          WaitingForDeviceView(deviceMessage: loadingMessage(deviceID))
+        ) { attachment.isMounted(viewID) }
+        if attachment.isVideoVisible, attachment.thumbnail.displayedSessionID != renderer.session.id {
+          waitingView(for: attachment)
         }
-      } else if attachment?.hasFailed == true {
+      } else if let attachment, let error = attachment.error {
         VStack(spacing: 8) {
-          Text(attachment?.error ?? "Live preview unavailable")
+          Text(error)
             .foregroundStyle(.secondary)
             .multilineTextAlignment(.center)
-          Button("Connect") { attachment?.retryVideo() }
+          Button("Connect") { attachment.retryVideo() }
         }
         .padding(16)
-      } else if attachment?.isClosed == false, attachment?.isWindowVisible == true {
-        WaitingForDeviceView(deviceMessage: loadingMessage(deviceID))
+      } else if let attachment, !attachment.isClosed, attachment.isVideoVisible {
+        waitingView(for: attachment)
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .background {
-      WindowVisibilityReader { visible in
+      WindowVisibilityReader(forLivePreview: true) { visible in
         updatePresentation(visible: visible)
       }
       .frame(width: 0, height: 0)
     }
     .onChange(of: settings.syncClipboard) { updatePresentation() }
     .onChange(of: focused) { updatePresentation() }
-    .task(id: renderer?.session.id) {
-      guard let renderer else { return }
-      do {
-        _ = try await renderer.session.waitUntilReady()
-        try Task.checkCancellation()
-        readyRendererID = renderer.session.id
-      } catch {}
-    }
     .onAppear {
       attachment?.mount(viewID)
       updatePresentation()
@@ -145,5 +129,45 @@ struct LiveCaptureView: View {
     .onDisappear {
       attachment?.unmount(viewID)
     }
+  }
+
+  @ViewBuilder
+  private func waitingView(for attachment: LivePreviewAttachment) -> some View {
+    if let frame = attachment.thumbnail.lastPreviewFrame {
+      ResumingPreviewView(frame: frame, hasLightCenter: attachment.thumbnail.lastPreviewFrameHasLightCenter)
+    } else {
+      WaitingForDeviceView(deviceMessage: loadingMessage(device.id))
+    }
+  }
+}
+
+struct ResumingPreviewView: View {
+  let frame: CGImage
+  let hasLightCenter: Bool
+  @Environment(\.accessibilityReduceMotion)
+  private var reduceMotion
+  @Environment(\.accessibilityReduceTransparency)
+  private var reduceTransparency
+  @Environment(\.colorSchemeContrast)
+  private var contrast
+
+  var body: some View {
+    ZStack {
+      Image(decorative: frame, scale: 1)
+        .resizable()
+        .scaledToFit()
+        .blur(radius: 10, opaque: true)
+        .clipShape(Rectangle())
+      Image("Aperture")
+        .renderingMode(.template)
+        .resizable()
+        .foregroundStyle((hasLightCenter ? Color.black : .white).opacity(reduceTransparency || contrast == .increased ? 1 : 0.8))
+        .frame(width: 64, height: 64)
+        .infiniteRotate(duration: 2, animated: !reduceMotion)
+        .shadow(color: (hasLightCenter ? Color.white : .black).opacity(contrast == .increased ? 0.85 : 0.58), radius: 1.5, y: 0.5)
+    }
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel("Resuming live preview")
+    .allowsHitTesting(false)
   }
 }

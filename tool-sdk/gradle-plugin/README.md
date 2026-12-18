@@ -27,7 +27,7 @@ snapoTool {
 
 Place `package.json`, `package-lock.json`, and frontend sources in the module's `frontend/` directory. Its `build` script must write `dist/index.html` and use relative asset URLs. Its `dev` script starts a local development server. Set `frontendDirectory` to use another source directory.
 
-The plugin downloads Node.js 22.23.2 and npm 11.9.0. Android Studio and CI builds do not need Node or npm on `PATH`. Downloads are cached between builds. Direct `npm` commands still require a local Node installation.
+The plugin downloads Node.js 26.14.0 and npm 12.2.3. Android Studio and CI builds do not need Node or npm on `PATH`. Downloads are cached between builds. Direct `npm` commands still require a local Node installation.
 
 The Android build prepares the bundled host SDK, then runs `npm ci`, `npm run build`, and ZIP packaging through Gradle task dependencies. Apps consuming a published AAR only use its packaged frontend files and do not need Node or npm.
 
@@ -79,7 +79,7 @@ This runs `npm install` with Gradle's managed Node/npm. Review and commit the up
 The plugin applies the Node Gradle plugin. Use its existing `node` extension when your frontend requires another Node version:
 
 ```kotlin
-node { version.set("24.21.0") }
+node { version.set("24.23.0") }
 ```
 
 To use Node and npm already provided by your environment, set `node { download.set(false) }`. Both must be available on Gradle's `PATH`, including Android Studio and CI.

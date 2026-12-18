@@ -79,6 +79,7 @@ export function PayloadView({
 
   return (
     <div className={embedded ? "payload-view embedded" : "payload-card"}>
+      {payload.previewNotice ? <div className="json-parse-hint">{payload.previewNotice}</div> : null}
       {payload.jsonFormat === "invalid" ? (
         <div className="json-parse-hint">Unable to pretty print (invalid or truncated JSON)</div>
       ) : null}

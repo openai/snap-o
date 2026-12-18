@@ -43,7 +43,8 @@ for (const code of document.querySelectorAll(".syntax-code")) {
       const emphasisClass = emphasisLines.has(index + 1)
         ? "code-line-emphasis"
         : "code-line-muted";
-      return `<span class="code-line ${emphasisClass}">${line}</span>`;
+      // Keep blank lines when users copy the selection without clipboard access.
+      return `<span class="code-line ${emphasisClass}">${line || "<br>"}</span>`;
     })
     .join("");
 }
@@ -51,13 +52,25 @@ for (const code of document.querySelectorAll(".syntax-code")) {
 for (const button of document.querySelectorAll(".copy-button")) {
   button.addEventListener("click", async () => {
     const code = button.closest(".code-block").querySelector("code");
-    await navigator.clipboard.writeText(code.dataset.copyText || code.innerText);
-    button.textContent = "Copied";
+    try {
+      await navigator.clipboard.writeText(code.dataset.copyText || code.innerText);
+      button.textContent = "Copied";
+    } catch {
+      window.getSelection().selectAllChildren(code);
+      button.textContent = "Selected";
+    }
     window.setTimeout(() => {
       button.textContent = "Copy";
     }, 1400);
   });
 }
+
+function revealDetails() {
+  const target = document.getElementById(location.hash.slice(1));
+  if (target?.matches("details")) target.open = true;
+}
+revealDetails();
+window.addEventListener("hashchange", revealDetails);
 
 for (const tablist of document.querySelectorAll(".dependency-format-tabs")) {
   const tabs = [...tablist.querySelectorAll('[role="tab"]')];
@@ -76,8 +89,27 @@ for (const tablist of document.querySelectorAll(".dependency-format-tabs")) {
     }
   };
 
+  const selectTab = (tab, moveFocus = false) => {
+    activateTab(tab, moveFocus);
+    const panelId = tab.getAttribute("aria-controls");
+    history.replaceState(history.state, "", `#${panelId}`);
+  };
+
+  const revealLinkedTab = () => {
+    const panelId = location.hash.slice(1);
+    const tab = tabs.find((item) => item.getAttribute("aria-controls") === panelId);
+    if (!tab) return;
+    const disclosure = tab.closest("details");
+    if (disclosure) disclosure.open = true;
+    activateTab(tab);
+    tablist.scrollIntoView({ block: "center", behavior: "instant" });
+  };
+
+  revealLinkedTab();
+  window.addEventListener("hashchange", revealLinkedTab);
+
   tabs.forEach((tab, index) => {
-    tab.addEventListener("click", () => activateTab(tab));
+    tab.addEventListener("click", () => selectTab(tab));
     tab.addEventListener("keydown", (event) => {
       let nextIndex;
 
@@ -94,7 +126,7 @@ for (const tablist of document.querySelectorAll(".dependency-format-tabs")) {
       }
 
       event.preventDefault();
-      activateTab(tabs[nextIndex], true);
+      selectTab(tabs[nextIndex], true);
     });
   });
 }
@@ -132,5 +164,3 @@ if ("IntersectionObserver" in window && jumpLinks.length > 0) {
 
   setCurrentSection(sections[0].id);
 }
-
-document.getElementById("year").textContent = new Date().getFullYear();

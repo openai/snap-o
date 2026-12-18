@@ -21,6 +21,10 @@ Snap-O is a public, open-source Android inspection tool.
 - Each Python CLI implements its own transport; it does not use the Swift client.
 - When changing shared behavior, check the Android libraries, macOS client, web tool, and both Python CLIs. Use `contracts/`, its fixtures, and `docs/tweaks-protocol.md` to keep them compatible.
 
+## Test placement
+
+Nearby tests may use an older runner. Check the component's current guidance and choose a suite based on what the test needs. Use the default unit suite when synthetic inputs and test doubles suffice. Verify that the intended runner discovers and runs the new test.
+
 ## Test clocks
 
 - macOS timing tests use the existing `continuousClock` dependency and `TestClock` for both time reads and sleeps. See [Native test synchronization](app-macos/StandaloneTests/README.md).
