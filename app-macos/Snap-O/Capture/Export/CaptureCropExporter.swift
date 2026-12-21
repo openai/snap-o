@@ -25,10 +25,13 @@ enum CaptureCropExporter {
   }
 
   static func image(at url: URL, edits: MediaEdits = MediaEdits()) throws -> CGImage {
-    let image = try edits.annotatedImage ?? loadImage(at: url)
-    guard edits.crop != CaptureCropGeometry.fullImage else { return image }
+    try croppedImage(edits.annotatedImage ?? loadImage(at: url), to: edits.crop)
+  }
+
+  static func croppedImage(_ image: CGImage, to crop: CGRect) throws -> CGImage {
+    guard crop != CaptureCropGeometry.fullImage else { return image }
     let size = CGSize(width: image.width, height: image.height)
-    let rect = pixelRect(edits.crop, size: size)
+    let rect = pixelRect(crop, size: size)
     guard let cropped = image.cropping(to: rect) else { throw CocoaError(.fileReadCorruptFile) }
     return cropped
   }

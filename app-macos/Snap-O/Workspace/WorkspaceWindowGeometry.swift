@@ -2,6 +2,7 @@ import CoreGraphics
 
 extension WorkspaceLayout {
   static let minimumCaptureEdge: CGFloat = 240
+  private static let compactCaptureWidth: CGFloat = 160
   static let minimumToolSize = CGSize(width: 720, height: 480)
   static let dividerWidth: CGFloat = 1
 
@@ -21,8 +22,9 @@ extension WorkspaceLayout {
     let availableWidth = max(totalWidth - dividerWidth, 0)
     let maximumCaptureWidth = availableWidth - minimumToolSize.width
     guard maximumCaptureWidth >= minimumCaptureWidth else {
-      // A Split View tile can be narrower than the two panes' combined minimum widths.
-      return availableWidth * minimumCaptureWidth / (minimumCaptureWidth + minimumToolSize.width)
+      // Keep the compact review toolbar visible without reserving more than half the tile for it.
+      let proportionalWidth = availableWidth * minimumCaptureWidth / (minimumCaptureWidth + minimumToolSize.width)
+      return max(proportionalWidth, min(compactCaptureWidth, availableWidth / 2))
     }
     return min(max(preferredWidth, minimumCaptureWidth), maximumCaptureWidth)
   }
@@ -46,10 +48,10 @@ extension WorkspaceLayout {
     }
   }
 
-  static func constrainedWindowFrame(_ frame: CGRect, to desktop: CGRect?, minimumWidth: CGFloat = 0) -> CGRect {
-    guard let desktop else { return frame }
-    let width = min(max(frame.width, minimumWidth), desktop.width)
-    let height = min(frame.height, desktop.height)
+  static func constrainedWindowFrame(_ frame: CGRect, to desktop: CGRect?, minimumSize: CGSize = .zero) -> CGRect {
+    let width = min(max(frame.width, minimumSize.width), desktop?.width ?? .infinity)
+    let height = min(max(frame.height, minimumSize.height), desktop?.height ?? .infinity)
+    guard let desktop else { return CGRect(origin: frame.origin, size: CGSize(width: width, height: height)) }
     let x = min(max(frame.minX, desktop.minX), desktop.maxX - width)
     let y = min(max(frame.minY, desktop.minY), desktop.maxY - height)
     return CGRect(x: x, y: y, width: width, height: height)
@@ -64,6 +66,20 @@ struct CaptureWindowResize {
   private var axis: Axis?
 
   mutating func frameSize(
+    from liveSize: CGSize?, to proposed: CGSize, aspectRatio: CGFloat, chromeHeight: CGFloat, desktop: CGSize?
+  ) -> CGSize {
+    // AppKit can propose a desktop tile before live resize begins. Only drags should track an axis.
+    let size = liveSize.map {
+      dragSize(from: $0, to: proposed, aspectRatio: aspectRatio, chromeHeight: chromeHeight, desktop: desktop)
+    } ?? proposed
+    let minimum = WorkspaceLayout.capture.minimumContentSize(captureAspectRatio: aspectRatio)
+    return CGSize(
+      width: max(size.width, min(minimum.width, desktop?.width ?? .infinity)),
+      height: max(size.height, min(minimum.height + chromeHeight, desktop?.height ?? .infinity))
+    )
+  }
+
+  private mutating func dragSize(
     from current: CGSize, to proposed: CGSize, aspectRatio: CGFloat, chromeHeight: CGFloat, desktop: CGSize?
   ) -> CGSize {
     // Keep the same axis when a corner drag briefly changes only one dimension.

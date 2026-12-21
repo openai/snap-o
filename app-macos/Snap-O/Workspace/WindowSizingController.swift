@@ -295,10 +295,9 @@ struct WindowSizingController: NSViewRepresentable {
     func windowWillResize(_ sender: NSWindow, to frameSize: NSSize) -> NSSize {
       guard !fullScreen.usesFullScreenFrame else { return frameSize }
       var size = frameSize
-      // AppKit proposes the desktop tile size before live resize begins.
-      if currentLayout == .capture, sender.inLiveResize, !isApplyingLayoutTransition {
+      if currentLayout == .capture, !isApplyingLayoutTransition {
         size = captureResize.frameSize(
-          from: sender.frame.size, to: frameSize, aspectRatio: currentAspect,
+          from: sender.inLiveResize ? sender.frame.size : nil, to: frameSize, aspectRatio: currentAspect,
           chromeHeight: WindowChromeMetrics.totalToolbarHeight, desktop: sender.screen?.visibleFrame.size
         )
       }
@@ -450,7 +449,10 @@ struct WindowSizingController: NSViewRepresentable {
     }
 
     private func constrained(_ frame: NSRect, for window: NSWindow) -> NSRect {
-      WorkspaceLayout.constrainedWindowFrame(frame, to: (window.screen ?? NSScreen.main)?.visibleFrame, minimumWidth: window.minSize.width)
+      let minimum = pendingLayout.minimumContentSize(captureAspectRatio: pendingDisplayInfo?.aspectRatio)
+      return WorkspaceLayout.constrainedWindowFrame(
+        frame, to: (window.screen ?? NSScreen.main)?.visibleFrame, minimumSize: WindowChromeMetrics.sizeIncludingToolbar(minimum)
+      )
     }
 
     private func saveCurrentFrame(from notification: Notification) {

@@ -482,10 +482,6 @@ final class CapturePaneSession {
     selectDevice(deviceSelection.previous(in: pickerDevices))
   }
 
-  func copyCurrentImage() {
-    try? review?.copyImage()
-  }
-
   func imageCopied() {
     imageCopyID = UUID()
   }

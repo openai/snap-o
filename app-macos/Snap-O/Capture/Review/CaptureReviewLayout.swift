@@ -3,6 +3,7 @@ import CoreGraphics
 enum CaptureReviewLayout {
   static let edgeSpacing: CGFloat = 16
   static let toolbarHeight: CGFloat = 36
+  static let toolbarIconHeight: CGFloat = 16
   static let toolbarSpacing: CGFloat = 12
   static let playbackHeight: CGFloat = 28
   static let playbackSpacing: CGFloat = 12

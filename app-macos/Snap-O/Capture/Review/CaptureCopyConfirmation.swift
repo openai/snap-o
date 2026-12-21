@@ -5,40 +5,67 @@ extension EnvironmentValues {
 }
 
 struct CaptureCopyConfirmation: View {
+  enum Style { case overlay, toolbarIcon }
+
   let copyID: UUID?
+  var style: Style = .overlay
+  var announcement = "Image copied"
 
   @Environment(\.accessibilityReduceMotion)
   private var reduceMotion
   @State private var pendingCopyID: UUID?
-  @State private var isVisible = false
 
   var body: some View {
-    Text("Copied")
-      .font(.callout.weight(.medium))
-      .padding(.horizontal, 14)
-      .padding(.vertical, 8)
-      .background(.regularMaterial, in: Capsule())
-      .opacity(isVisible ? 1 : 0)
-      .animation(reduceMotion ? nil : .easeInOut(duration: 0.15), value: isVisible)
-      .allowsHitTesting(false)
-      .accessibilityHidden(true)
+    confirmation
+      .animation(reduceMotion ? nil : .easeInOut(duration: 0.15), value: pendingCopyID)
       .onChange(of: copyID) { _, newValue in
         pendingCopyID = newValue
       }
       .task(id: pendingCopyID) {
         guard pendingCopyID != nil else { return }
-        isVisible = true
-        AccessibilityNotification.Announcement("Image copied").post()
+        AccessibilityNotification.Announcement(announcement).post()
         do {
           try await Task.sleep(for: .milliseconds(1200))
         } catch {
           return
         }
-        isVisible = false
-      }
-      .onDisappear {
         pendingCopyID = nil
-        isVisible = false
       }
+      .onDisappear { pendingCopyID = nil }
+  }
+
+  private var pageTransition: ContentTransition {
+    guard !reduceMotion, pendingCopyID != nil else { return .identity }
+    return .symbolEffect(.replace.magic(fallback: .offUp), options: .speed(2))
+  }
+
+  @ViewBuilder private var confirmation: some View {
+    switch style {
+    case .toolbarIcon:
+      Image(systemName: pendingCopyID == nil ? "doc.on.doc" : "doc")
+        .imageScale(.large)
+        .contentTransition(pageTransition)
+        .overlay {
+          if let pendingCopyID {
+            Image(systemName: "checkmark")
+              .font(.system(size: 7, weight: .bold))
+              .offset(y: 3)
+              .id(pendingCopyID)
+              .transition(.asymmetric(
+                insertion: reduceMotion ? .identity : AnyTransition(.symbolEffect(.drawOn, options: .speed(2))),
+                removal: .identity
+              ))
+          }
+        }
+    case .overlay:
+      Text("Copied")
+        .font(.callout.weight(.medium))
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+        .background(.regularMaterial, in: Capsule())
+        .opacity(pendingCopyID == nil ? 0 : 1)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
   }
 }

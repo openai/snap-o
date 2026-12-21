@@ -35,6 +35,7 @@ struct CaptureReviewView: View {
 
   var body: some View {
     GeometryReader { geometry in
+      let compact = geometry.size.width < 300
       ZStack(alignment: .topLeading) {
         Color.clear
         content(in: geometry.size)
@@ -46,18 +47,18 @@ struct CaptureReviewView: View {
               review.setTrim(review.playback.confirmTrim())
             }
           } else {
-            toolbar
+            toolbar(compact: compact)
           }
         }
         .frame(height: CaptureReviewLayout.toolbarHeight)
-        .padding(.horizontal, CaptureReviewLayout.edgeSpacing)
+        .padding(.horizontal, compact ? 4 : CaptureReviewLayout.edgeSpacing)
         .padding(.vertical, CaptureReviewLayout.toolbarSpacing)
+        .frame(width: geometry.size.width, alignment: .trailing)
       }
     }
-    .overlay { CaptureCopyConfirmation(copyID: review.imageCopyID) }
     .background(CaptureSheetAnchor(isPresented: isNaming || isConfirmingDiscard))
     .captureReviewKeyboard(onToolKey: handleToolKey, onExit: handleEscape)
-    .focusedValue(\.screenshotReview, isScreenshot && !isNaming && !isConfirmingDiscard ? review : nil)
+    .focusedValue(\.captureReview, review.canCopy && !isNaming ? review : nil)
     .alert(discardTitle, isPresented: Binding(
       get: { isConfirmingDiscard },
       set: { if !$0 { review.pendingDiscard = nil } }
@@ -170,12 +171,20 @@ struct CaptureReviewView: View {
     review.operation.kind == .recording ? "Recording" : "Screenshot"
   }
 
-  private var toolbar: some View {
-    HStack(spacing: isScreenshot ? 0 : 12) {
+  private func toolbar(compact: Bool) -> some View {
+    let buttonSize: CGFloat = compact ? 28 : SnapOToolbarStyle.singleControlSize
+    let spacing: CGFloat = compact ? 4 : 8
+    func icon(_ symbol: String) -> some View {
+      Image(systemName: symbol)
+        .resizable()
+        .scaledToFit()
+        .frame(height: CaptureReviewLayout.toolbarIconHeight)
+        .frame(width: buttonSize, height: buttonSize)
+    }
+
+    return HStack(spacing: isScreenshot ? 0 : spacing) {
       Button(action: returnToLive) {
-        Image(systemName: "xmark")
-          .font(SnapOToolbarStyle.iconFont)
-          .frame(width: 36, height: 36)
+        icon("xmark")
       }
       .buttonStyle(.borderless)
       .foregroundStyle(.primary)
@@ -187,25 +196,27 @@ struct CaptureReviewView: View {
 
       if isScreenshot {
         CaptureDrawingControls(review: review, penInk: $penInk, highlighterInk: $highlighterInk)
+          .frame(height: buttonSize)
         Spacer(minLength: 4)
       }
 
-      if let warning = review.operation.warning {
-        Image(systemName: "exclamationmark.triangle")
-          .foregroundStyle(.orange)
-          .help(warning)
-          .accessibilityLabel(warning)
-      }
-
-      if review.dragExport.isPreparing {
-        ProgressView().controlSize(.small)
-          .help("Preparing recording for dragging")
-          .accessibilityLabel("Preparing recording for dragging")
-      }
-      if let error = review.dragExport.errorMessage {
-        Image(systemName: "exclamationmark.triangle")
-          .help(error)
-          .accessibilityLabel(error)
+      VStack(spacing: 2) {
+        if let warning = review.operation.warning {
+          Image(systemName: "exclamationmark.triangle")
+            .foregroundStyle(.orange)
+            .help(warning)
+            .accessibilityLabel(warning)
+        }
+        if review.isCopying || review.dragExport.isPreparing {
+          let status = review.isCopying ? "Copying recording" : "Preparing recording for dragging"
+          ProgressView().controlSize(.small)
+            .help(status)
+            .accessibilityLabel(status)
+        } else if let error = review.dragExport.errorMessage {
+          Image(systemName: "exclamationmark.triangle")
+            .help(error)
+            .accessibilityLabel(error)
+        }
       }
 
       if review.currentCapture?.media.isVideo == true {
@@ -213,9 +224,7 @@ struct CaptureReviewView: View {
           trimFieldsValid = true
           review.playback.beginTrimming()
         } label: {
-          Image(systemName: "scissors")
-            .font(SnapOToolbarStyle.iconFont)
-            .frame(width: 36, height: 36)
+          icon("scissors")
         }
         .buttonStyle(.borderless)
         .foregroundStyle(.primary)
@@ -225,10 +234,27 @@ struct CaptureReviewView: View {
         .accessibilityLabel("Trim Recording")
       }
 
+      if review.currentCapture != nil {
+        let title = isScreenshot ? "Copy Image" : "Copy Recording"
+        Button(action: review.copyToClipboard) {
+          CaptureCopyConfirmation(
+            copyID: review.copyID, style: .toolbarIcon,
+            announcement: isScreenshot ? "Image copied" : "Recording copied"
+          )
+          .frame(height: CaptureReviewLayout.toolbarIconHeight)
+          .frame(width: buttonSize, height: buttonSize)
+        }
+        .buttonStyle(.borderless)
+        .foregroundStyle(.primary)
+        .glassEffect(.regular.interactive(), in: Circle())
+        .disabled(!review.canCopy)
+        .help("\(title) (⌘C)")
+        .accessibilityLabel(title)
+        .padding(.trailing, isScreenshot ? spacing : 0)
+      }
+
       Button { isNaming = true } label: {
-        Image(systemName: "checkmark")
-          .font(SnapOToolbarStyle.iconFont)
-          .frame(width: 36, height: 36)
+        icon("checkmark")
       }
       .buttonStyle(.borderless)
       .foregroundStyle(.white)
