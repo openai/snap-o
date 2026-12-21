@@ -428,8 +428,8 @@ struct CaptureHistoryWindow: View {
   }
 
   private var actions: CaptureHistoryActions? {
-    guard !showsSettings, !confirmsDeletion, errorMessage == nil, history.errorMessage == nil else { return nil }
-    guard let selection = entry ?? gridSelection.singleEntry(in: history.entries),
+    guard !showsSettings, !confirmsDeletion, errorMessage == nil, history.errorMessage == nil,
+          let selection = entry ?? gridSelection.singleEntry(in: history.entries),
           let target = item ?? selection.frontItem,
           let media = mediaActions(selection, item: target) else { return nil }
     return CaptureHistoryActions(
