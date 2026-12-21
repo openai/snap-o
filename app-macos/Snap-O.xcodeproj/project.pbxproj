@@ -18,6 +18,7 @@
 		070EBCE02999D50E6728DA90 /* Snap-O/Utilities/Logging.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7026EDEFFB2567A42251091F /* Snap-O/Utilities/Logging.swift */; };
 		0C02B0ECC12C1BAA8B9EDE59 /* Snap-O/Models/Device+Formatting.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E4BCF008435AAD7A12495DA /* Snap-O/Models/Device+Formatting.swift */; };
 		152C433C1DF2DACEDD9D2D7B /* Snap-O/Capture/Review/CaptureReviewEscapeAction.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97CCE671C650700B969755CD /* Snap-O/Capture/Review/CaptureReviewEscapeAction.swift */; };
+		16E2F485CDEA449B8564EB03 /* Snap-O/Capture/Review/CaptureMediaActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85C7E69F5D8D45C4A6C0E209 /* Snap-O/Capture/Review/CaptureMediaActions.swift */; };
 		15E578B43D78F05639062D1F /* Snap-O/Capture/Operations/ADBRecordingFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6AEFC74FA89674DA6CCF8C8 /* Snap-O/Capture/Operations/ADBRecordingFile.swift */; };
 		17A819277071FB9ACE595666 /* Snap-O/Device/ADB/ADBClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD7796B799B6BBCE370F9582 /* Snap-O/Device/ADB/ADBClient.swift */; };
 		190B3D2A235105D8D8EED51C /* Snap-O/Device/Device.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F96428884331B6935BC656F /* Snap-O/Device/Device.swift */; };
@@ -237,6 +238,7 @@
 		95DE14A33DEE1F8F9193D91F /* Snap-O/LivePreview/Rendering/LivePreviewFrameSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Snap-O/LivePreview/Rendering/LivePreviewFrameSource.swift"; sourceTree = SOURCE_ROOT; };
 		978CE95EA35B941361118127 /* Snap-O/Device/Video/DeviceVideoPacket.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Snap-O/Device/Video/DeviceVideoPacket.swift"; sourceTree = SOURCE_ROOT; };
 		97CCE671C650700B969755CD /* Snap-O/Capture/Review/CaptureReviewEscapeAction.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Snap-O/Capture/Review/CaptureReviewEscapeAction.swift"; sourceTree = SOURCE_ROOT; };
+		85C7E69F5D8D45C4A6C0E209 /* Snap-O/Capture/Review/CaptureMediaActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Snap-O/Capture/Review/CaptureMediaActions.swift"; sourceTree = SOURCE_ROOT; };
 		9A18C700FE0FEF4B8BDC8001 /* Snap-O/Device/ToolServerReference.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Snap-O/Device/ToolServerReference.swift"; sourceTree = SOURCE_ROOT; };
 		9DD5C05EA109633C368B4D0E /* Snap-O/Device/ADB/DevicePointerTransport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Snap-O/Device/ADB/DevicePointerTransport.swift"; sourceTree = SOURCE_ROOT; };
 		9FC18FC6751A3F31EBDAF3BF /* Snap-O/Tools/ToolWebPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Snap-O/Tools/ToolWebPolicy.swift"; sourceTree = SOURCE_ROOT; };
@@ -560,6 +562,7 @@
 				DFC4AA34FEC10AFD17BD8CB8 /* Snap-O/Capture/Review/CaptureTrimSession.swift */,
 				2F04456AA0EC8093764210E3 /* Snap-O/Capture/Review/CaptureReviewLayout.swift */,
 				97CCE671C650700B969755CD /* Snap-O/Capture/Review/CaptureReviewEscapeAction.swift */,
+				85C7E69F5D8D45C4A6C0E209 /* Snap-O/Capture/Review/CaptureMediaActions.swift */,
 				0FF50828F319449F8F472BCB /* Snap-O/Capture/CaptureDeviceSelection.swift */,
 				A9790185B1E1B29271ACBC6C /* Snap-O/UI/PlaybackVisibility.swift */,
 				03507255994DAC409A14B8C0 /* Snap-O/Workspace/WorkspaceLayoutController.swift */,
@@ -934,6 +937,7 @@
 				8DB745E39518033F5B7248DE /* Snap-O/Capture/Review/CaptureTrimSession.swift in Sources */,
 				84AD1DF9792B6F7A800B0011 /* Snap-O/Capture/Review/CaptureReviewLayout.swift in Sources */,
 				152C433C1DF2DACEDD9D2D7B /* Snap-O/Capture/Review/CaptureReviewEscapeAction.swift in Sources */,
+				16E2F485CDEA449B8564EB03 /* Snap-O/Capture/Review/CaptureMediaActions.swift in Sources */,
 				E3D762AAAACC44069D8BDA67 /* Snap-O/Capture/CaptureDeviceSelection.swift in Sources */,
 				02288FF1C74A76762433FA67 /* Snap-O/UI/PlaybackVisibility.swift in Sources */,
 				598CC459B716F4A3BE0F9142 /* Snap-O/Workspace/WorkspaceLayoutController.swift in Sources */,

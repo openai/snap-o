@@ -110,6 +110,7 @@ struct CaptureHistoryStack: View {
   let refreshedAt: Date
   @Binding var draggedMedia: CaptureHistoryDraggedMedia?
   let exportFile: (CaptureHistoryEntry.Item) -> URL?
+  let mediaActions: CaptureMediaActions?
   let isSelected: Bool
   let canDelete: Bool
   let select: () -> Void
@@ -188,11 +189,10 @@ struct CaptureHistoryStack: View {
       [entry.frontItem?.deviceName, entry.capturedAt.formatted(date: .abbreviated, time: .shortened)]
         .compactMap(\.self).joined(separator: " · ")
     )
-    .contextMenu {
-      Button("Rename") { isRenaming = true }
-      Divider()
-      Button("Delete…", role: .destructive, action: delete)
-        .disabled(!canDelete)
+    .overlay {
+      if !isRenaming {
+        CaptureContextMenu(actions: mediaActions, rename: { isRenaming = true }, canDelete: canDelete, delete: delete)
+      }
     }
     .accessibilityElement(children: .contain)
     .accessibilityValue(entry.hasFailures ? "Some devices failed to capture" : "")

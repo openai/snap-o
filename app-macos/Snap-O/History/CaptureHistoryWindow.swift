@@ -2,8 +2,7 @@ import AppKit
 import SwiftUI
 
 struct CaptureHistoryActions {
-  let save: () -> Void
-  let copy: (() -> Void)?
+  let media: CaptureMediaActions
   let previous: () -> Void
   let next: () -> Void
   let canNavigate: Bool
@@ -205,6 +204,7 @@ struct CaptureHistoryWindow: View {
       refreshedAt: timestampsUpdatedAt,
       draggedMedia: $draggedMedia,
       exportFile: { dragFile(entry, item: $0) },
+      mediaActions: entry.frontItem.flatMap { mediaActions(entry, item: $0) },
       isSelected: gridSelection.ids.contains(entry.id),
       canDelete: deletionEntries(for: entry).allSatisfy { $0.completedAt != nil },
       select: {
@@ -290,23 +290,21 @@ struct CaptureHistoryWindow: View {
         let makeTempDragFile = { dragFile(entry, item: item) }
         Group {
           if entry.kind == .image {
-            ImageCaptureView(
-              fileStore: fileStore,
-              url: url,
-              exportFilename: FileStore.exportFilename(capturedAt: entry.capturedAt, kind: .image, name: entry.name),
-              onDelete: entry.completedAt == nil ? nil : { requestDeletion(entry, item: item) },
-              makeTempDragFile: makeTempDragFile
-            )
+            ImageCaptureView(url: url, makeTempDragFile: makeTempDragFile)
           } else {
             VideoCaptureView(
               url: url,
               onFocusChange: { isVideoFocused = $0 },
-              onDelete: entry.completedAt == nil ? nil : { requestDeletion(entry, item: item) },
               makeTempDragFile: makeTempDragFile
             )
           }
         }
         .aspectRatio(item.aspectRatio, contentMode: .fit)
+        .overlay {
+          CaptureContextMenu(actions: mediaActions(entry, item: item), canDelete: entry.completedAt != nil) {
+            requestDeletion(entry, item: item)
+          }
+        }
         .frame(width: geometry.size.width, height: geometry.size.height)
         .id(item.id)
       }
@@ -340,7 +338,7 @@ struct CaptureHistoryWindow: View {
           .buttonStyle(.plain)
           .disabled(!candidate.isAvailable)
           .overlay {
-            CaptureHistoryThumbnailMenu(canDelete: entry.completedAt != nil) {
+            CaptureHistoryThumbnailMenu(actions: mediaActions(entry, item: candidate), canDelete: entry.completedAt != nil) {
               requestDeletion(entry, item: candidate)
             }
           }
@@ -416,8 +414,8 @@ struct CaptureHistoryWindow: View {
     ToolbarSpacer(.flexible, placement: .primaryAction)
     ToolbarItemGroup(placement: .primaryAction) {
       if let entry {
-        Button(action: saveSelection) { Label("Save As…", systemImage: "square.and.arrow.up") }
-          .disabled(item?.isAvailable != true)
+        Button { actions?.media.perform(.saveAs) } label: { Label("Save As…", systemImage: "square.and.arrow.up") }
+          .disabled(actions == nil)
           .help("Save As… (⌘S)")
         Button { requestDeletion(entry) } label: { Label("Delete Capture", systemImage: "trash") }
           .disabled(entry.completedAt == nil)
@@ -430,14 +428,21 @@ struct CaptureHistoryWindow: View {
   }
 
   private var actions: CaptureHistoryActions? {
-    guard let entry, let item, item.isAvailable else { return nil }
-    let copyAction: (() -> Void)? = entry.kind == .image ? { copySelection() } : nil
+    guard !showsSettings, !confirmsDeletion, errorMessage == nil, history.errorMessage == nil else { return nil }
+    guard let selection = entry ?? gridSelection.singleEntry(in: history.entries),
+          let target = item ?? selection.frontItem,
+          let media = mediaActions(selection, item: target) else { return nil }
     return CaptureHistoryActions(
-      save: { saveSelection() },
-      copy: copyAction,
-      previous: { selectDevice(-1, in: entry) }, next: { selectDevice(1, in: entry) },
-      canNavigate: entry.availableItems.count > 1
+      media: media,
+      previous: { selectDevice(-1, in: selection) }, next: { selectDevice(1, in: selection) },
+      canNavigate: entry != nil && selection.availableItems.count > 1
     )
+  }
+
+  private func mediaActions(_ entry: CaptureHistoryEntry, item: CaptureHistoryEntry.Item) -> CaptureMediaActions? {
+    CaptureMediaActions(entry: entry, item: item, root: history.repository.root, fileStore: fileStore) {
+      errorMessage = $0
+    }
   }
 
   private func open(_ entry: CaptureHistoryEntry) {
@@ -481,28 +486,6 @@ struct CaptureHistoryWindow: View {
     selectedItemID = nil
     isVideoFocused = false
     hasKeyboardFocus = true
-  }
-
-  private func saveSelection() {
-    guard let entry, let item, item.isAvailable else { return }
-    let panel = NSSavePanel()
-    let kind: MediaSaveKind = entry.kind == .image ? .image : .video
-    panel.nameFieldStringValue = FileStore.exportFilename(capturedAt: entry.capturedAt, kind: kind, name: entry.name)
-    panel.directoryURL = SaveLocation.defaultDirectory(for: kind)
-    panel.canCreateDirectories = true
-    guard panel.runModal() == .OK, let destination = panel.url else { return }
-    do {
-      let source = entry.fileURL(for: item, in: history.repository.root)
-      try fileStore.saveFile(at: source, to: destination)
-      SaveLocation.setLastDirectoryURL(destination.deletingLastPathComponent(), for: kind)
-    } catch { errorMessage = error.localizedDescription }
-  }
-
-  private func copySelection() {
-    guard let entry, let item, entry.kind == .image,
-          let image = NSImage(contentsOf: entry.fileURL(for: item, in: history.repository.root)) else { return }
-    NSPasteboard.general.clearContents()
-    NSPasteboard.general.writeObjects([image])
   }
 
   private func dragFile(_ entry: CaptureHistoryEntry, item: CaptureHistoryEntry.Item) -> URL? {

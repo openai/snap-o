@@ -673,6 +673,38 @@ struct CapturePaneTests {
   }
 
   @Test
+  func newCaptureWaitsForConfirmationBeforeReplacingARecording() async throws {
+    let fixture = Fixture()
+    let pane = fixture.pane()
+    await fixture.start(pane)
+    pane.startRecording()
+    let recording = try #require(pane.recording)
+    pane.stopRecording()
+    let review = try #require(pane.review)
+    pane.launch(.startRecording)
+    #expect(review.pendingDiscard == .newCapture(.recording))
+    #expect(pane.review === review && fixture.recordings.value.count == 1)
+
+    review.pendingDiscard = nil
+    pane.confirmDiscard(.newCapture(.recording), from: review)
+    #expect(pane.review === review && !review.isClosing)
+
+    let display = DisplayInfo(size: CGSize(width: 128, height: 128), densityScale: 1)
+    let video = Media.video(url: fixture.root.appendingPathComponent("capture.mp4"), capturedAt: .now, display: display)
+    recording.state = .ready(CaptureMedia(device: recording.device, media: video))
+    recording.isComplete = true
+    pane.launch(.screenshot)
+    #expect(review.pendingDiscard == .newCapture(.screenshot))
+    #expect(pane.review === review && fixture.screenshots.value.isEmpty)
+    try pane.confirmDiscard(#require(review.pendingDiscard), from: review)
+    #expect(review.isClosing && fixture.screenshots.value.count == 1)
+    pane.launch(.screenshot)
+    #expect(fixture.screenshots.value.count == 2)
+    await pane.close()
+    await fixture.close()
+  }
+
+  @Test
   func oldReviewCallbackCannotDismissANewCapture() async throws {
     let fixture = Fixture()
     let pane = fixture.pane()

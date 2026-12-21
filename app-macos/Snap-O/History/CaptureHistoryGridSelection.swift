@@ -4,6 +4,11 @@ struct CaptureHistoryGridSelection {
   private(set) var ids: Set<UUID> = []
   private var anchor: UUID?
 
+  func singleEntry(in entries: [CaptureHistoryEntry]) -> CaptureHistoryEntry? {
+    guard ids.count == 1, let id = ids.first else { return nil }
+    return entries.first { $0.id == id }
+  }
+
   mutating func select(_ id: UUID, modifiers: NSEvent.ModifierFlags, orderedIDs: [UUID]) {
     if modifiers.contains(.shift), let anchor,
        let start = orderedIDs.firstIndex(of: anchor), let end = orderedIDs.firstIndex(of: id) {

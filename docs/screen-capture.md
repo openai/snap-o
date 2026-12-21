@@ -227,7 +227,9 @@ Click the checkmark to save the edited capture to Capture History. Enter an opti
 
 During a stroke, crop drag, or trim edit, `Esc` cancels that edit. With drawing tools off and no edit in progress, `Esc` opens a discard confirmation. Press `Enter` to discard or `Esc` to keep editing.
 
-Starting another capture, pressing `⇧⌘L` to return to Live Preview, closing the window, or quitting discards unsaved captures without a prompt. Save them to Capture History first if you want to keep them.
+When you take a screenshot or start a recording, Snap-O asks before replacing an edited screenshot or an unsaved recording. Choose **Keep Editing** to cancel. You can replace an unedited screenshot without a prompt.
+
+Returning to Live Preview with `⇧⌘L`, closing the window, or quitting discards unsaved captures without a prompt. Save them to Capture History first if you want to keep them.
 
 ## Drag & drop, and sharing {#drag-and-drop}
 
@@ -239,9 +241,15 @@ Drag a screenshot or recording into any app that accepts images or video. If you
 
 Snap-O moves its window behind other apps during the drag so you can reach the drop target. It restores the previous window order when you drop the file or cancel.
 
-You can also drag saved captures from Capture History. Their originals remain in history. Use `⌘C` to copy a screenshot to the clipboard.
+Dragging a saved capture from Capture History leaves the original in place. Saved and dragged files use the capture name when you’ve assigned one.
 
-Choose **Save As…** (`⌘S`) to export the edited capture. This saves a file without adding it to Capture History. Saved and dragged files use the capture name when you have assigned one. Exported copies remain when you discard the review or delete the history entry.
+Right-click a screenshot or recording in review or Capture History to choose an action.
+
+- **Copy** (`⌘C`) copies the image or MP4 file to the clipboard.
+- **Save As…** (`⌘S`) exports a file without creating a History entry. You keep the file if you discard the review or delete the History entry.
+- **Show in Finder** (`⌘R`) selects the original file if the capture is in History. For an unsaved capture, Snap-O exports a temporary copy with your edits and keeps the preview open.
+
+You can also choose **File → Show in Finder**. Snap-O clears temporary copies the next time it starts.
 
 ## Capture History {#capture-history}
 
@@ -278,8 +286,9 @@ To remove a group, open it and choose **Delete Capture**. **Clear History…** r
 | Leave capture review      | `Esc`    |
 | Open Capture History      | `⌘Y`     |
 | Open Device Manager       | `⇧⌘M`    |
-| Save as                   | `⌘S`     |
-| Copy capture in review    | `⌘C`     |
+| Copy capture              | `⌘C`     |
+| Save capture as           | `⌘S`     |
+| Show capture in Finder    | `⌘R`     |
 | Undo screenshot edit      | `⌘Z`     |
 | Redo screenshot edit      | `⇧⌘Z`    |
 | Previous device           | `⌘[`     |
