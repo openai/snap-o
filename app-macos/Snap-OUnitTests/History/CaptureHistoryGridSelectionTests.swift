@@ -3,6 +3,18 @@ import Testing
 
 struct CaptureHistoryGridSelectionTests {
   @Test
+  func singleCaptureCommandsRequireOneExistingSelection() {
+    let entries = [entry(kind: .image, count: 1), entry(kind: .video, count: 2)]
+    var selection = CaptureHistoryGridSelection()
+    #expect(selection.singleEntry(in: entries) == nil)
+    selection.select([entries[1].id])
+    #expect(selection.singleEntry(in: entries) == entries[1])
+    #expect(selection.singleEntry(in: [entries[0]]) == nil)
+    selection.select(Set(entries.map(\.id)))
+    #expect(selection.singleEntry(in: entries) == nil)
+  }
+
+  @Test
   func selectionUsesCommandAndShiftAcrossTheDisplayOrder() {
     let ids = (0 ..< 6).map { _ in UUID() }
     var selection = CaptureHistoryGridSelection()

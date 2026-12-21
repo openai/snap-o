@@ -21,6 +21,9 @@ struct CaptureReviewView: View {
   }
 
   private var discardTitle: String {
+    if case .newCapture(let kind) = review.pendingDiscard {
+      return kind == .screenshot ? "Take a new screenshot?" : "Start a new recording?"
+    }
     if let destinationName { return "Switch to \(destinationName)?" }
     return "Discard \(mediaName)?"
   }
@@ -64,10 +67,15 @@ struct CaptureReviewView: View {
       set: { if !$0 { review.pendingDiscard = nil } }
     ), presenting: review.pendingDiscard) { action in
       Button("Keep Editing", role: .cancel) {}
-      if action == .returnToLive {
+      switch action {
+      case .returnToLive:
         Button("Discard", role: .destructive) { confirmDiscard(action) }
           .keyboardShortcut(.defaultAction)
-      } else {
+      case .newCapture(let kind):
+        Button(kind == .screenshot ? "Discard and Capture" : "Discard and Record", role: .destructive) {
+          confirmDiscard(action)
+        }
+      case .selectDevice, .openDevice:
         Button("Discard and Switch", role: .destructive) { confirmDiscard(action) }
       }
     } message: { action in
@@ -112,13 +120,7 @@ struct CaptureReviewView: View {
             onTrimValidityChange: { trimFieldsValid = $0 }
           )
         } else if case .image(let url, _) = capture.media {
-          ImageCaptureView(
-            fileStore: review.fileStore, url: url,
-            exportFilename: FileStore.exportFilename(
-              capturedAt: capture.media.capturedAt, kind: .image
-            ),
-            review: review
-          ) { nil }
+          ImageCaptureView(url: url, review: review) { nil }
             .id(capture.id)
             .frame(width: frame.width, height: frame.height)
             .clipped()
@@ -131,6 +133,11 @@ struct CaptureReviewView: View {
           allowsFileDrag: !capture.media.isVideo || request.map { review.dragExport.isReady(for: $0) } == true
         )
         .id(capture.id)
+        if !isNaming, let actions = CaptureMediaActions(review: review) {
+          CaptureContextMenu(actions: actions)
+            .frame(width: frame.width, height: frame.height)
+            .position(x: frame.midX, y: frame.midY)
+        }
       }
       // Keep the slider above the video's crop handles as the pointer moves up from the speaker.
       .overlayPreferenceValue(CapturePlaybackVolumeControl.ButtonBounds.self) { anchor in

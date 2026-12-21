@@ -231,8 +231,12 @@ final class CapturePaneSession {
     guard hasStarted, !isClosing else { return }
     needsInitialCapture = false
     switch action {
-    case .screenshot: takeScreenshot()
-    case .startRecording: startRecording()
+    case .screenshot:
+      guard canCaptureNow, !deferSwitchForReview(.newCapture(.screenshot)) else { return }
+      takeScreenshot()
+    case .startRecording:
+      guard canStartRecordingNow, !deferSwitchForReview(.newCapture(.recording)) else { return }
+      startRecording()
     case .stopRecording: stopRecording()
     case .livePreview: if let review { returnToLive(from: review) }
     }
@@ -392,6 +396,10 @@ final class CapturePaneSession {
     switch action {
     case .returnToLive:
       returnToLive(from: expected)
+    case .newCapture(.screenshot):
+      takeScreenshot()
+    case .newCapture(.recording):
+      startRecording()
     case .selectDevice(let device):
       selectLiveDevice(device.id)
     case .openDevice(let request):

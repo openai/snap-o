@@ -23,10 +23,18 @@ struct SnapOCommands: Commands {
   let settings: AppSettings
   let updaterController: SPUStandardUpdaterController
 
+  private var mediaActions: CaptureMediaActions? {
+    if let historyActions { return historyActions.media }
+    guard workspaceController?.showsCapture == true,
+          let review = captureController?.review, let capture = review.currentCapture else { return nil }
+    return CaptureMediaActions(review: review, name: history.name(for: capture.id))
+  }
+
   var body: some Commands {
     // CommandsBuilder needs a declaration for this diagnostic side effect.
     // swiftlint:disable:next redundant_discardable_let
     let _ = CommandDiagnostics.shared.focusedWorkspaceEvaluated(workspaceController)
+    let media = mediaActions
     CommandGroup(before: .windowSize) {
       Button("Device Manager") { openWindow(id: "device-manager") }
         .keyboardShortcut("m", modifiers: [.command, .shift])
@@ -82,60 +90,32 @@ struct SnapOCommands: Commands {
     }
 
     CommandGroup(before: .saveItem) {
-      Button("Save As…") {
-        if let historyActions {
-          historyActions.save()
-          return
-        }
-        guard
-          let controller = captureController,
-          let review = controller.review,
-          let capture = review.currentCapture,
-          capture.media.url != nil,
-          let saveKind = capture.media.saveKind
-        else { return }
-        let savePanel = NSSavePanel()
-        savePanel.canCreateDirectories = true
-        savePanel.title = "Save As"
-        savePanel.nameFieldStringValue = FileStore.exportFilename(
-          capturedAt: capture.media.capturedAt, kind: saveKind, name: history.name(for: capture.id)
-        )
-        savePanel.directoryURL = SaveLocation.defaultDirectory(for: saveKind)
+      Button(CaptureMediaCommand.saveAs.rawValue) { media?.perform(.saveAs) }
+        .keyboardShortcut(CaptureMediaCommand.saveAs.key)
+        .disabled(media == nil)
 
-        if savePanel.runModal() == .OK, let dest = savePanel.url {
-          Task {
-            do {
-              try await review.export(to: dest)
-              SaveLocation.setLastDirectoryURL(dest.deletingLastPathComponent(), for: saveKind)
-            } catch {
-              let alert = NSAlert()
-              alert.alertStyle = .warning
-              alert.messageText = "Unable to Save File"
-              alert.informativeText = error.localizedDescription
-              alert.runModal()
-            }
-          }
-        }
-      }
-      .disabled(historyActions == nil && (
-        captureController?.review?.currentCapture?.media.url == nil || captureController?.review?.isSaving == true
-      ))
-      .keyboardShortcut("s")
+      Button(CaptureMediaCommand.showInFinder.rawValue) { media?.perform(.showInFinder) }
+        .keyboardShortcut(media == nil ? nil : KeyboardShortcut(CaptureMediaCommand.showInFinder.key))
+        .disabled(media == nil)
     }
-    if let captureController {
+    if captureController != nil || historyActions != nil {
       CommandGroup(replacing: .pasteboard) {
         Button("Cut") {
           NSApp.sendAction(#selector(NSText.cut(_:)), to: nil, from: nil)
         }
         .keyboardShortcut("x")
 
-        Button("Copy") {
-          let prefersCapture = captureReview != nil && !(NSApp.keyWindow?.firstResponder is NSText)
-          if prefersCapture || !NSApp.sendAction(#selector(NSText.copy(_:)), to: nil, from: nil) {
-            (captureReview ?? captureController.review)?.copyToClipboard()
+        Button(CaptureMediaCommand.copy.rawValue) {
+          if let editor = NSApp.keyWindow?.firstResponder as? NSText {
+            editor.copy(nil)
+            return
+          }
+          let mediaIsFocused = captureReview != nil || historyActions != nil
+          if mediaIsFocused || !NSApp.sendAction(#selector(NSText.copy(_:)), to: nil, from: nil) {
+            media?.perform(.copy)
           }
         }
-        .keyboardShortcut("c")
+        .keyboardShortcut(CaptureMediaCommand.copy.key)
 
         Button("Paste") {
           NSApp.sendAction(#selector(NSText.paste(_:)), to: nil, from: nil)
@@ -159,22 +139,17 @@ struct SnapOCommands: Commands {
             .keyboardShortcut("z", modifiers: [.command, .shift])
         }
       }
-    } else if let historyActions {
-      CommandGroup(replacing: .pasteboard) {
-        Button("Copy") { historyActions.copy?() }
-          .keyboardShortcut("c")
-          .disabled(historyActions.copy == nil)
-      }
     }
     CommandMenu("Device") {
       Button("Device Manager…") { openWindow(id: "device-manager") }
       Button("ADB Servers…") { openWindow(id: "adb-servers") }
       Divider()
       ForEach(LivePreviewDeviceCommand.allCases, id: \.self) { command in
+        let shortcut = KeyboardShortcut(command.shortcut, modifiers: command.modifiers)
         Button(command.title) {
           livePreviewCommands?.perform(command)
         }
-        .keyboardShortcut(command.shortcut, modifiers: command.modifiers)
+        .keyboardShortcut(command == .rotateRight && media != nil ? nil : shortcut)
         .disabled(livePreviewCommands?.supports(command) != true)
       }
       Divider()

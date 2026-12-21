@@ -24,12 +24,12 @@ enum CaptureReviewTool: String, CaseIterable {
 final class CaptureReviewState {
   enum DiscardAction: Equatable {
     case returnToLive
+    case newCapture(CaptureKind)
     case selectDevice(Device)
     case openDevice(DeviceOpenRequest)
   }
 
   let operation: any CaptureOperation
-  let fileStore: FileStore
   let playback: CaptureReviewPlayback
   let dragExport: CaptureReviewDragExport
   private(set) var edits = MediaEdits()
@@ -44,6 +44,7 @@ final class CaptureReviewState {
   private(set) var isCopying = false
   var pendingDiscard: DiscardAction?
 
+  private let fileStore: FileStore
   private let history: CaptureHistoryRepository
   private enum Reader { case playback, drag }
   private struct Read {
@@ -74,6 +75,7 @@ final class CaptureReviewState {
 
   func deferSwitch(_ action: DiscardAction) -> Bool {
     guard !operation.isComplete || currentCapture != nil else { return false }
+    if case .newCapture = action, operation.kind == .screenshot, edits == MediaEdits() { return false }
     pendingDiscard = action
     return true
   }
@@ -210,18 +212,12 @@ final class CaptureReviewState {
     return try CaptureCropExporter.croppedImage(image, to: crop)
   }
 
-  var canCopy: Bool {
-    currentCapture != nil && !isClosing && !isSaving && !isCopying && !playback.isTrimming && pendingDiscard == nil
+  var canExport: Bool {
+    currentCapture != nil && !isClosing && !isSaving && pendingDiscard == nil
   }
 
-  func copyToClipboard() {
-    Task.immediate {
-      await copy { content in
-        let pasteboard = NSPasteboard.general
-        pasteboard.clearContents()
-        return pasteboard.writeObjects([content])
-      }
-    }
+  var canCopy: Bool {
+    canExport && !isCopying && !playback.isTrimming
   }
 
   func copy(write: (any NSPasteboardWriting) -> Bool) async {
@@ -234,7 +230,9 @@ final class CaptureReviewState {
         let image = try imageForCopy()
         copied = write(NSImage(cgImage: image, size: CGSize(width: image.width, height: image.height)))
       case .video:
-        let url = try await recordingForCopy(request)
+        isCopying = true
+        defer { isCopying = false }
+        let url = try await temporaryExport(request)
         copied = write(url as NSURL)
         if !copied { fileStore.discardTemporaryFile(at: url) }
       }
@@ -248,14 +246,24 @@ final class CaptureReviewState {
     }
   }
 
-  private func recordingForCopy(_ request: CaptureExportRequest) async throws -> URL {
+  func showInFinder(reveal: (URL) -> Void) async {
+    guard canExport else { return }
+    do {
+      let url = try await temporaryExport(exportRequest())
+      reveal(url)
+    } catch {
+      errorMessage = error.localizedDescription
+    }
+  }
+
+  private func temporaryExport(_ request: CaptureExportRequest) async throws -> URL {
+    if request.capture.media.isImage { return try fileStore.makeImageDrag(request) }
+
     let capturedAt = request.capture.media.capturedAt
-    // The clipboard file must outlive both the preview and its prepared drag.
+    // Finder and the clipboard need their own file, independent of the preview and any drag.
     if let prepared = dragExport.preparedFile(for: request) {
       return try fileStore.makeDragCopy(of: prepared, capturedAt: capturedAt, kind: .video)
     }
-    isCopying = true
-    defer { isCopying = false }
     let destination = try fileStore.makeUniqueDragDestination(capturedAt: capturedAt, kind: .video)
     try await export(request, to: destination)
     return destination

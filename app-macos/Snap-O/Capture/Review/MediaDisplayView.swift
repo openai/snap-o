@@ -1,17 +1,11 @@
 import AppKit
 import SwiftUI
-import UniformTypeIdentifiers
 
 struct ImageCaptureView: View {
-  let fileStore: FileStore
   let url: URL
-  var exportFilename: String?
-  var onDelete: (() -> Void)?
   var review: CaptureReviewState?
   var makeTempDragFile: () -> URL?
 
-  @Environment(\.captureImageCopied)
-  private var imageCopied
   @State private var loader = ImageLoader()
   @FocusState private var isFocused: Bool
 
@@ -34,51 +28,12 @@ struct ImageCaptureView: View {
         .focused($isFocused)
         .onTapGesture { isFocused = true }
         .onExitCommand(perform: review == nil ? { isFocused = false } : nil)
-        .contextMenu {
-          Button("Copy Image") {
-            if let review {
-              review.copyToClipboard()
-              return
-            }
-            guard let nsImage = loader.image(url: url) else { return }
-            NSPasteboard.general.clearContents()
-            if NSPasteboard.general.writeObjects([nsImage]) {
-              imageCopied()
-            }
-          }
-          Button("Save Image As…") { saveImage() }
-          if let onDelete {
-            Divider()
-            Button("Delete…", role: .destructive, action: onDelete)
-          }
-        }
         .accessibilityLabel("Screenshot")
         .modifier(CaptureFileDrag(isEnabled: review == nil, provider: dragItemProvider))
         .onAppear { markPerfMilestones() }
         .onChange(of: review?.edits) { if review != nil { isFocused = true } }
     } else {
       Color.black
-    }
-  }
-
-  private func saveImage() {
-    let panel = NSSavePanel()
-    panel.title = "Save Image As"
-    panel.canCreateDirectories = true
-    panel.allowedContentTypes = [.png]
-    panel.nameFieldStringValue = exportFilename ?? url.lastPathComponent
-    panel.directoryURL = SaveLocation.defaultDirectory(for: .image)
-    guard panel.runModal() == .OK, let destination = panel.url else { return }
-
-    do {
-      try fileStore.saveImage(at: url, edits: review?.edits ?? MediaEdits(), to: destination)
-      SaveLocation.setLastDirectoryURL(destination.deletingLastPathComponent(), for: .image)
-    } catch {
-      let alert = NSAlert()
-      alert.alertStyle = .warning
-      alert.messageText = "Unable to Save Image"
-      alert.informativeText = error.localizedDescription
-      alert.runModal()
     }
   }
 
@@ -94,7 +49,6 @@ struct ImageCaptureView: View {
 struct VideoCaptureView: View {
   let url: URL
   var onFocusChange: (Bool) -> Void = { _ in }
-  var onDelete: (() -> Void)?
   var allowsFileDrag = true
   var makeTempDragFile: () -> URL?
 
@@ -105,11 +59,6 @@ struct VideoCaptureView: View {
         .padding([.bottom], 40)
     }
     .clipped()
-    .contextMenu {
-      if let onDelete {
-        Button("Delete…", role: .destructive, action: onDelete)
-      }
-    }
     .modifier(CaptureFileDrag(isEnabled: allowsFileDrag, provider: dragItemProvider))
     .onAppear { markPerfMilestones() }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
