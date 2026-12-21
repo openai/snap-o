@@ -204,12 +204,15 @@ final class CaptureReviewState {
     errorMessage = nil
   }
 
+  func imageForCopy() throws -> CGImage {
+    let image = try edits.annotatedImage ?? originalImage()
+    return try CaptureCropExporter.croppedImage(image, to: crop)
+  }
+
   func copyImage(to pasteboard: NSPasteboard = .general) throws {
-    guard !isClosing else { return }
+    guard !isClosing, currentCapture?.media.isImage == true else { return }
     do {
-      let request = try exportRequest()
-      guard request.capture.media.isImage, let url = request.capture.media.url else { return }
-      let image = try CaptureCropExporter.image(at: url, edits: request.edits)
+      let image = try imageForCopy()
       pasteboard.clearContents()
       if pasteboard.writeObjects([NSImage(cgImage: image, size: CGSize(width: image.width, height: image.height))]) {
         imageCopyID = UUID()

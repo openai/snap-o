@@ -5,40 +5,62 @@ extension EnvironmentValues {
 }
 
 struct CaptureCopyConfirmation: View {
+  enum Style { case overlay, toolbarIcon }
+
   let copyID: UUID?
+  var style: Style = .overlay
 
   @Environment(\.accessibilityReduceMotion)
   private var reduceMotion
   @State private var pendingCopyID: UUID?
-  @State private var isVisible = false
 
   var body: some View {
-    Text("Copied")
-      .font(.callout.weight(.medium))
-      .padding(.horizontal, 14)
-      .padding(.vertical, 8)
-      .background(.regularMaterial, in: Capsule())
-      .opacity(isVisible ? 1 : 0)
-      .animation(reduceMotion ? nil : .easeInOut(duration: 0.15), value: isVisible)
-      .allowsHitTesting(false)
-      .accessibilityHidden(true)
+    confirmation
+      .animation(reduceMotion ? nil : .easeInOut(duration: 0.15), value: pendingCopyID)
       .onChange(of: copyID) { _, newValue in
         pendingCopyID = newValue
       }
       .task(id: pendingCopyID) {
         guard pendingCopyID != nil else { return }
-        isVisible = true
         AccessibilityNotification.Announcement("Image copied").post()
         do {
           try await Task.sleep(for: .milliseconds(1200))
         } catch {
           return
         }
-        isVisible = false
-      }
-      .onDisappear {
         pendingCopyID = nil
-        isVisible = false
       }
+      .onDisappear { pendingCopyID = nil }
+  }
+
+  @ViewBuilder private var confirmation: some View {
+    switch style {
+    case .toolbarIcon:
+      ZStack {
+        if let pendingCopyID {
+          Image(systemName: "checkmark")
+            .resizable()
+            .scaledToFit()
+            .id(pendingCopyID)
+            .transition(AsymmetricTransition(
+              insertion: .symbolEffect(.drawOn, options: .speed(2)),
+              removal: .identity
+            ))
+        } else {
+          Image(systemName: "doc.on.doc")
+            .imageScale(.large)
+            .transition(.identity)
+        }
+      }
+    case .overlay:
+      Text("Copied")
+        .font(.callout.weight(.medium))
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+        .background(.regularMaterial, in: Capsule())
+        .opacity(pendingCopyID == nil ? 0 : 1)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
   }
 }

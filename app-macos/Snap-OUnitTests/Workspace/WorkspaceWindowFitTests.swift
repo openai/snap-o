@@ -17,6 +17,60 @@ struct WorkspaceWindowFitTests {
   }
 
   @Test
+  func portraitDragsStopAtTheMinimumAndCanGrowAgain() {
+    var horizontal = Drag()
+    let minimum = CGSize(width: 240, height: 560)
+    #expect(horizontal.propose(width: 116, height: 342) == minimum)
+    #expect(horizontal.propose(width: 275, height: 560) == CGSize(width: 275, height: 630))
+
+    var vertical = Drag()
+    #expect(vertical.propose(width: 300, height: 312) == minimum)
+    #expect(vertical.propose(width: 240, height: 610) == CGSize(width: 265, height: 610))
+  }
+
+  @Test
+  func systemResizeEnforcesTheMinimumWithoutChoosingADragAxis() {
+    var resize = CaptureWindowResize()
+    let original = CGSize(width: 400, height: 880)
+    let desktop = CGSize(width: 1440, height: 900)
+    #expect(resize.frameSize(
+      from: nil, to: CGSize(width: 116, height: 342), aspectRatio: 0.5, chromeHeight: 80, desktop: desktop
+    ) == CGSize(width: 240, height: 560))
+    #expect(resize.frameSize(
+      from: nil, to: desktop, aspectRatio: 0.5, chromeHeight: 80, desktop: desktop
+    ) == desktop)
+    #expect(resize.frameSize(
+      from: original, to: CGSize(width: 400, height: 680), aspectRatio: 0.5, chromeHeight: 80, desktop: desktop
+    ) == CGSize(width: 300, height: 680))
+  }
+
+  @Test
+  func landscapeDragsKeepTheMinimumShortEdge() {
+    var drag = Drag(current: CGSize(width: 640, height: 400), aspectRatio: 2)
+    #expect(drag.propose(width: 200, height: 400) == CGSize(width: 480, height: 320))
+  }
+
+  @Test
+  func minimumHeightFitsOnAShortDesktop() {
+    var drag = CaptureWindowResize()
+    let size = drag.frameSize(
+      from: CGSize(width: 300, height: 480), to: CGSize(width: 116, height: 342),
+      aspectRatio: 0.5, chromeHeight: 80, desktop: CGSize(width: 720, height: 480)
+    )
+    #expect(size == CGSize(width: 240, height: 480))
+  }
+
+  @Test
+  func restoredWindowGrowsToTheMinimumAndStaysOnScreen() {
+    let saved = CGRect(x: 900, y: 400, width: 116, height: 342)
+    let desktop = CGRect(x: 0, y: 0, width: 1024, height: 768)
+    let minimum = CGSize(width: 240, height: 560)
+    #expect(WorkspaceLayout.constrainedWindowFrame(saved, to: desktop, minimumSize: minimum) ==
+      CGRect(x: 784, y: 208, width: 240, height: 560))
+    #expect(WorkspaceLayout.constrainedWindowFrame(saved, to: nil, minimumSize: minimum).size == minimum)
+  }
+
+  @Test
   func verticalDragTracksHeightAcrossUpdatesAndDirectionChanges() {
     var drag = Drag()
     #expect(drag.propose(width: 300, height: 680) == CGSize(width: 300, height: 680))

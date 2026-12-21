@@ -249,6 +249,36 @@ struct CaptureReviewOwnershipTests {
   }
 
   @Test
+  func copyReusesThePreviewAndIncludesCurrentEdits() async throws {
+    let fixture = Fixture()
+    defer { fixture.cleanup() }
+    fixture.operation.state = try .ready(fixture.image(0))
+    let review = fixture.review()
+    let original = try #require(review.displayImage)
+    #expect(try review.imageForCopy() === original)
+
+    review.beginEdit()
+    review.endEdit(stroke: stroke(.pen))
+    let annotated = try #require(review.displayImage)
+    #expect(annotated !== original)
+    #expect(try review.imageForCopy() === annotated)
+
+    review.setCrop(CGRect(x: 0, y: 0, width: 0.5, height: 1))
+    let cropped = try review.imageForCopy()
+    #expect(cropped.width == original.width / 2 && cropped.height == original.height)
+    let pixels = NSBitmapImageRep(cgImage: cropped)
+    let ink = try #require(pixels.colorAt(x: cropped.width / 2, y: cropped.height / 2))
+    let background = try #require(pixels.colorAt(x: 0, y: 0))
+    #expect(ink.alphaComponent > background.alphaComponent)
+
+    review.undo()
+    #expect(try review.imageForCopy() === annotated)
+    review.undo()
+    #expect(try review.imageForCopy() === original)
+    await review.close()
+  }
+
+  @Test
   func exportSnapshotsEdits() async throws {
     let fixture = Fixture()
     defer { fixture.cleanup() }

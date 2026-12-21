@@ -57,6 +57,7 @@ struct CaptureWindow: View {
 
   var body: some View {
     workspaceContent(controller: controller)
+      .frame(minWidth: WorkspaceLayout.minimumCaptureEdge, minHeight: WorkspaceLayout.minimumCaptureEdge + CaptureToolbar.height)
       .onChange(of: workspace.layout, initial: true) {
         session.updatePaneVisibility()
       }

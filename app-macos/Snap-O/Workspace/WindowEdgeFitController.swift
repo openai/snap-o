@@ -31,7 +31,7 @@ final class WindowEdgeFitController {
 
     let contentSize = layout.fittedContentSize(in: WindowChromeMetrics.workspaceSize(in: desktop), captureAspectRatio: captureAspectRatio)
     let frame = edge.resizeAnchor.frame(with: WindowChromeMetrics.sizeIncludingToolbar(contentSize), relativeTo: window.frame)
-    let target = WorkspaceLayout.constrainedWindowFrame(frame, to: desktop, minimumWidth: window.minSize.width)
+    let target = WorkspaceLayout.constrainedWindowFrame(frame, to: desktop, minimumSize: window.minSize)
     isAnimating = true
     window.animateWorkspaceFrame(to: target) { [weak self] in
       guard let self else { return }

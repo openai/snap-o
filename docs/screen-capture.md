@@ -215,6 +215,8 @@ Drag an edge or corner of the crop boundary to resize it. Once cropped, drag ins
 
 For a screenshot, select **Pen** (`D`) to draw an outline or **Highlighter** (`H`) to mark text. Press and hold either tool to choose its color. Each tool shows the color it remembers. Select **Pointer** (`V`) or press `Esc` to return to cropping and dragging. From Pointer, `⇧D` selects Highlighter. Press `⇧D` again to switch between Pen and Highlighter.
 
+In a narrow pane, click the active tool to open the tool menu. Click a tool’s name to select it, or click the color beside **Pen** or **Highlighter**. Choosing a color also selects the tool. If **Undo** and **Redo** don’t fit in the toolbar, they appear at the bottom of the menu.
+
 Use **Undo** (`⌘Z`) and **Redo** (`⇧⌘Z`) for screenshot edits. Each stroke is one step. Consecutive crop adjustments count as one step. Moving the crop keeps strokes aligned with the original image.
 
 For recordings with audio, hover over the speaker in the playback controls to adjust the volume. Click the speaker to mute or unmute playback.
@@ -229,7 +231,9 @@ Starting another capture, pressing `⇧⌘L` to return to Live Preview, closing 
 
 ## Drag & drop, and sharing {#drag-and-drop}
 
-Drag a screenshot or recording into any app that accepts images or video. If you’ve cropped the capture or have a drawing tool selected, hold Command and drag from inside the crop. When you drag, copy, or save a screenshot, Snap-O includes the visible strokes in the image. Click the checkmark to also keep a copy in Capture History.
+Click **Copy Image** next to the save checkmark or press `⌘C`. The button briefly shows a checkmark when Snap-O copies the screenshot, including your crop and annotations.
+
+Drag a screenshot or recording into any app that accepts images or video. If you’ve cropped the capture or have a drawing tool selected, hold Command and drag from inside the crop. Dragging or saving a screenshot also includes your annotations. Click the save checkmark to keep a copy in Capture History.
 
 Snap-O moves its window behind other apps during the drag so you can reach the drop target. It restores the previous window order when you drop the file or cancel.
 

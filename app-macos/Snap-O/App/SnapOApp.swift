@@ -76,6 +76,7 @@ struct SnapOApp: App {
     .environment(settings)
     .environment(runtime.captureHistory)
     .windowStyle(.hiddenTitleBar)
+    .windowResizability(.contentMinSize)
     .defaultSize(width: 480, height: 480)
     .commands {
       SnapOCommands(
