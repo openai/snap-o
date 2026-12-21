@@ -252,12 +252,14 @@
 <p class="prose">New screenshots and recordings stay in review until you save or discard them. Click the device name in the title bar to choose another device during review. You can also use <code>⌘[</code> or <code>⌘]</code>. Snap-O asks before discarding your capture. Choose <strong>Keep Editing</strong> to cancel or <strong>Discard and Switch</strong> to open the selected device.</p>
 <p class="prose">Drag an edge or corner of the crop boundary to resize it. Once cropped, drag inside the boundary to move the crop.</p>
 <p class="prose">For a screenshot, select <strong>Pen</strong> (<code>D</code>) to draw an outline or <strong>Highlighter</strong> (<code>H</code>) to mark text. Press and hold either tool to choose its color. Each tool shows the color it remembers. Select <strong>Pointer</strong> (<code>V</code>) or press <code>Esc</code> to return to cropping and dragging. From Pointer, <code>⇧D</code> selects Highlighter. Press <code>⇧D</code> again to switch between Pen and Highlighter.</p>
+<p class="prose">In a narrow pane, click the active tool to open the tool menu. Click a tool’s name to select it, or click the color beside <strong>Pen</strong> or <strong>Highlighter</strong>. Choosing a color also selects the tool. If <strong>Undo</strong> and <strong>Redo</strong> don’t fit in the toolbar, they appear at the bottom of the menu.</p>
 <p class="prose">Use <strong>Undo</strong> (<code>⌘Z</code>) and <strong>Redo</strong> (<code>⇧⌘Z</code>) for screenshot edits. Each stroke is one step. Consecutive crop adjustments count as one step. Moving the crop keeps strokes aligned with the original image.</p>
 <p class="prose">For recordings with audio, hover over the speaker in the playback controls to adjust the volume. Click the speaker to mute or unmute playback.</p>
-<p class="prose">For a recording, click the scissors to trim it. Drag the timeline handles or edit <strong>Start</strong> and <strong>End</strong>, then click <strong>Apply Trim</strong>. Press <code>Esc</code> to cancel the trim edit. Saved and shared copies use the selected crop. Snap-O removes video frames and audio outside the selected time range when you save, drag, or add the trimmed MP4 to Capture History.</p>
+<p class="prose">For a recording, click the scissors to trim it. Drag the timeline handles or edit <strong>Start</strong> and <strong>End</strong>, then click <strong>Apply Trim</strong>. Press <code>Esc</code> to cancel the trim edit. Saved and shared copies use the selected crop. Snap-O removes video frames and audio outside the selected time range when you copy, save, drag, or add the trimmed MP4 to Capture History.</p>
 <p class="prose">Click the checkmark to save the edited capture to Capture History. Enter an optional name, then click <strong>Save</strong>. Click the cross (<strong>Discard</strong>) to remove the unsaved capture and return to Live Preview.</p>
 <p class="prose">During a stroke, crop drag, or trim edit, <code>Esc</code> cancels that edit. With drawing tools off and no edit in progress, <code>Esc</code> opens a discard confirmation. Press <code>Enter</code> to discard or <code>Esc</code> to keep editing.</p>
-<p class="prose">Starting another capture, pressing <code>⇧⌘L</code> to return to Live Preview, closing the window, or quitting discards unsaved captures without a prompt. Save them to Capture History first if you want to keep them.</p>
+<p class="prose">When you take a screenshot or start a recording, Snap-O asks before replacing an edited screenshot or an unsaved recording. Choose <strong>Keep Editing</strong> to cancel. You can replace an unedited screenshot without a prompt.</p>
+<p class="prose">Returning to Live Preview with <code>⇧⌘L</code>, closing the window, or quitting discards unsaved captures without a prompt. Save them to Capture History first if you want to keep them.</p>
 </div>
       </section>
 
@@ -267,10 +269,18 @@
           <h2>Drag &amp; drop, and sharing</h2>
         </div>
         <div class="section-body">
-<p class="prose">Drag a screenshot or recording into any app that accepts images or video. If you’ve cropped the capture or have a drawing tool selected, hold Command and drag from inside the crop. When you drag, copy, or save a screenshot, Snap-O includes the visible strokes in the image. Click the checkmark to also keep a copy in Capture History.</p>
+<p class="prose">In review, click <strong>Copy Image</strong> or <strong>Copy Recording</strong> next to the save checkmark, or press <code>⌘C</code>. The Copy icon briefly changes to a page with a checkmark.</p>
+<p class="prose">Screenshots include your crop and annotations. Recordings paste as MP4 files with your crop and applied trim. You can close the preview before pasting into an app that accepts video files.</p>
+<p class="prose">Drag a screenshot or recording into any app that accepts images or video. If you’ve cropped the capture or have a drawing tool selected, hold Command and drag from inside the crop. Dragging or saving a screenshot also includes your annotations. Click the save checkmark to keep a copy in Capture History.</p>
 <p class="prose">Snap-O moves its window behind other apps during the drag so you can reach the drop target. It restores the previous window order when you drop the file or cancel.</p>
-<p class="prose">You can also drag saved captures from Capture History. Their originals remain in history. Use <code>⌘C</code> to copy a screenshot to the clipboard.</p>
-<p class="prose">Choose <strong>Save As…</strong> (<code>⌘S</code>) to export the edited capture. This saves a file without adding it to Capture History. Saved and dragged files use the capture name when you have assigned one. Exported copies remain when you discard the review or delete the history entry.</p>
+<p class="prose">Dragging a saved capture from Capture History leaves the original in place. Saved and dragged files use the capture name when you’ve assigned one.</p>
+<p class="prose">Right-click a screenshot or recording in review or Capture History to choose an action.</p>
+<ul class="check-list">
+<li><strong>Copy</strong> (<code>⌘C</code>) copies the image or MP4 file to the clipboard.</li>
+<li><strong>Save As…</strong> (<code>⌘S</code>) exports a file without creating a History entry. You keep the file if you discard the review or delete the History entry.</li>
+<li><strong>Show in Finder</strong> (<code>⌘R</code>) selects the original file if the capture is in History. For an unsaved capture, Snap-O exports a temporary copy with your edits and keeps the preview open.</li>
+</ul>
+<p class="prose">You can also choose <strong>File → Show in Finder</strong>. Snap-O clears temporary copies the next time it starts.</p>
 </div>
       </section>
 
@@ -334,12 +344,16 @@
 <td><code>⇧⌘M</code></td>
 </tr>
 <tr>
-<td>Save as</td>
+<td>Copy capture</td>
+<td><code>⌘C</code></td>
+</tr>
+<tr>
+<td>Save capture as</td>
 <td><code>⌘S</code></td>
 </tr>
 <tr>
-<td>Copy image to clipboard</td>
-<td><code>⌘C</code></td>
+<td>Show capture in Finder</td>
+<td><code>⌘R</code></td>
 </tr>
 <tr>
 <td>Undo screenshot edit</td>
