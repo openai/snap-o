@@ -37,7 +37,7 @@ struct ImageCaptureView: View {
         .contextMenu {
           Button("Copy Image") {
             if let review {
-              try? review.copyImage()
+              review.copyToClipboard()
               return
             }
             guard let nsImage = loader.image(url: url) else { return }

@@ -9,6 +9,7 @@ struct CaptureCopyConfirmation: View {
 
   let copyID: UUID?
   var style: Style = .overlay
+  var announcement = "Image copied"
 
   @Environment(\.accessibilityReduceMotion)
   private var reduceMotion
@@ -22,7 +23,7 @@ struct CaptureCopyConfirmation: View {
       }
       .task(id: pendingCopyID) {
         guard pendingCopyID != nil else { return }
-        AccessibilityNotification.Announcement("Image copied").post()
+        AccessibilityNotification.Announcement(announcement).post()
         do {
           try await Task.sleep(for: .milliseconds(1200))
         } catch {
@@ -33,25 +34,29 @@ struct CaptureCopyConfirmation: View {
       .onDisappear { pendingCopyID = nil }
   }
 
+  private var pageTransition: ContentTransition {
+    guard !reduceMotion, pendingCopyID != nil else { return .identity }
+    return .symbolEffect(.replace.magic(fallback: .offUp), options: .speed(2))
+  }
+
   @ViewBuilder private var confirmation: some View {
     switch style {
     case .toolbarIcon:
-      ZStack {
-        if let pendingCopyID {
-          Image(systemName: "checkmark")
-            .resizable()
-            .scaledToFit()
-            .id(pendingCopyID)
-            .transition(AsymmetricTransition(
-              insertion: .symbolEffect(.drawOn, options: .speed(2)),
-              removal: .identity
-            ))
-        } else {
-          Image(systemName: "doc.on.doc")
-            .imageScale(.large)
-            .transition(.identity)
+      Image(systemName: pendingCopyID == nil ? "doc.on.doc" : "doc")
+        .imageScale(.large)
+        .contentTransition(pageTransition)
+        .overlay {
+          if let pendingCopyID {
+            Image(systemName: "checkmark")
+              .font(.system(size: 7, weight: .bold))
+              .offset(y: 3)
+              .id(pendingCopyID)
+              .transition(.asymmetric(
+                insertion: reduceMotion ? .identity : AnyTransition(.symbolEffect(.drawOn, options: .speed(2))),
+                removal: .identity
+              ))
+          }
         }
-      }
     case .overlay:
       Text("Copied")
         .font(.callout.weight(.medium))

@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-private struct ScreenshotReviewKey: FocusedValueKey {
+private struct CaptureReviewKey: FocusedValueKey {
   typealias Value = CaptureReviewState
 }
 
@@ -18,9 +18,9 @@ private struct ToolHostKey: FocusedValueKey {
 }
 
 extension FocusedValues {
-  var screenshotReview: CaptureReviewState? {
-    get { self[ScreenshotReviewKey.self] }
-    set { self[ScreenshotReviewKey.self] = newValue }
+  var captureReview: CaptureReviewState? {
+    get { self[CaptureReviewKey.self] }
+    set { self[CaptureReviewKey.self] = newValue }
   }
 
   var toolHost: ToolHostModel? {

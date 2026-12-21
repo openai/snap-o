@@ -35,7 +35,7 @@ struct CaptureReviewView: View {
 
   var body: some View {
     GeometryReader { geometry in
-      let compact = isScreenshot && geometry.size.width < 300
+      let compact = geometry.size.width < 300
       ZStack(alignment: .topLeading) {
         Color.clear
         content(in: geometry.size)
@@ -58,7 +58,7 @@ struct CaptureReviewView: View {
     }
     .background(CaptureSheetAnchor(isPresented: isNaming || isConfirmingDiscard))
     .captureReviewKeyboard(onToolKey: handleToolKey, onExit: handleEscape)
-    .focusedValue(\.screenshotReview, isScreenshot && !isNaming && !isConfirmingDiscard ? review : nil)
+    .focusedValue(\.captureReview, review.canCopy && !isNaming ? review : nil)
     .alert(discardTitle, isPresented: Binding(
       get: { isConfirmingDiscard },
       set: { if !$0 { review.pendingDiscard = nil } }
@@ -173,6 +173,7 @@ struct CaptureReviewView: View {
 
   private func toolbar(compact: Bool) -> some View {
     let buttonSize: CGFloat = compact ? 28 : SnapOToolbarStyle.singleControlSize
+    let spacing: CGFloat = compact ? 4 : 8
     func icon(_ symbol: String) -> some View {
       Image(systemName: symbol)
         .resizable()
@@ -181,7 +182,7 @@ struct CaptureReviewView: View {
         .frame(width: buttonSize, height: buttonSize)
     }
 
-    return HStack(spacing: isScreenshot ? 0 : 12) {
+    return HStack(spacing: isScreenshot ? 0 : spacing) {
       Button(action: returnToLive) {
         icon("xmark")
       }
@@ -199,37 +200,26 @@ struct CaptureReviewView: View {
         Spacer(minLength: 4)
       }
 
-      if let warning = review.operation.warning {
-        Image(systemName: "exclamationmark.triangle")
-          .foregroundStyle(.orange)
-          .help(warning)
-          .accessibilityLabel(warning)
-      }
-
-      if review.dragExport.isPreparing {
-        ProgressView().controlSize(.small)
-          .help("Preparing recording for dragging")
-          .accessibilityLabel("Preparing recording for dragging")
-      }
-      if let error = review.dragExport.errorMessage {
-        Image(systemName: "exclamationmark.triangle")
-          .help(error)
-          .accessibilityLabel(error)
-      }
-
-      if isScreenshot {
-        Button { try? review.copyImage() } label: {
-          CaptureCopyConfirmation(copyID: review.imageCopyID, style: .toolbarIcon)
-            .frame(height: CaptureReviewLayout.toolbarIconHeight)
-            .frame(width: buttonSize, height: buttonSize)
+      VStack(spacing: 2) {
+        if let warning = review.operation.warning {
+          Image(systemName: "exclamationmark.triangle")
+            .foregroundStyle(.orange)
+            .help(warning)
+            .accessibilityLabel(warning)
         }
-        .buttonStyle(.borderless)
-        .foregroundStyle(.primary)
-        .glassEffect(.regular.interactive(), in: Circle())
-        .help("Copy Image (⌘C)")
-        .accessibilityLabel("Copy Image")
-        .padding(.trailing, compact ? 4 : 8)
-      } else if review.currentCapture?.media.isVideo == true {
+        if review.isCopying || review.dragExport.isPreparing {
+          let status = review.isCopying ? "Copying recording" : "Preparing recording for dragging"
+          ProgressView().controlSize(.small)
+            .help(status)
+            .accessibilityLabel(status)
+        } else if let error = review.dragExport.errorMessage {
+          Image(systemName: "exclamationmark.triangle")
+            .help(error)
+            .accessibilityLabel(error)
+        }
+      }
+
+      if review.currentCapture?.media.isVideo == true {
         Button {
           trimFieldsValid = true
           review.playback.beginTrimming()
@@ -242,6 +232,25 @@ struct CaptureReviewView: View {
         .disabled(!review.playback.canTrim)
         .help("Trim Recording")
         .accessibilityLabel("Trim Recording")
+      }
+
+      if review.currentCapture != nil {
+        let title = isScreenshot ? "Copy Image" : "Copy Recording"
+        Button(action: review.copyToClipboard) {
+          CaptureCopyConfirmation(
+            copyID: review.copyID, style: .toolbarIcon,
+            announcement: isScreenshot ? "Image copied" : "Recording copied"
+          )
+          .frame(height: CaptureReviewLayout.toolbarIconHeight)
+          .frame(width: buttonSize, height: buttonSize)
+        }
+        .buttonStyle(.borderless)
+        .foregroundStyle(.primary)
+        .glassEffect(.regular.interactive(), in: Circle())
+        .disabled(!review.canCopy)
+        .help("\(title) (⌘C)")
+        .accessibilityLabel(title)
+        .padding(.trailing, isScreenshot ? spacing : 0)
       }
 
       Button { isNaming = true } label: {

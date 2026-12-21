@@ -7,8 +7,8 @@ struct SnapOCommands: Commands {
   private var openWindow
   @FocusedValue(\.captureController)
   var captureController: CapturePaneSession?
-  @FocusedValue(\.screenshotReview)
-  var screenshotReview: CaptureReviewState?
+  @FocusedValue(\.captureReview)
+  var captureReview: CaptureReviewState?
   @FocusedValue(\.workspaceController)
   var workspaceController: WorkspaceLayoutController?
   @FocusedValue(\.toolHost)
@@ -130,17 +130,9 @@ struct SnapOCommands: Commands {
         .keyboardShortcut("x")
 
         Button("Copy") {
-          if let screenshotReview {
-            try? screenshotReview.copyImage()
-            return
-          }
-          let copiedFocusedContent = NSApp.sendAction(
-            #selector(NSText.copy(_:)),
-            to: nil,
-            from: nil
-          )
-          if !copiedFocusedContent {
-            captureController.copyCurrentImage()
+          let prefersCapture = captureReview != nil && !(NSApp.keyWindow?.firstResponder is NSText)
+          if prefersCapture || !NSApp.sendAction(#selector(NSText.copy(_:)), to: nil, from: nil) {
+            (captureReview ?? captureController.review)?.copyToClipboard()
           }
         }
         .keyboardShortcut("c")
@@ -157,7 +149,7 @@ struct SnapOCommands: Commands {
         }
         .keyboardShortcut("a")
       }
-      if let screenshotReview {
+      if let screenshotReview = captureReview, screenshotReview.currentCapture?.media.isImage == true {
         CommandGroup(replacing: .undoRedo) {
           Button(screenshotReview.undoTitle, action: screenshotReview.undo)
             .disabled(screenshotReview.undoName == nil)

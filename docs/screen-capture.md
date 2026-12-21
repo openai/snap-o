@@ -221,7 +221,7 @@ Use **Undo** (`⌘Z`) and **Redo** (`⇧⌘Z`) for screenshot edits. Each stroke
 
 For recordings with audio, hover over the speaker in the playback controls to adjust the volume. Click the speaker to mute or unmute playback.
 
-For a recording, click the scissors to trim it. Drag the timeline handles or edit **Start** and **End**, then click **Apply Trim**. Press `Esc` to cancel the trim edit. Saved and shared copies use the selected crop. Snap-O removes video frames and audio outside the selected time range when you save, drag, or add the trimmed MP4 to Capture History.
+For a recording, click the scissors to trim it. Drag the timeline handles or edit **Start** and **End**, then click **Apply Trim**. Press `Esc` to cancel the trim edit. Saved and shared copies use the selected crop. Snap-O removes video frames and audio outside the selected time range when you copy, save, drag, or add the trimmed MP4 to Capture History.
 
 Click the checkmark to save the edited capture to Capture History. Enter an optional name, then click **Save**. Click the cross (**Discard**) to remove the unsaved capture and return to Live Preview.
 
@@ -231,7 +231,9 @@ Starting another capture, pressing `⇧⌘L` to return to Live Preview, closing 
 
 ## Drag & drop, and sharing {#drag-and-drop}
 
-Click **Copy Image** next to the save checkmark or press `⌘C`. The button briefly shows a checkmark when Snap-O copies the screenshot, including your crop and annotations.
+In review, click **Copy Image** or **Copy Recording** next to the save checkmark, or press `⌘C`. The Copy icon briefly changes to a page with a checkmark.
+
+Screenshots include your crop and annotations. Recordings paste as MP4 files with your crop and applied trim. You can close the preview before pasting into an app that accepts video files.
 
 Drag a screenshot or recording into any app that accepts images or video. If you’ve cropped the capture or have a drawing tool selected, hold Command and drag from inside the crop. Dragging or saving a screenshot also includes your annotations. Click the save checkmark to keep a copy in Capture History.
 
@@ -277,7 +279,7 @@ To remove a group, open it and choose **Delete Capture**. **Clear History…** r
 | Open Capture History      | `⌘Y`     |
 | Open Device Manager       | `⇧⌘M`    |
 | Save as                   | `⌘S`     |
-| Copy image to clipboard   | `⌘C`     |
+| Copy capture in review    | `⌘C`     |
 | Undo screenshot edit      | `⌘Z`     |
 | Redo screenshot edit      | `⇧⌘Z`    |
 | Previous device           | `⌘[`     |

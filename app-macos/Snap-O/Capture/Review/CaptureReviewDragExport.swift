@@ -76,6 +76,11 @@ final class CaptureReviewDragExport {
     self.request == request && fileURL != nil && preview != nil
   }
 
+  func preparedFile(for request: CaptureExportRequest) -> URL? {
+    // After a drag, another app may have moved or changed this file.
+    !wasDragged && isReady(for: request) ? fileURL : nil
+  }
+
   func draggingItem(for request: CaptureExportRequest, frame: CGRect) -> NSDraggingItem? {
     guard self.request == request, let fileURL, let preview else { return nil }
     // Keep completed exports alive after the review closes so receivers can read them.

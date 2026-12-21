@@ -40,7 +40,8 @@ final class CaptureReviewState {
   private(set) var isClosing = false
   private(set) var isSaving = false
   private(set) var errorMessage: String?
-  private(set) var imageCopyID: UUID?
+  private(set) var copyID: UUID?
+  private(set) var isCopying = false
   var pendingDiscard: DiscardAction?
 
   private let history: CaptureHistoryRepository
@@ -209,23 +210,63 @@ final class CaptureReviewState {
     return try CaptureCropExporter.croppedImage(image, to: crop)
   }
 
-  func copyImage(to pasteboard: NSPasteboard = .general) throws {
-    guard !isClosing, currentCapture?.media.isImage == true else { return }
+  var canCopy: Bool {
+    currentCapture != nil && !isClosing && !isSaving && !isCopying && !playback.isTrimming && pendingDiscard == nil
+  }
+
+  func copyToClipboard() {
+    Task.immediate {
+      await copy { content in
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        return pasteboard.writeObjects([content])
+      }
+    }
+  }
+
+  func copy(write: (any NSPasteboardWriting) -> Bool) async {
+    guard canCopy else { return }
     do {
-      let image = try imageForCopy()
-      pasteboard.clearContents()
-      if pasteboard.writeObjects([NSImage(cgImage: image, size: CGSize(width: image.width, height: image.height))]) {
-        imageCopyID = UUID()
+      let request = try exportRequest()
+      let copied: Bool
+      switch request.capture.media {
+      case .image:
+        let image = try imageForCopy()
+        copied = write(NSImage(cgImage: image, size: CGSize(width: image.width, height: image.height)))
+      case .video:
+        let url = try await recordingForCopy(request)
+        copied = write(url as NSURL)
+        if !copied { fileStore.discardTemporaryFile(at: url) }
+      }
+      if copied {
+        copyID = UUID()
+      } else {
+        errorMessage = "Could not copy the capture."
       }
     } catch {
       errorMessage = error.localizedDescription
-      throw error
     }
+  }
+
+  private func recordingForCopy(_ request: CaptureExportRequest) async throws -> URL {
+    let capturedAt = request.capture.media.capturedAt
+    // The clipboard file must outlive both the preview and its prepared drag.
+    if let prepared = dragExport.preparedFile(for: request) {
+      return try fileStore.makeDragCopy(of: prepared, capturedAt: capturedAt, kind: .video)
+    }
+    isCopying = true
+    defer { isCopying = false }
+    let destination = try fileStore.makeUniqueDragDestination(capturedAt: capturedAt, kind: .video)
+    try await export(request, to: destination)
+    return destination
   }
 
   func export(to url: URL) async throws {
     guard !isClosing else { throw CancellationError() }
-    let request = try exportRequest()
+    try await export(exportRequest(), to: url)
+  }
+
+  private func export(_ request: CaptureExportRequest, to url: URL) async throws {
     try await performExport {
       try await self.fileStore.saveExport(request, to: url)
     }
