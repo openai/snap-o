@@ -98,7 +98,7 @@ struct SnapOCommands: Commands {
         .keyboardShortcut(media == nil ? nil : KeyboardShortcut(CaptureMediaCommand.showInFinder.key))
         .disabled(media == nil)
     }
-    if let captureController {
+    if captureController != nil || historyActions != nil {
       CommandGroup(replacing: .pasteboard) {
         Button("Cut") {
           NSApp.sendAction(#selector(NSText.cut(_:)), to: nil, from: nil)
@@ -106,9 +106,13 @@ struct SnapOCommands: Commands {
         .keyboardShortcut("x")
 
         Button(CaptureMediaCommand.copy.rawValue) {
-          let prefersCapture = captureReview != nil && !(NSApp.keyWindow?.firstResponder is NSText)
-          if prefersCapture || !NSApp.sendAction(#selector(NSText.copy(_:)), to: nil, from: nil) {
-            (captureReview ?? captureController.review)?.copyToClipboard()
+          if let editor = NSApp.keyWindow?.firstResponder as? NSText {
+            editor.copy(nil)
+            return
+          }
+          let mediaIsFocused = captureReview != nil || historyActions != nil
+          if mediaIsFocused || !NSApp.sendAction(#selector(NSText.copy(_:)), to: nil, from: nil) {
+            media?.perform(.copy)
           }
         }
         .keyboardShortcut(CaptureMediaCommand.copy.key)
@@ -134,17 +138,6 @@ struct SnapOCommands: Commands {
             .disabled(screenshotReview.redoName == nil)
             .keyboardShortcut("z", modifiers: [.command, .shift])
         }
-      }
-    } else if let historyActions {
-      CommandGroup(replacing: .pasteboard) {
-        Button(CaptureMediaCommand.copy.rawValue) {
-          if NSApp.keyWindow?.firstResponder is NSText {
-            NSApp.sendAction(#selector(NSText.copy(_:)), to: nil, from: nil)
-          } else {
-            historyActions.media.perform(.copy)
-          }
-        }
-        .keyboardShortcut(CaptureMediaCommand.copy.key)
       }
     }
     CommandMenu("Device") {
