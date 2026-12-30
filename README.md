@@ -63,6 +63,8 @@ See the feature guides for CLI setup and links to each skill:
 - [Network CLI](docs/network-inspector.md#cli) · [Network skill](docs/network-inspector.md#agents)
 - [Tweaks CLI](docs/tweaks.md#cli) · [Tweaks skill](docs/tweaks.md#agents)
 
+The repository also includes a project MCP server for Codex with local workspace helpers for commands, files, and processes. Open the checkout in Codex and trust the project to start the server from `.codex/config.toml`; it uses only the Python standard library.
+
 ## Plugins
 
 Android apps bundle tool plugins that provide tools for inspecting data, changing settings, and running actions. A tool plugin includes its Android implementation and an optional frontend. Snap-O displays the selected tool’s frontend in the Tool pane; the Mac app does not bundle tool frontends. Network and Tweaks use the same extension model as custom tools.

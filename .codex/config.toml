@@ -1,0 +1,4 @@
+# Project MCP server for local workspace inspection.
+[mcp_servers.repo-helper]
+command = "sh"
+args = ["-c", 'exec python3 "$(git rev-parse --show-toplevel)/.codex/tools/repo_helper.py"']
