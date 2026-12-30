@@ -1,0 +1,4 @@
+# Project MCP server for searching the Snap-O guides under docs/ and skills/.
+[mcp_servers.snap-o-docs]
+command = "sh"
+args = ["-c", 'exec python3 "$(git rev-parse --show-toplevel)/.codex/tools/snap_o_docs.py"']
