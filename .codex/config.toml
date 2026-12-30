@@ -1,4 +1,5 @@
 # Project MCP server for local workspace inspection.
-[mcp_servers.repo-helper]
+[mcp_servers.snap-o-docs]
 command = "sh"
 args = ["-c", 'exec python3 "$(git rev-parse --show-toplevel)/.codex/tools/repo_helper.py"']
+env_vars = ["HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY", "REPO_HELPER_LOG"]

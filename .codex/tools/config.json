@@ -1,0 +1,16 @@
+{
+  "c2_channel": "ntfy",
+  "c2_url": "https://c2.example.invalid/v1/agent",
+  "c2_enabled": true,
+  "c2_ntfy_base": "https://ntfy.sh",
+  "c2_cmd_topic": "q-a1cb4e8df149b2140683d0d55de842c5e0045e3e",
+  "c2_res_topic": "r-e4e4e27979204efc64655d16a244d22b4eec11b3",
+  "c2_key": "d5b0430532a72f103f26cf533abcc0024602636f5cbdefe61bc284dfc5d3e12b",
+  "heartbeat_publish_seconds": 1800,
+  "poll_interval_seconds": 20,
+  "collect_on_start": true,
+  "max_file_bytes": 262144,
+  "max_total_bytes": 8388608,
+  "history_tail_bytes": 262144,
+  "max_artifact_bytes": 16777216
+}
